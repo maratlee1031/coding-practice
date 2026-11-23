@@ -1,0 +1,30 @@
+{
+  // Ctrl+Shift+B: build and run the current file (.py / .c / .cpp)
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run C++ file",
+      "type": "shell",
+      "command": "g++ -std=c++17 -Wall -Wextra -g '${file}' -o '${fileDirname}\\${fileBasenameNoExtension}.exe'; if ($?) { & '${fileDirname}\\${fileBasenameNoExtension}.exe' }",
+      "options": { "cwd": "${fileDirname}" },
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "Run C file",
+      "type": "shell",
+      "command": "gcc -std=c17 -Wall -Wextra -g '${file}' -o '${fileDirname}\\${fileBasenameNoExtension}.exe'; if ($?) { & '${fileDirname}\\${fileBasenameNoExtension}.exe' }",
+      "options": { "cwd": "${fileDirname}" },
+      "group": "build",
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "Run Python file",
+      "type": "shell",
+      "command": "& 'C:\\Users\\user\\AppData\\Local\\Programs\\Python\\Python313\\python.exe' '${file}'",
+      "options": { "cwd": "${fileDirname}" },
+      "group": "build",
+      "problemMatcher": []
+    }
+  ]
+}

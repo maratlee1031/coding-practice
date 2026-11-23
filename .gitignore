@@ -1,0 +1,14 @@
+# Build outputs
+*.exe
+*.o
+*.i
+*.s
+*.out
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Machine-specific editor settings
+.vscode/settings.json

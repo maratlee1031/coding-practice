@@ -1,0 +1,1415 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 1 NumPy 與雜湊表</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: 單欄講義（約 68ch）。每段程式碼後面接「逐行解釋」與「自己試試看」，三段課程以色帶標示軌道 */
+:root{
+  --bg:#f4f5f8; --surface:#ffffff; --sunk:#eceef3; --fg:#171c28; --muted:#586174; --line:#dadfe7;
+  --algo:#4338ca; --ai:#b4420c; --c:#0b6e66; --accent:#1d4ed8; --ok:#15803d; --warn:#a16207;
+  --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1218; --surface:#171b23; --sunk:#1e232d; --fg:#e5e8ee; --muted:#9aa3b3; --line:#2a303c;
+  --algo:#a5b4fc; --ai:#fb923c; --c:#5eead4; --accent:#8fb0ff; --ok:#4ade80; --warn:#facc15; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1218; --surface:#171b23; --sunk:#1e232d; --fg:#e5e8ee; --muted:#9aa3b3; --line:#2a303c;
+  --algo:#a5b4fc; --ai:#fb923c; --c:#5eead4; --accent:#8fb0ff; --ok:#4ade80; --warn:#facc15; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.8;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:780px;margin:0 auto;padding-block:40px 96px;display:flex;flex-direction:column;gap:64px}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.35}
+h1{font-size:clamp(28px,5vw,38px);font-weight:900}
+h2{font-size:24px;font-weight:900}
+h3{font-size:19px;font-weight:700;margin-top:8px}
+h4{font-size:16px;font-weight:700;margin-top:6px}
+p{margin:0}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.muted{color:var(--muted)}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.part{display:flex;flex-direction:column;gap:32px}
+.parthead{display:flex;flex-direction:column;gap:6px;padding-left:14px;border-left:4px solid var(--line)}
+.parthead.ai{border-color:var(--ai)} .parthead.algo{border-color:var(--algo)} .parthead.ok{border-color:var(--ok)} .parthead.c{border-color:var(--c)}
+.parthead .eyebrow.ai{color:var(--ai)} .parthead .eyebrow.algo{color:var(--algo)} .parthead .eyebrow.ok{color:var(--ok)} .parthead .eyebrow.c{color:var(--c)}
+.sec{display:flex;flex-direction:column;gap:14px}
+.sec>p,.sec>ul,.sec>ol{max-width:68ch}
+ul,ol{margin:0;padding-left:22px}
+li+li{margin-top:4px}
+
+.sched{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.sched div{border-top:3px solid var(--line);padding-top:8px;font-size:14px;min-width:0}
+.sched .t{font-family:var(--mono);font-size:13px;color:var(--muted);display:block}
+.sched .ai{border-color:var(--ai)} .sched .algo{border-color:var(--algo)} .sched .ok{border-color:var(--ok)} .sched .c{border-color:var(--c)}
+
+.code{position:relative;min-width:0}
+pre{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;
+  font-family:var(--mono);font-size:13.5px;line-height:1.6;tab-size:4}
+pre .c{color:var(--muted)}
+.copy{position:absolute;top:6px;right:6px;font:12px var(--sans);padding:3px 9px;border-radius:5px;border:1px solid var(--line);
+  background:var(--surface);color:var(--muted);cursor:pointer}
+.copy:hover{color:var(--fg);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* 逐行解釋 */
+.lines{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.lines>.lh{font-size:12px;letter-spacing:.08em;font-weight:700;color:var(--muted);padding:8px 14px;background:var(--sunk)}
+.ln{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-top:1px solid var(--line);font-size:15px}
+.ln>code{background:none;padding:0;font-size:13.5px;font-weight:600;white-space:pre-wrap;color:var(--fg)}
+.ln ul{margin-top:2px}
+
+.callout{border-radius:8px;padding:12px 16px;font-size:15px;background:var(--sunk);display:flex;flex-direction:column;gap:8px}
+.callout b.lab{font-size:12px;letter-spacing:.08em}
+.callout.c b.lab{color:var(--c)} .callout.warn b.lab{color:var(--warn)} .callout.ai b.lab{color:var(--ai)}
+.callout.try{background:transparent;border:1px dashed var(--accent)} .callout.try b.lab{color:var(--accent)}
+.callout.new{background:transparent;border-left:4px solid var(--algo);border-radius:0 8px 8px 0} .callout.new b.lab{color:var(--algo)}
+.callout.do{background:transparent;border:1px solid var(--ok)} .callout.do b.lab{color:var(--ok)}
+.math{overflow-x:auto;padding:6px 0;font-size:1.1em}
+.math math{font-size:1.15em}
+
+table{border-collapse:collapse;font-size:14px;width:100%}
+.tbl{overflow-x:auto}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;font-size:13px;color:var(--muted)}
+td.mono,th.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.y{color:var(--ok);font-weight:700} .n{color:var(--warn);font-weight:700}
+
+details{border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+details>summary{cursor:pointer;padding:10px 14px;font-weight:500;font-size:15px;list-style:none;display:flex;gap:8px;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details>.in{padding:0 14px 14px;display:flex;flex-direction:column;gap:12px}
+details.sol>summary{color:var(--ok)}
+
+.quiz{display:flex;flex-direction:column;gap:8px}
+.q{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;font-size:15px}
+.q .k{font-family:var(--mono);color:var(--muted);font-size:13px}
+.q code{white-space:normal;overflow-wrap:anywhere}
+
+.prob{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 18px;display:flex;flex-direction:column;gap:12px}
+.prob .ph{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.prob .num{font-family:var(--mono);font-weight:600;color:var(--algo)}
+.prob .lvl{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--ok);color:var(--ok)}
+.prob .meta{font-size:13px;color:var(--muted);font-family:var(--mono)}
+.prob p{font-size:15px}
+.prob .lines{background:var(--bg)}
+
+.grid{font-family:var(--mono);font-size:13px;border-collapse:separate;border-spacing:3px;width:auto}
+.grid td{border:1px solid var(--line);text-align:center;min-width:34px;padding:4px 6px;background:var(--surface)}
+.grid td.h{background:color-mix(in srgb,var(--ai) 18%,var(--surface));font-weight:600}
+.grid td.lab{border:none;background:none;color:var(--muted);font-family:var(--sans);font-size:12px;text-align:right}
+
+.steps{counter-reset:s;list-style:none;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:baseline}
+.steps>li::before{content:counter(s);font-family:var(--mono);font-weight:600;color:var(--surface);background:var(--accent);
+  border-radius:999px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.steps>li+li{margin-top:0}
+
+.check{list-style:none;padding:0;display:flex;flex-direction:column;gap:6px}
+.check label{display:flex;gap:10px;align-items:baseline;cursor:pointer}
+.check input{accent-color:var(--ok);transform:translateY(2px)}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px}
+nav.toc a{font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px;color:var(--fg);background:var(--surface)}
+nav.toc a:hover{border-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){details>summary::before{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<header style="display:flex;flex-direction:column;gap:14px">
+  <span class="eyebrow">第 1 週 · 陣列・雜湊・雙指標 · D1 · 11/23（一）</span>
+  <h1>Day 1：NumPy 陣列基礎 ＋ 雜湊表</h1>
+  <p class="muted" style="max-width:68ch">今天的目標：學會用 NumPy 不寫迴圈處理一整張資料表；看到「找配對、是否出現過、計數」這三種題目時，第一個反應就是雜湊表；並且第一次用 C++ 寫 LeetCode。</p>
+  <div class="sched">
+    <div class="ai"><span class="t">0:00–1:10</span>AI 課：NumPy 基礎 + 練習</div>
+    <div class="algo"><span class="t">1:10–1:30</span>演算法小課：雜湊表</div>
+    <div class="algo"><span class="t">1:30–3:00</span>Python 4 題（LeetCode）</div>
+    <div class="c"><span class="t">3:00–4:30</span>C++ 入門 + 另外 4 題</div>
+    <div class="ok"><span class="t">4:30–4:40</span>標記卡題 + 打勾</div>
+  </div>
+  <nav class="toc" aria-label="目錄">
+    <a href="#howto">怎麼讀</a><a href="#numpy">一、NumPy</a><a href="#hash">二、雜湊表</a><a href="#problems">三、Python 4 題</a><a href="#cpp">四、C++ 4 題</a><a href="#wrap">五、收尾</a>
+  </nav>
+</header>
+
+<!-- ============ HOW TO READ ============ -->
+<section class="part" id="howto">
+  <div class="parthead ok"><span class="eyebrow ok">開始之前 · 5 分鐘</span><h2>怎麼讀這份講義</h2></div>
+  <div class="sec">
+    <p>每一小節都照同樣的順序排，請照順序做，不要跳：</p>
+    <ol class="steps">
+      <li><span><b>觀念</b>：先用白話講這一段要解決什麼問題。</span></li>
+      <li><span><b>新語法</b>（紫色左邊線）：第一次出現的 Python 語法，先解釋再用。</span></li>
+      <li><span><b>程式碼</b>：灰底區塊。</span></li>
+      <li><span><b>逐行解釋</b>：每一行在做什麼、會得到什麼。看不懂哪一行，就停在那一行問我。</span></li>
+      <li><span><b>自己試試看</b>（藍色虛線框）：在 VS Code 親手打、改數字、看結果有什麼變化。</span></li>
+      <li><span><b>動手練習</b>（綠色框）：寫進 <code>ai/w01/day01_numpy.py</code> 的對應儲存格。</span></li>
+    </ol>
+    <p>程式碼請<b>自己打，不要複製</b>。打錯、看到錯誤訊息、再修好，就是在學語法。</p>
+  </div>
+
+  <div class="sec">
+    <h3>VS Code 怎麼跑程式</h3>
+    <p><code>day01_numpy.py</code> 裡每個 <code># %%</code> 開頭的地方是一個「儲存格」（cell），可以一段一段執行：</p>
+    <ul>
+      <li>點 <code># %%</code> 上方的 <b>Run Cell</b>，結果會顯示在右邊的 Interactive 視窗。</li>
+      <li>第一次執行前，先確認右上角的直譯器是 <b>Python 3.13</b>。</li>
+      <li>要先跑最上面那格（<code>import</code>），後面的儲存格才找得到 <code>np</code> 和 <code>time</code>。</li>
+      <li>Interactive 視窗最下面有一個輸入框，可以直接打一行程式，按 <code>Shift+Enter</code> 執行。「自己試試看」的例子打在那裡最方便。</li>
+    </ul>
+    <div class="callout warn">
+      <b class="lab">一定要知道：什麼時候需要 print</b>
+      <p>在 Interactive 視窗裡，一個儲存格的<b>最後一行</b>如果只是一個值（例如 <code>a[1, 2]</code>），會自動顯示出來。但中間的行不會顯示，用 <code>python day01_numpy.py</code> 整份執行時也都不會顯示。所以講義裡寫 <code>a[1, 2]   # 6</code> 的地方，你要看結果就寫成 <code>print(a[1, 2])</code>。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 1 ============ -->
+<section class="part" id="numpy">
+  <div class="parthead ai"><span class="eyebrow ai">AI 課程 · 約 70 分鐘</span><h2>一、NumPy 陣列基礎</h2></div>
+
+  <!-- 1 -->
+  <div class="sec">
+    <h3>1. 為什麼 AI 一定要用 NumPy</h3>
+    <p>Python 的 list 什麼都能裝，例如 <code>[1, "a", 3.5]</code>。代價是每個元素都是一個獨立的「物件」，散落在記憶體各處，用迴圈跑的時候，Python 每一次都要先檢查「這個元素是什麼型別？」，所以很慢。</p>
+    <p>NumPy 的陣列（型別名稱叫 <code>ndarray</code>，n-dimensional array，n 維陣列）規定兩件事：</p>
+    <ol>
+      <li><b>所有元素是同一種型別</b>，例如全部都是 64 位元整數。</li>
+      <li><b>元素在記憶體裡緊緊排在一起</b>，跟 C 語言的陣列一模一樣。</li>
+    </ol>
+    <p>因為不用逐一檢查型別，NumPy 可以把整個運算交給底層用 C 寫好的迴圈一次跑完。PyTorch 的 tensor 也是同樣的設計，所以今天學的觀念會一路用到第 16 週。</p>
+
+    <div class="callout new">
+      <b class="lab">新語法：import 與別名</b>
+      <p><code>import time</code> 載入 Python 內建的 time 模組（一包跟時間有關的工具）。之後用 <code>time.工具名</code> 呼叫。</p>
+      <p><code>import numpy as np</code> 載入 NumPy，並取一個簡短的別名 <code>np</code>，之後 <code>np.arange</code> 就等於 <code>numpy.arange</code>。全世界都這樣寫，是慣例。</p>
+    </div>
+
+<div class="code"><pre>import time
+import numpy as np
+
+py_list = list(range(1_000_000))
+arr = np.arange(1_000_000)
+
+t = time.perf_counter()
+s1 = sum(x * x for x in py_list)
+t1 = time.perf_counter() - t
+
+t = time.perf_counter()
+s2 = (arr * arr).sum()
+t2 = time.perf_counter() - t
+
+print(f"list : {t1*1000:.1f} ms")
+print(f"numpy: {t2*1000:.1f} ms")
+print(f"快了約 {t1/t2:.0f} 倍")
+print(s1 == s2)   <span class="c"># True</span></pre></div>
+
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>py_list = list(range(1_000_000))</code>
+        <ul>
+          <li><code>range(n)</code> 代表 0, 1, 2, …, n−1，<b>不包含 n</b>。</li>
+          <li><code>1_000_000</code> 就是 1000000。底線只是讓人好讀（像寫 1,000,000），Python 會忽略它。</li>
+          <li><code>list(...)</code> 把 range 變成真正的 list：<code>[0, 1, 2, ..., 999999]</code>，共一百萬個數字。</li>
+        </ul></div>
+      <div class="ln"><code>arr = np.arange(1_000_000)</code>
+        <p>NumPy 版的 range（<b>a</b>rray + <b>range</b>）。內容一樣是 0 到 999999，但它是一個 ndarray，不是 list。</p></div>
+      <div class="ln"><code>t = time.perf_counter()</code>
+        <ul>
+          <li>perf_counter 是 performance counter（效能計數器），就像一個<b>碼錶</b>。</li>
+          <li>它回傳一個浮點數，單位是<b>秒</b>，例如 <code>52341.8823915</code>。這個數字的起點不固定，<b>單獨看沒有意義</b>，要拿兩次的差才有意義。</li>
+          <li>這一行就是「按下碼錶，記住現在的秒數」。</li>
+        </ul></div>
+      <div class="ln"><code>s1 = sum(x * x for x in py_list)</code>
+        <p>算 0² + 1² + 2² + … + 999999²。寫法叫 <b>generator expression（產生器運算式）</b>，等同下面這個你看得懂的迴圈：</p>
+<div class="code"><pre>s1 = 0
+for x in py_list:
+    s1 = s1 + x * x</pre></div>
+        <p><code>x * x for x in py_list</code> 的意思是「對 py_list 裡每個 x，算出 x * x」；外面的 <code>sum(...)</code> 把這些值全部加起來。</p></div>
+      <div class="ln"><code>t1 = time.perf_counter() - t</code>
+        <p>現在的秒數 − 開始時的秒數 = 剛剛那行花了幾秒。例如 100.250 − 100.000 = 0.25 秒。</p></div>
+      <div class="ln"><code>s2 = (arr * arr).sum()</code>
+        <ul>
+          <li><code>arr * arr</code>：兩個陣列相乘，NumPy 的規則是「<b>同一個位置的元素互相相乘</b>」，所以得到 <code>[0, 1, 4, 9, 16, ...]</code>。下面會詳細講為什麼。</li>
+          <li><code>.sum()</code>：把陣列裡全部加起來。前面的括號不能省，<code>arr * arr.sum()</code> 會變成「arr 乘以 arr 的總和」，意思完全不同。</li>
+        </ul></div>
+      <div class="ln"><code>print(f"list : {t1*1000:.1f} ms")</code>
+        <ul>
+          <li><code>f"..."</code> 叫 <b>f-string</b>：字串前面加 f，<code>{ }</code> 裡可以放變數或算式，Python 會算好填進去。</li>
+          <li><code>t1*1000</code>：秒 × 1000 = 毫秒（ms）。</li>
+          <li><code>:.1f</code> 是<b>格式設定</b>，寫在 <code>{ }</code> 裡的冒號後面。<code>f</code> = 用小數顯示，<code>.1</code> = 小數點後 1 位。例如 0.2534 秒會顯示成 <code>253.4</code>。</li>
+        </ul></div>
+      <div class="ln"><code>print(f"快了約 {t1/t2:.0f} 倍")</code>
+        <p><code>t1/t2</code> 是 list 花的時間除以 NumPy 花的時間，也就是快幾倍。<code>:.0f</code> 表示小數點後 0 位，即四捨五入到整數。</p></div>
+      <div class="ln"><code>print(s1 == s2)</code>
+        <p><code>==</code> 比較兩個答案是否相等，印出 <code>True</code> 或 <code>False</code>。比速度之前，一定要先確認兩種做法的<b>答案一樣</b>。</p></div>
+    </div>
+
+    <h4>為什麼 <code>arr * arr</code> 是「每一格對應相乘」？</h4>
+    <p>同一個 <code>*</code> 符號，用在不同型別上意思不一樣：</p>
+<div class="code"><pre>print(3 * 3)              <span class="c"># 9                    數字：乘法</span>
+print([1, 2] * 3)         <span class="c"># [1, 2, 1, 2, 1, 2]   list × 整數：重複三次</span>
+print([1, 2] * [3, 4])    <span class="c"># TypeError            list × list：Python 不知道要做什麼</span></pre></div>
+    <p>每種型別都可以自己決定 <code>*</code>、<code>+</code> 這些符號要做什麼（這叫<b>運算子多載</b>，operator overloading）。NumPy 的設計者規定：<b>兩個陣列做運算，就是同一個位置的元素各自運算（element-wise，逐元素）</b>。</p>
+<div class="code"><pre>a = np.array([1, 2, 3])
+b = np.array([10, 20, 30])
+print(a * b)    <span class="c"># [10 40 90]   1×10, 2×20, 3×30</span>
+print(a * a)    <span class="c"># [1 4 9]      自己乘自己 = 平方</span>
+print(a + b)    <span class="c"># [11 22 33]   + − / ** 也都是逐元素</span>
+print(a * 2)    <span class="c"># [2 4 6]      陣列 × 一個數字：每一格都乘 2</span>
+print(a > 1)    <span class="c"># [False  True  True]   比較也是逐元素</span></pre></div>
+    <p>那迴圈去哪了？迴圈<b>還在</b>，只是不在 Python 裡，而是在 NumPy 底層的 C 程式裡。因為所有元素型別相同、在記憶體裡排在一起，C 的迴圈不用檢查型別，一口氣就跑完。這種「把迴圈交給底層」的寫法叫<b>向量化</b>（vectorization）。AI 程式裡幾乎看不到 for 迴圈，就是這個原因。</p>
+
+    <div class="callout try">
+      <b class="lab">自己試試看</b>
+<div class="code"><pre>print(list(range(5)))          <span class="c"># [0, 1, 2, 3, 4]</span>
+print(np.arange(5))            <span class="c"># [0 1 2 3 4]   ← ndarray 印出來沒有逗號</span>
+print(type(py_list), type(arr))  <span class="c"># &lt;class 'list'&gt; &lt;class 'numpy.ndarray'&gt;</span>
+
+t = time.perf_counter()
+time.sleep(1)                    <span class="c"># 讓程式停 1 秒</span>
+print(time.perf_counter() - t)   <span class="c"># 大約 1.00</span>
+
+x = 3.14159
+print(f"{x:.2f}", f"{x:.0f}", f"{x*100:.1f}%")   <span class="c"># 3.14 3 314.2%</span></pre></div>
+    </div>
+
+    <div class="callout c">
+      <b class="lab">從 C 的角度看（看不懂可以先跳過，Day 4 學完指標再回來看）</b>
+      <p>ndarray 本質上就是一塊 C 陣列，再加上幾個描述資訊：<code>dtype</code>（每個元素是什麼型別、佔幾個 byte）、<code>shape</code>（每一維多長），以及 <code>strides</code>（每一維往下一格要跳幾個 byte）。</p>
+<div class="code"><pre>a = np.arange(12, dtype=np.int32).reshape(3, 4)
+print(a.shape, a.strides, a.itemsize)   <span class="c"># (3, 4) (16, 4) 4</span></pre></div>
+      <p>int32 每個元素 4 個 byte（itemsize = 4）。往右一格（下一欄）跳 4 byte；往下一格（下一列）要跳過一整列 4 個元素，也就是 4 × 4 = 16 byte。這跟 C 的 <code>int32_t a[3][4]</code> 完全一樣：<code>a[i][j]</code> 的位址 = 開頭位址 + i×16 + j×4。</p>
+    </div>
+
+    <div class="callout do">
+      <b class="lab">動手練習 · 儲存格 1</b>
+      <p>你已經把這段打進儲存格 1 了。先跑 import 那格，再跑儲存格 1，記下快了幾倍、最後一行是不是 <code>True</code>。</p>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="sec">
+    <h3>2. 建立陣列與四個基本屬性</h3>
+    <p>建立陣列有好幾種方式，差別在「裡面要放什麼」。建好之後，用四個屬性來看它長什麼樣子。</p>
+
+    <div class="callout new">
+      <b class="lab">新語法：tuple、關鍵字參數</b>
+      <p><b>tuple</b> 是用小括號包起來的一組值，例如 <code>(2, 3)</code>，跟 list 很像但不能修改。NumPy 用 tuple 來表示陣列的形狀：<code>(2, 3)</code> 就是 2 列 3 欄。</p>
+      <p><b>關鍵字參數</b>：呼叫函式時可以寫 <code>名稱=值</code>，例如 <code>np.ones(5, dtype=np.float32)</code>。好處是不用記參數的順序，讀的人也看得懂這個值是什麼意思。</p>
+    </div>
+
+<div class="code"><pre>A = np.array([[1, 2, 3], [4, 5, 6]])
+Z0 = np.zeros((2, 3))
+O = np.ones(5, dtype=np.float32)
+R = np.arange(0, 10, 2)
+L = np.linspace(0, 1, 5)
+
+rng = np.random.default_rng(42)
+X = rng.normal(loc=0, scale=1, size=(1000, 3))
+
+print(X.shape)   <span class="c"># (1000, 3)</span>
+print(X.ndim)    <span class="c"># 2</span>
+print(X.size)    <span class="c"># 3000</span>
+print(X.dtype)   <span class="c"># float64</span></pre></div>
+
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>A = np.array([[1, 2, 3], [4, 5, 6]])</code>
+        <p>把 Python 的 list 轉成陣列。這是一個「list 裡面裝 list」：外層 list 的每個元素是一列。所以 A 是 2 列 3 欄：</p>
+<div class="code"><pre>[[1 2 3]
+ [4 5 6]]</pre></div></div>
+      <div class="ln"><code>Z0 = np.zeros((2, 3))</code>
+        <ul>
+          <li>建立一個全部都是 0 的陣列，形狀是 2 列 3 欄。</li>
+          <li><b>為什麼兩層括號？</b>外層是呼叫函式的括號，內層 <code>(2, 3)</code> 是一個 tuple，代表形狀。寫成 <code>np.zeros(2, 3)</code> 會出錯，因為第二個參數會被當成別的東西。</li>
+          <li>印出來是 <code>[[0. 0. 0.] [0. 0. 0.]]</code>。注意 <code>0.</code> 後面有一點，代表它是<b>小數（float）</b>，不是整數。zeros 預設用 float64。</li>
+        </ul></div>
+      <div class="ln"><code>O = np.ones(5, dtype=np.float32)</code>
+        <p>5 個 1：<code>[1. 1. 1. 1. 1.]</code>。一維陣列只要寫一個數字，不用 tuple。<code>dtype=np.float32</code> 指定元素型別是 32 位元小數（比預設的 float64 省一半記憶體，精度也比較低）。</p></div>
+      <div class="ln"><code>R = np.arange(0, 10, 2)</code>
+        <p>跟 <code>range(開始, 結束, 間隔)</code> 一樣：從 0 開始，每次加 2，<b>不包含 10</b>，得到 <code>[0 2 4 6 8]</code>。</p></div>
+      <div class="ln"><code>L = np.linspace(0, 1, 5)</code>
+        <p>linspace = linear space。在 0 到 1 之間<b>平均切出 5 個點</b>，<b>包含 1</b>：<code>[0. 0.25 0.5 0.75 1.]</code>。arange 指定「間隔」，linspace 指定「要幾個點」，這是兩者的差別。畫圖時很常用。</p></div>
+      <div class="ln"><code>rng = np.random.default_rng(42)</code>
+        <ul>
+          <li>建立一個<b>亂數產生器</b>（rng = random number generator）。</li>
+          <li><code>42</code> 是 <b>seed（種子）</b>。電腦的亂數其實是用公式算出來的，同一個 seed 每次算出來的「亂數」都一樣。這樣你的結果和我的結果會相同，除錯時才比得出來。42 只是習慣，換成任何整數都可以。</li>
+        </ul></div>
+      <div class="ln"><code>X = rng.normal(loc=0, scale=1, size=(1000, 3))</code>
+        <ul>
+          <li>產生<b>常態分布</b>（鐘形曲線）的亂數：大部分的值靠近中間，越遠越少。</li>
+          <li><code>loc</code> = 平均值（鐘的中心在哪），<code>scale</code> = 標準差（鐘有多寬），<code>size</code> = 要產生的形狀。</li>
+          <li>結果是 1000 列 × 3 欄。你可以想成一張表：1000 筆資料，每筆有 3 個特徵（例如溫度、壓力、轉速）。</li>
+        </ul></div>
+      <div class="ln"><code>X.shape / X.ndim / X.size / X.dtype</code>
+        <p>這四個是<b>屬性</b>（attribute），後面<b>沒有括號</b>。屬性是「它本身的資料」，方法（例如 <code>.sum()</code>）是「要它去做一件事」，所以方法才需要括號。</p>
+        <div class="tbl"><table>
+          <thead><tr><th>屬性</th><th>意思</th><th class="mono">X 的值</th></tr></thead>
+          <tbody>
+            <tr><td><code>shape</code></td><td>每一維的長度（tuple）</td><td class="mono">(1000, 3)</td></tr>
+            <tr><td><code>ndim</code></td><td>有幾維 = shape 有幾個數字</td><td class="mono">2</td></tr>
+            <tr><td><code>size</code></td><td>元素總數 = shape 全部相乘</td><td class="mono">3000</td></tr>
+            <tr><td><code>dtype</code></td><td>元素的型別</td><td class="mono">float64</td></tr>
+          </tbody>
+        </table></div></div>
+    </div>
+
+    <h4>reshape：改變形狀</h4>
+    <p><code>reshape</code> 只改變「怎麼解讀」同一排資料，元素的順序不變，也不會複製資料。新形狀的元素總數必須和原本一樣（12 個元素可以變 3×4、2×6，但不能變 5×5）。</p>
+<div class="code"><pre>a = np.arange(12)       <span class="c"># [ 0  1  2  3  4  5  6  7  8  9 10 11]  shape (12,)</span>
+b = a.reshape(3, 4)     <span class="c"># 3 列 4 欄，一列一列填進去</span>
+<span class="c"># [[ 0  1  2  3]
+#  [ 4  5  6  7]
+#  [ 8  9 10 11]]</span>
+c = a.reshape(2, -1)    <span class="c"># shape (2, 6)</span>
+d = a.reshape(-1, 1)    <span class="c"># shape (12, 1)</span></pre></div>
+    <ul>
+      <li><code>-1</code> 的意思是「這一維你幫我算」。總共 12 個，指定 2 列，NumPy 就算出 12 ÷ 2 = 6 欄。</li>
+      <li><code>(12,)</code> 這種寫法：只有一個元素的 tuple 要加逗號，代表「一維、長度 12」。<code>(12, 1)</code> 則是二維：12 列、1 欄，像一根直的柱子。這兩個看起來很像，但在第 5 節的 broadcasting 裡行為完全不同。</li>
+    </ul>
+
+    <div class="callout ai">
+      <b class="lab">AI 小知識：為什麼要一直看 dtype</b>
+      <p>PyTorch 預設用 <code>float32</code>，NumPy 預設 <code>float64</code>，兩邊互轉時常常出錯。到了邊緣裝置（例如車用 MCU）還會降到 <code>int8</code>，也就是第 11 週的「量化」。從今天開始養成習慣，每次建立陣列都看一下 dtype。</p>
+    </div>
+
+    <div class="callout try">
+      <b class="lab">自己試試看</b>
+<div class="code"><pre>print(np.arange(5).dtype)        <span class="c"># int64：arange 給整數就是整數</span>
+print(np.zeros(3).dtype)         <span class="c"># float64</span>
+print(np.arange(12).reshape(5, 5))   <span class="c"># ValueError：12 個元素排不成 5×5</span>
+print(np.arange(12).reshape(3, -1).shape)   <span class="c"># 猜猜看？</span></pre></div>
+    </div>
+
+    <div class="callout do">
+      <b class="lab">動手練習 · 儲存格 2</b>
+      <p>儲存格 2 已經有 <code>rng = np.random.default_rng(42)</code>。在下面自己寫：</p>
+      <ol>
+        <li>用 <code>rng.normal</code> 產生一個 shape 為 (5, 4) 的陣列 <code>M</code>，平均 50、標準差 10。</li>
+        <li>把它的 shape、ndim、size、dtype 四個屬性都印出來，先猜答案再執行。</li>
+        <li>把 <code>M</code> reshape 成 (2, 10)，再 reshape 成 (-1, 2)，各印一次 shape。</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div class="sec">
+    <h3>3. 索引：取出陣列裡的一部分</h3>
+    <p>「索引」就是告訴陣列：我要哪幾格。NumPy 有三種方式：slicing（切片，取一段連續範圍）、fancy indexing（用一串編號挑）、boolean mask（用條件篩）。</p>
+
+    <p>下面都用這個陣列，左邊和上面的灰色數字是列和欄的編號（<b>從 0 開始數</b>）：</p>
+    <div class="tbl"><table class="grid" aria-label="a = np.arange(12).reshape(3, 4)">
+      <tr><td class="lab"></td><td class="lab">欄 0</td><td class="lab">欄 1</td><td class="lab">欄 2</td><td class="lab">欄 3</td></tr>
+      <tr><td class="lab">列 0</td><td>0</td><td>1</td><td>2</td><td>3</td></tr>
+      <tr><td class="lab">列 1</td><td>4</td><td>5</td><td class="h">6</td><td>7</td></tr>
+      <tr><td class="lab">列 2</td><td>8</td><td>9</td><td>10</td><td>11</td></tr>
+    </table></div>
+    <p class="muted" style="font-size:14px">標橘色的就是 <code>a[1, 2]</code>：第 1 列、第 2 欄。</p>
+
+    <div class="callout new">
+      <b class="lab">新語法：slice（切片）<code>start:stop:step</code></b>
+      <p>跟 Python list 的切片一樣：從 start 開始，到 stop <b>之前</b>停（不包含 stop），每次跳 step 格。三個都可以省略：</p>
+      <ul>
+        <li>省略 start = 從頭開始；省略 stop = 到最後；省略 step = 每次 1 格。</li>
+        <li>所以單獨一個 <code>:</code> 代表「<b>全部</b>」。</li>
+        <li>負數代表從後面數：<code>-1</code> 是最後一個。step 是 −1 就是倒過來。</li>
+      </ul>
+<div class="code"><pre>s = [10, 20, 30, 40, 50]
+s[1:3]    <span class="c"># [20, 30]       索引 1、2（不含 3）</span>
+s[:2]     <span class="c"># [10, 20]       前兩個</span>
+s[::2]    <span class="c"># [10, 30, 50]   每隔一個</span>
+s[::-1]   <span class="c"># [50, 40, 30, 20, 10]  倒過來</span></pre></div>
+    </div>
+
+<div class="code"><pre>a = np.arange(12).reshape(3, 4)
+print(a[1, 2])        <span class="c"># 6</span>
+print(a[:, 1])        <span class="c"># [1 5 9]</span>
+print(a[0:2, 1:3])    <span class="c"># [[1 2]
+                      #  [5 6]]</span>
+print(a[::-1])        <span class="c"># 列的順序反過來</span>
+print(a[-1])          <span class="c"># [ 8  9 10 11]</span></pre></div>
+
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>a[1, 2]</code>
+        <p>二維陣列用 <code>[列, 欄]</code>，中間用逗號隔開。第 1 列第 2 欄 → 6。（Python 的 list of list 要寫 <code>a[1][2]</code>，NumPy 兩種都可以，但 <code>a[1, 2]</code> 比較快也比較常見。）</p></div>
+      <div class="ln"><code>a[:, 1]</code>
+        <p>列的位置寫 <code>:</code> = 所有列；欄的位置寫 1 = 第 1 欄。合起來是「每一列的第 1 欄」→ <code>[1 5 9]</code>，也就是取出一整欄。</p></div>
+      <div class="ln"><code>a[0:2, 1:3]</code>
+        <p>列取 0、1（不含 2），欄取 1、2（不含 3），得到左上角附近的 2×2 小方塊：<code>[[1 2] [5 6]]</code>。</p></div>
+      <div class="ln"><code>a[::-1]</code>
+        <p>只寫一個位置時，代表「列」。<code>::-1</code> 是倒過來，所以列 2 跑到最上面：<code>[[8 9 10 11] [4 5 6 7] [0 1 2 3]]</code>。</p></div>
+      <div class="ln"><code>a[-1]</code>
+        <p>−1 是最後一個，所以是最後一列 <code>[ 8  9 10 11]</code>。</p></div>
+    </div>
+
+    <div class="callout warn">
+      <b class="lab">最常見的坑：切片是 view（視圖），不是複製</b>
+      <p>切片拿到的不是一份新的資料，而是「從另一個角度看同一塊資料」。改切片，原陣列也會跟著被改。</p>
+<div class="code"><pre>a = np.arange(12).reshape(3, 4)
+row = a[0]        <span class="c"># row 是 a 第 0 列的 view</span>
+row[0] = 100      <span class="c"># 改 row 的第 0 格</span>
+print(a[0, 0])    <span class="c"># 100 ← 原本的 a 也被改了！</span>
+
+safe = a[1].copy()   <span class="c"># .copy() 才是真的複製一份</span>
+safe[0] = -1
+print(a[1, 0])       <span class="c"># 4  ← a 沒有被改</span></pre></div>
+      <p>NumPy 這樣設計是為了快：資料很大時（例如一張 4K 圖片），每次切片都複製會很慢又很佔記憶體。用 C 的話來說，view 就像拿到一個指向原陣列中間的指標。</p>
+    </div>
+
+    <h4>fancy indexing：用一串編號挑</h4>
+<div class="code"><pre>a = np.arange(12).reshape(3, 4)
+print(a[[0, 2]])       <span class="c"># 第 0 列和第 2 列</span>
+print(a[:, [3, 0]])    <span class="c"># 每一列的第 3 欄和第 0 欄（順序可以自己排）</span></pre></div>
+    <p>注意是<b>兩層方括號</b>：外層是索引的括號，內層 <code>[0, 2]</code> 是一個 list，代表「我要編號 0 和 2」。fancy indexing 的結果<b>是複製</b>，改它不會影響原陣列。</p>
+
+    <h4>boolean mask：用條件篩選</h4>
+<div class="code"><pre>a = np.arange(12).reshape(3, 4)
+mask = a &gt; 5
+print(mask)
+<span class="c"># [[False False False False]
+#  [False False  True  True]
+#  [ True  True  True  True]]</span>
+print(a[mask])          <span class="c"># [ 6  7  8  9 10 11]</span></pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>mask = a &gt; 5</code>
+        <p>比較運算也是逐元素的：每一格都問「你大於 5 嗎？」，得到一個形狀一樣、裡面全是 True / False 的陣列。這種陣列叫 <b>mask（遮罩）</b>。</p></div>
+      <div class="ln"><code>a[mask]</code>
+        <p>把 mask 放進方括號：只留下 mask 是 True 的那些格子。結果會被<b>攤平成一維</b>，因為留下來的格子不一定排得成方形。</p></div>
+    </div>
+<div class="code"><pre>b = np.arange(12).reshape(3, 4)
+b[b % 2 == 0] = 0     <span class="c"># 把所有偶數改成 0</span>
+print(b)
+<span class="c"># [[ 0  1  0  3]
+#  [ 0  5  0  7]
+#  [ 0  9  0 11]]</span>
+
+c = np.arange(12)
+print(c[(c &gt; 2) &amp; (c &lt; 9)])   <span class="c"># [3 4 5 6 7 8]</span></pre></div>
+    <ul>
+      <li><code>b % 2 == 0</code>：<code>%</code> 是取餘數，除以 2 餘 0 就是偶數。mask 放在等號左邊，就是「把符合條件的格子都改成 0」。資料清洗時很常用，例如把感測器的異常值改掉。</li>
+      <li>多個條件要用 <code>&amp;</code>（且）和 <code>|</code>（或），<b>不能用</b> Python 的 <code>and</code> / <code>or</code>（它們只能處理單一個 True/False，不能處理一整個陣列）。</li>
+      <li>每個條件都要加括號。<code>c &gt; 2 &amp; c &lt; 9</code> 會出錯，因為 <code>&amp;</code> 的優先順序比 <code>&gt;</code> 高，Python 會先算 <code>2 &amp; c</code>。</li>
+    </ul>
+
+    <div class="callout try">
+      <b class="lab">自己試試看</b>
+<div class="code"><pre>a = np.arange(12).reshape(3, 4)
+print(a[2, :])        <span class="c"># 跟 a[2] 一樣嗎？</span>
+print(a[:, -1])       <span class="c"># 最後一欄</span>
+print(a[1:, ::2])     <span class="c"># 猜猜看是哪幾格？</span>
+print(a[a &gt; 100])     <span class="c"># 沒有任何元素符合時會得到什麼？</span></pre></div>
+    </div>
+
+    <div class="callout do">
+      <b class="lab">動手練習 · 儲存格 3</b>
+      <p>儲存格 3 已經有 <code>a = np.arange(12).reshape(3, 4)</code>。每一題先在紙上寫答案，再執行驗證：</p>
+      <ol>
+        <li>取出中間那一列 <code>[4 5 6 7]</code>。</li>
+        <li>取出最右邊那一欄 <code>[3 7 11]</code>。</li>
+        <li>取出右下角 2×2：<code>[[6 7] [10 11]]</code>。</li>
+        <li>用 view 的觀念證明：改 <code>a[:, 0]</code> 的值會改到 <code>a</code>；改 <code>a[:, 0].copy()</code> 不會。</li>
+        <li>用 boolean mask 取出所有 3 的倍數。</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- 4 -->
+  <div class="sec">
+    <h3>4. axis：沿著哪一個方向做運算</h3>
+    <p><code>sum</code>、<code>mean</code>（平均）、<code>max</code> 這些函式，預設會把<b>整個陣列</b>算成一個數字。但很多時候我們想要「每一欄的平均」或「每一列的總和」，這時就要指定 <code>axis</code>（軸）。</p>
+    <p>只要記一句：<b>axis=k 代表把第 k 維「壓扁」掉</b>。shape 為 (2, 3) 的陣列：</p>
+    <ul>
+      <li>第 0 維是「列」（長度 2），第 1 維是「欄」（長度 3）。</li>
+      <li><code>axis=0</code>：把列壓扁，也就是<b>上下</b>相加，每一欄剩一個數字 → shape (3,)。</li>
+      <li><code>axis=1</code>：把欄壓扁，也就是<b>左右</b>相加，每一列剩一個數字 → shape (2,)。</li>
+    </ul>
+<div class="code"><pre>a = np.arange(6).reshape(2, 3)
+<span class="c"># [[0 1 2]
+#  [3 4 5]]</span>
+print(a.sum())          <span class="c"># 15         全部加起來</span>
+print(a.sum(axis=0))    <span class="c"># [3 5 7]    0+3, 1+4, 2+5（上下加）</span>
+print(a.sum(axis=1))    <span class="c"># [ 3 12]    0+1+2, 3+4+5（左右加）</span>
+print(a.mean(axis=0))   <span class="c"># [1.5 2.5 3.5]  每一欄的平均</span>
+print(a.max(axis=1))    <span class="c"># [2 5]      每一列的最大值</span>
+print(a.argmax(axis=1)) <span class="c"># [2 2]      每一列的最大值在第幾欄</span>
+print(a.mean(axis=0, keepdims=True).shape)   <span class="c"># (1, 3)</span></pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>a.sum(axis=0)</code>
+        <p>沿著第 0 維（往下的方向）加：欄 0 是 0+3=3，欄 1 是 1+4=5，欄 2 是 2+5=7。</p></div>
+      <div class="ln"><code>a.argmax(axis=1)</code>
+        <p>arg 是 argument（引數）的縮寫，這裡指「位置」。argmax 回傳的不是最大值本身，而是<b>最大值在哪個位置</b>。兩列的最大值 2 和 5 都在第 2 欄，所以是 <code>[2 2]</code>。AI 分類模型最後一步就是用 argmax 找「哪個類別的分數最高」。</p></div>
+      <div class="ln"><code>keepdims=True</code>
+        <p>keep dimensions，保留維度。一般 <code>mean(axis=0)</code> 的結果是 (3,)，那一維直接消失；加上 keepdims 會變成 (1, 3)，被壓掉的維度留著、長度變成 1。這樣在下一節做 broadcasting 時形狀比較好對齊。</p></div>
+    </div>
+    <div class="callout ai">
+      <b class="lab">機器學習的慣例</b>
+      <p>資料表通常是<b>每一列是一筆樣本、每一欄是一個特徵</b>。所以「每個特徵的平均」就是沿著樣本那一維算，也就是 <code>axis=0</code>。第 7 節的練習會用到。</p>
+    </div>
+    <div class="callout try">
+      <b class="lab">自己試試看</b>
+<div class="code"><pre>b = np.arange(24).reshape(2, 3, 4)   <span class="c"># 三維：2 個 3×4 的表</span>
+print(b.sum(axis=0).shape)   <span class="c"># 壓掉第 0 維 → ?</span>
+print(b.sum(axis=2).shape)   <span class="c"># 壓掉第 2 維 → ?</span></pre></div>
+    </div>
+    <div class="callout do">
+      <b class="lab">動手練習 · 儲存格 4</b>
+      <ol>
+        <li>建立 <code>scores = np.array([[80, 90, 70], [60, 75, 95], [88, 66, 77], [90, 85, 80]])</code>：4 個學生、3 科成績。</li>
+        <li>算出每一科的平均（應該是 3 個數字）。</li>
+        <li>算出每個學生的總分（應該是 4 個數字）。</li>
+        <li>用 argmax 找出總分最高的是第幾個學生。</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- 5 -->
+  <div class="sec">
+    <h3>5. Broadcasting：形狀不同也能運算</h3>
+    <p>第 1 節看過 <code>a * 2</code>：一個陣列乘一個數字，那個數字會被「延伸」到每一格。broadcasting（廣播）就是把這個想法推廣：<b>形狀比較小的陣列，會被自動延伸成跟大的一樣</b>，而且不會真的複製記憶體。</p>
+    <p>NumPy 判斷兩個形狀能不能運算的規則，分三步：</p>
+    <ol class="steps">
+      <li><span>把兩個 shape <b>靠右對齊</b>寫在一起，短的那個左邊補 1。</span></li>
+      <li><span>一欄一欄看：兩個數字要<b>相等</b>，或<b>其中一個是 1</b>，才可以。只要有一欄不行，就報錯 ValueError。</span></li>
+      <li><span>每一欄取比較大的那個數字，就是結果的 shape。</span></li>
+    </ol>
+    <p>例子：X 的 shape 是 (1000, 3)，mu 的 shape 是 (3,)：</p>
+<div class="code"><pre>X  : (1000, 3)
+mu : (   1, 3)   ← 步驟 1：(3,) 靠右對齊，左邊補 1
+       ↓     ↓
+     1000 vs 1 → 可以（有一邊是 1）
+        3 vs 3 → 可以（相等）
+結果: (1000, 3)   ← 步驟 3</pre></div>
+    <p>意思是 mu 這一列 [μ₀, μ₁, μ₂] 被「複製」1000 次，每一列都減同一組值。這正是第 7 節要做的事。</p>
+
+    <div class="tbl"><table>
+      <thead><tr><th class="mono">A</th><th class="mono">B</th><th>結果</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">(1000, 3)</td><td class="mono">(3,)</td><td class="mono y">(1000, 3)</td><td>B 補成 (1, 3)，每一列做同樣的運算</td></tr>
+        <tr><td class="mono">(1000, 3)</td><td class="mono">(1000,)</td><td class="n">錯誤</td><td>靠右對齊後最後一欄是 3 對 1000</td></tr>
+        <tr><td class="mono">(1000, 3)</td><td class="mono">(1000, 1)</td><td class="mono y">(1000, 3)</td><td>每一列用自己的那個值</td></tr>
+        <tr><td class="mono">(4, 1)</td><td class="mono">(1, 5)</td><td class="mono y">(4, 5)</td><td>兩邊都被延伸</td></tr>
+        <tr><td class="mono">(2, 3)</td><td class="mono">(3, 2)</td><td class="n">錯誤</td><td>3 對 2、2 對 3 都不行</td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="callout new">
+      <b class="lab">新語法：<code>x[:, None]</code> 加一個維度</b>
+      <p>在索引裡寫 <code>None</code>，會在那個位置插入一個長度為 1 的新維度（<code>None</code> 和 <code>np.newaxis</code> 是同一個東西）。</p>
+      <ul>
+        <li><code>x</code> shape (3,)：橫的一排。</li>
+        <li><code>x[:, None]</code> shape (3, 1)：<code>:</code> 保留原本的 3，後面加一個 1 → 直的一欄。</li>
+        <li><code>x[None, :]</code> shape (1, 3)：前面加一個 1 → 一列。</li>
+      </ul>
+    </div>
+
+<div class="code"><pre>x = np.array([1, 2, 3])
+table = x[:, None] * x[None, :]
+print(table)
+<span class="c"># [[1 2 3]
+#  [2 4 6]
+#  [3 6 9]]</span></pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>x[:, None] * x[None, :]</code>
+        <p>(3, 1) × (1, 3)。照規則：3 vs 1 可以、1 vs 3 可以，結果 (3, 3)。直的那欄 [1, 2, 3] 往右延伸，橫的那列 [1, 2, 3] 往下延伸，然後逐格相乘：</p>
+<div class="code"><pre>[[1 1 1]     [[1 2 3]     [[1 2 3]
+ [2 2 2]  ×   [1 2 3]  =   [2 4 6]
+ [3 3 3]]     [1 2 3]]     [3 6 9]]</pre></div>
+        <p>這就是一張乘法表，完全沒寫迴圈。</p></div>
+    </div>
+
+    <h4>常見用法：讓每一列除以自己的總和</h4>
+<div class="code"><pre>a = np.arange(6).reshape(2, 3)   <span class="c"># [[0 1 2] [3 4 5]]</span>
+row_sum = a.sum(axis=1)          <span class="c"># [ 3 12]   shape (2,)</span>
+print(a / row_sum[:, None])
+<span class="c"># [[0.     0.3333 0.6667]
+#  [0.25   0.3333 0.4167]]</span></pre></div>
+    <ul>
+      <li>row_sum 是 (2,)。直接寫 <code>a / row_sum</code> 是 (2, 3) 對 (2,)，靠右對齊後是 3 對 2，<b>會報錯</b>。</li>
+      <li>改成 <code>row_sum[:, None]</code> 變 (2, 1)，就是「第 0 列除以 3、第 1 列除以 12」。</li>
+      <li>做完後每一列加起來都是 1。AI 裡把分數轉成機率（softmax）的最後一步就是這樣。</li>
+      <li>另一種寫法：<code>a / a.sum(axis=1, keepdims=True)</code>，keepdims 直接給你 (2, 1)。</li>
+    </ul>
+
+    <div class="callout do">
+      <b class="lab">動手練習 · 儲存格 5</b>
+      <ol>
+        <li>用 <code>np.arange(1, 10)</code> 加 broadcasting 做出 9×9 乘法表，印出 shape 和最後一列。</li>
+        <li>用上面的 scores（4×3），讓每個學生的成績除以自己的總分，確認每列加起來都是 1（提示：<code>.sum(axis=1)</code>）。</li>
+        <li>故意寫錯一次：<code>scores / scores.sum(axis=1)</code>，看看錯誤訊息長怎樣，讀懂它在說哪兩個 shape 對不上。</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- 6 -->
+  <div class="sec">
+    <h3>6. 小測驗：先在腦中算出 shape，再點開看答案</h3>
+    <p class="muted" style="font-size:14px">每題都用第 4、5 節的規則一步一步推，不要猜。</p>
+    <div class="quiz">
+      <details><summary><span class="q"><span class="k">Q1</span><code>(np.zeros((5, 1)) + np.zeros((1, 4))).shape</code></span></summary><div class="in"><p><b>(5, 4)</b>。對齊：5 vs 1 可以、1 vs 4 可以，每欄取大的。</p></div></details>
+      <details><summary><span class="q"><span class="k">Q2</span><code>np.zeros((8, 3)) - np.zeros((8,))</code></span></summary><div class="in"><p><b>ValueError</b>。(8,) 靠右對齊到 3 那一欄：3 vs 8，都不是 1。要寫成 <code>np.zeros((8,))[:, None]</code>，變成 (8, 1)。</p></div></details>
+      <details><summary><span class="q"><span class="k">Q3</span><code>np.zeros((2, 3, 4)).sum(axis=1).shape</code></span></summary><div class="in"><p><b>(2, 4)</b>。第 1 維是中間那個 3，把它壓掉。</p></div></details>
+      <details><summary><span class="q"><span class="k">Q4</span><code>np.zeros((10, 3)).mean(axis=0, keepdims=True).shape</code></span></summary><div class="in"><p><b>(1, 3)</b>。壓掉第 0 維，但 keepdims 讓它留下來、長度變 1。</p></div></details>
+      <details><summary><span class="q"><span class="k">Q5</span><code>np.arange(6).reshape(-1, 2).T.shape</code></span></summary><div class="in"><p><b>(2, 3)</b>。6 個元素、每列 2 個 → (3, 2)。<code>.T</code> 是轉置（transpose），列和欄互換 → (2, 3)。</p></div></details>
+    </div>
+  </div>
+
+  <!-- 7 -->
+  <div class="sec">
+    <h3>7. 主練習：特徵標準化</h3>
+    <p><b>為什麼要做？</b>不同特徵的單位和大小差很多，例如溫度在 20 上下、壓力在 1000 上下。直接拿去訓練模型，數值大的特徵會主導結果，訓練也會變慢（第 3 週你會親眼看到）。所以訓練前幾乎都會把每個特徵轉成「平均 0、標準差 1」，叫做 <b>z-score 標準化</b>。</p>
+    <p>對第 <i>j</i> 個特徵（第 j 欄），先算平均 μ 和標準差 σ：</p>
+    <div class="math" data-tex="\mu_j = \frac{1}{N}\sum_{i=1}^{N} x_{ij} \qquad \sigma_j = \sqrt{\frac{1}{N}\sum_{i=1}^{N}\left(x_{ij}-\mu_j\right)^2}"></div>
+    <p>再把每個值換掉：</p>
+    <div class="math" data-tex="z_{ij} = \frac{x_{ij}-\mu_j}{\sigma_j}"></div>
+    <ul>
+      <li><i>N</i> 是樣本數（列數，這裡是 1000）；<i>i</i> 是第幾筆樣本（第幾列）；<i>j</i> 是第幾個特徵（第幾欄）；<i>x<sub>ij</sub></i> 是第 i 列第 j 欄的值。</li>
+      <li>Σ（sigma 大寫）是「全部加起來」。μ 就是這一欄所有值加起來除以 N，也就是平均。</li>
+      <li>σ 是標準差：每個值和平均差多少，平方、取平均、再開根號。它代表「這一欄的資料散得多開」。</li>
+      <li>z 的意思：減掉平均 → 中心移到 0；除以標準差 → 寬度變成 1。z = 2 就代表「比平均高 2 個標準差」。</li>
+    </ul>
+    <p>公式看起來要兩層迴圈（每一欄、每一列），但用 NumPy，<b>每一個公式都只要一行</b>。</p>
+
+<div class="code"><pre>import numpy as np
+rng = np.random.default_rng(0)
+<span class="c"># 3 個特徵：平均分別是 10, -5, 100，標準差分別是 2, 0.5, 30</span>
+X = rng.normal(loc=[10, -5, 100], scale=[2, 0.5, 30], size=(1000, 3))
+
+<span class="c"># (a) 不用 for 迴圈，算出每個特徵的平均 mu 與標準差 sigma，shape 都應該是 (3,)</span>
+<span class="c"># (b) 算出標準化後的 Z，shape (1000, 3)</span>
+<span class="c"># (c) 用 np.allclose 驗證 Z 每欄平均約為 0、標準差約為 1</span>
+<span class="c"># (d) 加分：寫一個純 Python 雙層迴圈版本，用 time.perf_counter 比較速度</span>
+<span class="c"># (e) 加分：改做 min-max 正規化，讓每欄落在 [0, 1]</span></pre></div>
+    <p><code>loc</code> 和 <code>scale</code> 這次給的是 list：三個欄位各用自己的平均和標準差。這其實也是 broadcasting。</p>
+
+    <details><summary>提示 1：要用哪幾個函式？</summary><div class="in">
+      <p>平均是 <code>.mean()</code>，標準差是 <code>.std()</code>。「每個特徵」= 每一欄 = 沿著樣本那一維算 = <code>axis=0</code>。</p>
+    </div></details>
+    <details><summary>提示 2：(b) 的 shape 對得上嗎？</summary><div class="in">
+      <p><code>X - mu</code> 是 (1000, 3) 減 (3,)，用第 5 節的規則：可以，每一列減同一組平均。除以 sigma 也一樣。</p>
+    </div></details>
+    <details><summary>提示 3：np.allclose 是什麼？</summary><div class="in">
+      <p>電腦算小數會有很小的誤差，例如 <code>0.1 + 0.2 == 0.3</code> 是 <code>False</code>（實際是 0.30000000000000004）。所以 Z 的平均不會剛好是 0，而是像 <code>8.26e-15</code>（0.00000000000000826）這種極小的數。<code>np.allclose(A, B)</code> 檢查 A 和 B 的每一格是不是「非常接近」，用來取代 <code>==</code>。</p>
+    </div></details>
+
+    <details class="sol"><summary>看解答（先自己寫完再點）</summary><div class="in">
+<div class="code"><pre>mu = X.mean(axis=0)            <span class="c"># (3,)  約 [10, -5, 100]</span>
+sigma = X.std(axis=0)          <span class="c"># (3,)  約 [2, 0.5, 30]</span>
+Z = (X - mu) / sigma           <span class="c"># (1000, 3)</span>
+
+print(mu, sigma)
+print(np.allclose(Z.mean(axis=0), 0))   <span class="c"># True</span>
+print(np.allclose(Z.std(axis=0), 1))    <span class="c"># True</span></pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>mu = X.mean(axis=0)</code><p>沿著 1000 列那一維取平均，每一欄剩一個數 → (3,)。對應公式的 μ<sub>j</sub>。印出來會接近 [10, -5, 100]，不會剛好，因為是亂數。</p></div>
+        <div class="ln"><code>sigma = X.std(axis=0)</code><p>同理，每一欄的標準差，對應 σ<sub>j</sub>。</p></div>
+        <div class="ln"><code>Z = (X - mu) / sigma</code><p>(1000, 3) − (3,) → broadcasting 讓每一列都減掉同一組 mu；再除以 sigma。一行就完成了公式 z<sub>ij</sub>，對 3000 個值同時做。</p></div>
+        <div class="ln"><code>np.allclose(Z.mean(axis=0), 0)</code><p>Z 每一欄的平均（3 個數字）是否都非常接近 0。這裡也用了 broadcasting：3 個數字和 0 一個一個比。</p></div>
+      </div>
+<div class="code"><pre><span class="c"># (d) 純 Python 迴圈版本（只用 list）</span>
+def standardize_loop(X):
+    n, d = len(X), len(X[0])             <span class="c"># n 列、d 欄</span>
+    Z = [[0.0] * d for _ in range(n)]    <span class="c"># 先做一個 n×d 全 0 的 list of list</span>
+    for j in range(d):                   <span class="c"># 每一欄</span>
+        col = [X[i][j] for i in range(n)]            <span class="c"># 取出第 j 欄</span>
+        m = sum(col) / n                             <span class="c"># 平均</span>
+        s = (sum((v - m) ** 2 for v in col) / n) ** 0.5   <span class="c"># 標準差，** 0.5 = 開根號</span>
+        for i in range(n):
+            Z[i][j] = (X[i][j] - m) / s
+    return Z
+
+Xl = X.tolist()        <span class="c"># 把 ndarray 轉回 Python list，公平比較</span>
+t = time.perf_counter(); standardize_loop(Xl); t_loop = time.perf_counter() - t
+t = time.perf_counter(); (X - X.mean(axis=0)) / X.std(axis=0); t_np = time.perf_counter() - t
+print(f"迴圈 {t_loop*1000:.1f} ms，NumPy {t_np*1000:.2f} ms")
+
+<span class="c"># (e) min-max 正規化：(x − 最小值) / (最大值 − 最小值)</span>
+lo, hi = X.min(axis=0), X.max(axis=0)
+M = (X - lo) / (hi - lo)
+print(M.min(axis=0), M.max(axis=0))     <span class="c"># [0. 0. 0.] [1. 1. 1.]</span></pre></div>
+      <ul>
+        <li><code>[0.0] * d for _ in range(n)</code>：<code>_</code> 是「這個變數我用不到」的慣用名稱。為什麼不寫 <code>[[0.0] * d] * n</code>？因為那樣 n 列會是<b>同一個 list</b>，改一列全部都會變（和 view 是類似的坑）。</li>
+        <li><code>lo, hi = ..., ...</code>：一次給兩個變數賦值。</li>
+        <li>min-max 的意思：最小值變 0、最大值變 1，其他按比例落在中間。</li>
+      </ul>
+      <div class="callout warn"><b class="lab">注意</b><p><code>np.std</code> 預設除以 N（<code>ddof=0</code>），Pandas 的 <code>.std()</code> 預設除以 N−1（<code>ddof=1</code>）。兩邊結果對不上時，八成是這個原因。另外，實務上 mu 和 sigma 只能用訓練資料算，再套用到測試資料（第 4 週會講為什麼）。</p></div>
+    </div></details>
+
+    <div class="callout do">
+      <b class="lab">動手練習 · 儲存格 7</b>
+      <p>把儲存格 7 裡三個 <code>None</code> 換成你的答案，取消 (c) 那行的註解（刪掉開頭的 <code># </code>），兩個都印出 <code>True</code> 就完成了。有時間再做 (d)、(e)。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section class="part" id="hash">
+  <div class="parthead algo"><span class="eyebrow algo">演算法小課 · 約 20 分鐘</span><h2>二、雜湊表：用空間換時間</h2></div>
+
+  <div class="sec">
+    <h3>先懂一個詞：時間複雜度 O(...)</h3>
+    <p>演算法不用「幾秒」來比快慢（每台電腦不一樣），而是看「資料量變成 n 個時，大概要做幾步」：</p>
+    <div class="tbl"><table>
+      <thead><tr><th class="mono">寫法</th><th>意思</th><th>n = 100 萬時</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">O(1)</td><td>不管資料多少，都是固定幾步</td><td>約 1 步</td></tr>
+        <tr><td class="mono">O(n)</td><td>每個元素看一次</td><td>約 100 萬步</td></tr>
+        <tr><td class="mono">O(n log n)</td><td>排序的速度</td><td>約 2000 萬步</td></tr>
+        <tr><td class="mono">O(n²)</td><td>每個元素都和其他所有元素比一次（雙層迴圈）</td><td>約 1 兆步，跑不完</td></tr>
+      </tbody>
+    </table></div>
+    <p>LeetCode 的 n 常常是 10⁵（10 萬），O(n²) 就是 100 億步，會超時（Time Limit Exceeded）。所以刷題的核心就是想辦法把 O(n²) 降到 O(n) 或 O(n log n)。</p>
+  </div>
+
+  <div class="sec">
+    <h3>雜湊表是什麼</h3>
+    <p>想像一排置物櫃。要找一個東西時：</p>
+    <ul>
+      <li><b>list 的做法</b>：從第一格開始一格一格打開看，最壞要開 n 格 → O(n)。</li>
+      <li><b>雜湊表的做法</b>：用一個公式（雜湊函式）從東西本身直接算出它放在第幾格，直接去開那一格 → 平均 O(1)。</li>
+    </ul>
+    <p>Python 內建兩種雜湊表：</p>
+    <div class="tbl"><table>
+      <thead><tr><th>型別</th><th>存什麼</th><th>常用操作</th></tr></thead>
+      <tbody>
+        <tr><td><code>set</code>（集合）</td><td>只存「有沒有」，不重複</td><td><code>s = set()</code> 建空的、<code>s.add(x)</code> 加入、<code>x in s</code> 查有沒有</td></tr>
+        <tr><td><code>dict</code>（字典）</td><td>存「key → value」的對應</td><td><code>d = {}</code> 建空的、<code>d[k] = v</code> 存、<code>d[k]</code> 取、<code>k in d</code> 查 key 有沒有</td></tr>
+      </tbody>
+    </table></div>
+<div class="code"><pre>nums = list(range(100_000))
+s = set(nums)
+print(99_999 in nums)   <span class="c"># True，但要從頭掃到尾：O(n)</span>
+print(99_999 in s)      <span class="c"># True，直接算出位置去看：O(1)</span>
+
+age = {"Amy": 20, "Bob": 25}
+age["Cat"] = 30          <span class="c"># 新增一筆</span>
+print(age["Bob"])        <span class="c"># 25</span>
+print("Dan" in age)      <span class="c"># False：in 查的是 key</span></pre></div>
+    <p>代價是要多用記憶體來存這張表，這叫<b>用空間換時間</b>。很多 O(n²) 的暴力解，改成「邊走邊把看過的東西存進雜湊表」就變成 O(n)。</p>
+    <div class="callout try">
+      <b class="lab">自己試試看：親眼看速度差</b>
+<div class="code"><pre>import time
+nums = list(range(1_000_000)); s = set(nums)
+t = time.perf_counter(); 999_999 in nums; print(time.perf_counter() - t)
+t = time.perf_counter(); 999_999 in s;    print(time.perf_counter() - t)</pre></div>
+    </div>
+    <div class="callout c">
+      <b class="lab">從 C 的角度看</b>
+      <p>雜湊表底層就是一個陣列（一排 bucket）：用 <code>hash(key) % 陣列長度</code> 算出要放第幾格。兩個 key 剛好算到同一格叫「碰撞」，可以用鏈結串列串起來，或往後找空格（CPython 的 dict 用後者）。表太滿時就換一個更大的陣列重新放。第 11 週你會用 C 自己實作一個（LeetCode 706）。</p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>三種一定要背的模式</h3>
+    <p class="muted" style="font-size:14px">下面的程式碼是放在函式裡的片段，所以會看到 <code>return</code>。這三段分別就是 LeetCode 217 Contains Duplicate、1 Two Sum、242 Valid Anagram 的解法，你都寫過，可以拿來對照自己當時的寫法。</p>
+
+    <h4>模式 1：「出現過嗎？」→ set</h4>
+<div class="code"><pre>seen = set()
+for x in nums:
+    if x in seen:
+        return True
+    seen.add(x)
+return False</pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>seen = set()</code><p>準備一個空的 set，用來記住「目前看過哪些數字」。注意空的 set 要寫 <code>set()</code>，寫 <code>{}</code> 會變成空的 dict。</p></div>
+      <div class="ln"><code>if x in seen: return True</code><p>每拿到一個新的 x，先問：之前看過嗎？看過就代表重複了，直接結束。</p></div>
+      <div class="ln"><code>seen.add(x)</code><p>沒看過，就把它記下來，給後面的元素查。</p></div>
+      <div class="ln"><code>return False</code><p>整個迴圈都跑完還沒找到重複 → 沒有重複。</p></div>
+    </div>
+
+    <h4>模式 2：「找配對」→ dict 存「值 → 位置」，先查再放</h4>
+    <div class="callout new">
+      <b class="lab">新語法：enumerate</b>
+      <p><code>for i, x in enumerate(nums):</code> 同時拿到「位置 i」和「值 x」。<code>enumerate([7, 8, 9])</code> 會依序給出 (0, 7)、(1, 8)、(2, 9)。等同於：</p>
+<div class="code"><pre>for i in range(len(nums)):
+    x = nums[i]</pre></div>
+    </div>
+<div class="code"><pre>pos = {}
+for i, x in enumerate(nums):
+    need = target - x
+    if need in pos:
+        return [pos[need], i]
+    pos[x] = i</pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>pos = {}</code><p>空的 dict。key 是「看過的數字」，value 是「它在第幾個位置」。</p></div>
+      <div class="ln"><code>need = target - x</code><p>要湊成 target，x 需要的另一半是 target − x。例如 target = 9、x = 7，就需要 2。</p></div>
+      <div class="ln"><code>if need in pos: return [pos[need], i]</code><p><b>先查</b>：之前有沒有看過那個另一半？有的話，<code>pos[need]</code> 是它的位置，i 是自己的位置，回傳這兩個。</p></div>
+      <div class="ln"><code>pos[x] = i</code><p><b>再放</b>：把自己記下來，給後面的人當另一半。為什麼一定要先查再放？如果先放再查，nums = [3, 2, 4]、target = 6 時，走到 3 會先存 {3: 0}，再查 6 − 3 = 3 就找到<b>自己</b>，回傳錯的 [0, 0]。先查再放，保證找到的一定是「之前」的另一個元素。</p></div>
+    </div>
+
+    <h4>模式 3：「計數比較」→ Counter，或長度 26 的陣列</h4>
+    <div class="callout new">
+      <b class="lab">新語法：Counter、ord、all</b>
+      <ul>
+        <li><code>from collections import Counter</code>：從內建的 collections 模組只載入 Counter 這個工具。<code>Counter("anagram")</code> 會數出每個字母出現幾次，結果像 <code>{'a': 3, 'n': 1, 'g': 1, 'r': 1, 'm': 1}</code>。兩個 Counter 可以用 <code>==</code> 比較是否完全一樣。</li>
+        <li><code>ord(ch)</code>：回傳字元的編號（ASCII / Unicode 碼）。<code>ord('a')</code> 是 97、<code>ord('b')</code> 是 98……所以 <code>ord(ch) - ord('a')</code> 會把 'a'~'z' 換成 0~25，剛好當作陣列的位置。</li>
+        <li><code>all(...)</code>：裡面每一個都是 True 才回傳 True。</li>
+      </ul>
+    </div>
+<div class="code"><pre>from collections import Counter
+print(Counter("anagram") == Counter("nagaram"))   <span class="c"># True</span>
+
+<span class="c"># 只有小寫英文字母時，用固定長度 26 的陣列更快，這也是 C 的標準寫法</span>
+cnt = [0] * 26                                   <span class="c"># 26 個 0，代表 a~z 各出現 0 次</span>
+for ch in s: cnt[ord(ch) - ord('a')] += 1        <span class="c"># s 的字母：次數 +1</span>
+for ch in t: cnt[ord(ch) - ord('a')] -= 1        <span class="c"># t 的字母：次數 −1</span>
+return all(c == 0 for c in cnt)                  <span class="c"># 每個字母都抵銷成 0 → 組成一樣</span></pre></div>
+    <p><code>+= 1</code> 是 <code>= 原本的值 + 1</code> 的簡寫。<code>for ch in s: ...</code> 寫在同一行，是迴圈內容只有一行時的簡寫。</p>
+
+    <div class="callout ai">
+      <b class="lab">面試時的講法</b>
+      <p>先說暴力解和它的複雜度（例如雙層迴圈 O(n²)），再說「我可以用雜湊表記住看過的值，把每次查詢降到 O(1)，總時間 O(n)、空間 O(n)」。面試官想聽的是你怎麼從暴力解想到優化。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section class="part" id="problems">
+  <div class="parthead algo"><span class="eyebrow algo">LeetCode · Python · 約 1.5 小時</span><h2>三、Python 4 題</h2></div>
+
+  <div class="sec">
+    <h3>LeetCode 怎麼用</h3>
+    <ol class="steps">
+      <li><span>點題目標題的連結，進到 LeetCode 題目頁。左邊是題目說明，右邊是寫程式的地方。</span></li>
+      <li><span>右上角語言選 <b>Python3</b>。</span></li>
+      <li><span>先讀題目下面的 Example（範例），用紙筆手算一次輸入和輸出，確定自己懂題目。</span></li>
+      <li><span>寫好後按 <b>Run</b>：只跑範例測資，確認基本正確。</span></li>
+      <li><span>按 <b>Submit</b>：跑全部隱藏測資。出現 <b>Accepted</b> 就是通過。出現 Wrong Answer 時，它會顯示哪一組輸入錯了，拿那組去手算。</span></li>
+    </ol>
+    <div class="callout new">
+      <b class="lab">新語法：LeetCode 的 Python 樣板</b>
+<div class="code"><pre>class Solution:
+    def intersection(self, nums1: list[int], nums2: list[int]) -&gt; list[int]:
+        ...</pre></div>
+      <ul>
+        <li><code>class Solution:</code>：LeetCode 規定要把函式放在一個叫 Solution 的類別裡。類別之後才會教，現在把它當作「固定的外殼」就好。</li>
+        <li><code>def intersection(self, ...)</code>：你要寫的函式。<code>self</code> 是類別裡的函式一定要有的第一個參數，<b>今天完全不會用到它</b>，忽略即可。</li>
+        <li><code>nums1: list[int]</code>：<b>型別提示</b>，告訴讀的人「nums1 是一個裝整數的 list」。Python 不會強制檢查，只是說明。</li>
+        <li><code>-&gt; list[int]</code>：說明這個函式會回傳一個整數 list。</li>
+        <li>你只需要在函式裡面寫程式，最後用 <code>return</code> 回傳答案，<b>不要 print</b>，也不用自己讀輸入。</li>
+      </ul>
+    </div>
+    <div class="callout ai">
+      <b class="lab">為什麼是這 4 題</b>
+      <p>原本排的 1、217、242、1929 你都寫過了，所以換成 4 題沒寫過、但用的是同一組雜湊模式的題目。第二部分的範例程式就是那幾題的解法，可以順便複習。整份 16 週課表裡你寫過的題目也都換掉了。</p>
+    </div>
+    <p class="muted" style="max-width:68ch">照順序寫，由簡單到難。每題限時 25 分鐘。寫完先自己分析時間和空間複雜度，再點開解答對照。每題的解答裡也附了 C++ 版本，寫第四部分的 C++ 題目時可以當作語法參考。</p>
+  </div>
+
+  <!-- 349 -->
+  <article class="prob">
+    <div class="ph"><span class="num">349</span><h3><a href="https://leetcode.com/problems/intersection-of-two-arrays/" target="_blank" rel="noopener">Intersection of Two Arrays</a></h3><span class="lvl">Easy</span><span class="meta">模式 1 · 目標 O(n + m)</span></div>
+    <p>給兩個整數陣列，回傳「兩邊都有出現」的數字，每個數字只列一次，順序不限。例如 nums1 = [4, 9, 5]、nums2 = [9, 4, 9, 8, 4] → [9, 4]。</p>
+    <details><summary>提示</summary><div class="in"><p>「這個數字在另一邊出現過嗎？」就是模式 1。把 nums1 變成 set，走過 nums2 一個一個查。結果也要去重複，所以答案也用 set 裝。</p></div></details>
+    <details class="sol"><summary>解答（Python + C++，逐行解釋）</summary><div class="in">
+      <div class="callout new">
+        <b class="lab">新語法：set 的交集 <code>&amp;</code></b>
+        <p>兩個 set 之間用 <code>&amp;</code> 是取<b>交集</b>（兩邊都有的），<code>|</code> 是聯集（任一邊有的），<code>-</code> 是差集（左邊有、右邊沒有的）。</p>
+<div class="code"><pre>print({1, 2, 3} &amp; {2, 3, 4})   <span class="c"># {2, 3}</span>
+print({1, 2, 3} | {2, 3, 4})   <span class="c"># {1, 2, 3, 4}</span>
+print({1, 2, 3} - {2, 3, 4})   <span class="c"># {1}</span></pre></div>
+      </div>
+<div class="code"><pre><span class="c"># 寫法 1：照模式 1 自己寫</span>
+class Solution:
+    def intersection(self, nums1: list[int], nums2: list[int]) -&gt; list[int]:
+        seen = set(nums1)
+        res = set()
+        for x in nums2:
+            if x in seen:
+                res.add(x)
+        return list(res)
+
+<span class="c"># 寫法 2：一行</span>
+        return list(set(nums1) &amp; set(nums2))</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>seen = set(nums1)</code><p>把 nums1 轉成 set：重複的會被去掉，而且之後查詢是 O(1)。[4, 9, 5] → {4, 9, 5}。</p></div>
+        <div class="ln"><code>res = set()</code><p>用 set 裝答案，因為 nums2 裡 9 和 4 都出現兩次，用 list 會重複放。</p></div>
+        <div class="ln"><code>if x in seen: res.add(x)</code><p>nums2 的每個數字都去 seen 裡查，有的話放進答案。</p></div>
+        <div class="ln"><code>return list(res)</code><p>題目要回傳 list，所以把 set 轉回 list。</p></div>
+      </div>
+      <p>時間 O(n + m)：轉 set 要走 nums1 一次，查詢要走 nums2 一次。空間 O(n)。</p>
+<div class="code"><pre><span class="c">// C++</span>
+class Solution {
+public:
+    vector&lt;int&gt; intersection(vector&lt;int&gt;&amp; nums1, vector&lt;int&gt;&amp; nums2) {
+        unordered_set&lt;int&gt; seen(nums1.begin(), nums1.end());
+        unordered_set&lt;int&gt; res;
+        for (int x : nums2)
+            if (seen.count(x)) res.insert(x);
+        return vector&lt;int&gt;(res.begin(), res.end());
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">C++ 逐行解釋（語法細節見第四部分）</div>
+        <div class="ln"><code>unordered_set&lt;int&gt; seen(nums1.begin(), nums1.end());</code><p>建立一個 set，內容是 nums1「從頭到尾」的所有元素，等同 Python 的 <code>set(nums1)</code>。<code>begin()</code> 和 <code>end()</code> 是「開頭」和「結尾之後」的位置（iterator），把這兩個位置交給 set，它就會把中間的元素全部放進去。</p></div>
+        <div class="ln"><code>unordered_set&lt;int&gt; res;</code><p>空的 set，等同 <code>res = set()</code>。</p></div>
+        <div class="ln"><code>for (int x : nums2) if (seen.count(x)) res.insert(x);</code><p>等同 Python 的 for 迴圈那三行。迴圈內容只有一行時可以不寫 <code>{ }</code>。</p></div>
+        <div class="ln"><code>return vector&lt;int&gt;(res.begin(), res.end());</code><p>用同樣的方式把 set 轉成 vector，等同 <code>list(res)</code>。</p></div>
+      </div>
+    </div></details>
+  </article>
+
+  <!-- 1512 -->
+  <article class="prob">
+    <div class="ph"><span class="num">1512</span><h3><a href="https://leetcode.com/problems/number-of-good-pairs/" target="_blank" rel="noopener">Number of Good Pairs</a></h3><span class="lvl">Easy</span><span class="meta">模式 2 + 3 · 目標 O(n)</span></div>
+    <p>如果 <code>nums[i] == nums[j]</code> 且 <code>i &lt; j</code>，(i, j) 就是一個「好配對」。回傳好配對的數量。例如 [1, 2, 3, 1, 1, 3] → 4：(0,3)、(0,4)、(3,4) 三對 1，加上 (2,5) 一對 3。</p>
+    <details><summary>提示 1</summary><div class="in"><p>暴力解：雙層迴圈試每一對 (i, j)，O(n²)。能不能只走一次？</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>跟 Two Sum 一樣「先查再放」：走到 x 時，前面已經出現過幾個 x，x 就能和它們每一個各組成一對。所以答案加上「之前 x 出現的次數」，再把 x 的次數加 1。</p></div></details>
+    <details class="sol"><summary>解答（Python + C++，逐行解釋）</summary><div class="in">
+      <div class="callout new">
+        <b class="lab">新語法：<code>dict.get(key, 預設值)</code></b>
+        <p>直接寫 <code>cnt[x]</code>，如果 x 不在 dict 裡會出現 <code>KeyError</code>。<code>cnt.get(x, 0)</code> 的意思是「有 x 就給我它的值，沒有就給我 0」，不會出錯。</p>
+<div class="code"><pre>cnt = {"a": 2}
+print(cnt.get("a", 0))   <span class="c"># 2</span>
+print(cnt.get("z", 0))   <span class="c"># 0</span>
+print(cnt["z"])          <span class="c"># KeyError: 'z'</span></pre></div>
+      </div>
+<div class="code"><pre>class Solution:
+    def numIdenticalPairs(self, nums: list[int]) -&gt; int:
+        cnt = {}
+        ans = 0
+        for x in nums:
+            ans += cnt.get(x, 0)
+            cnt[x] = cnt.get(x, 0) + 1
+        return ans</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>cnt = {}</code><p>key 是數字，value 是「到目前為止出現過幾次」。</p></div>
+        <div class="ln"><code>ans += cnt.get(x, 0)</code><p><b>先查</b>：前面有幾個 x，現在這個 x 就能多組成幾對。第一次看到 x 時是 0，不會加。</p></div>
+        <div class="ln"><code>cnt[x] = cnt.get(x, 0) + 1</code><p><b>再放</b>：把 x 的次數加 1，給後面的 x 用。</p></div>
+      </div>
+      <p>手算 [1, 2, 3, 1, 1, 3]：</p>
+      <div class="tbl"><table>
+        <thead><tr><th class="mono">x</th><th>之前出現次數</th><th class="mono">ans</th><th>之後的 cnt</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">1</td><td class="mono">0</td><td class="mono">0</td><td class="mono">{1:1}</td></tr>
+          <tr><td class="mono">2</td><td class="mono">0</td><td class="mono">0</td><td class="mono">{1:1, 2:1}</td></tr>
+          <tr><td class="mono">3</td><td class="mono">0</td><td class="mono">0</td><td class="mono">{1:1, 2:1, 3:1}</td></tr>
+          <tr><td class="mono">1</td><td class="mono">1</td><td class="mono">1</td><td class="mono">{1:2, 2:1, 3:1}</td></tr>
+          <tr><td class="mono">1</td><td class="mono">2</td><td class="mono">3</td><td class="mono">{1:3, 2:1, 3:1}</td></tr>
+          <tr><td class="mono">3</td><td class="mono">1</td><td class="mono">4</td><td class="mono">{1:3, 2:1, 3:2}</td></tr>
+        </tbody>
+      </table></div>
+      <p>時間 O(n)，空間 O(n)。為什麼一定要先查再放？如果先把自己的次數加 1 再查，就會把「自己和自己」也算成一對。Two Sum 也是同樣的道理。</p>
+<div class="code"><pre><span class="c">// C++</span>
+class Solution {
+public:
+    int numIdenticalPairs(vector&lt;int&gt;&amp; nums) {
+        unordered_map&lt;int, int&gt; cnt;
+        int ans = 0;
+        for (int x : nums) {
+            ans += cnt[x];
+            cnt[x]++;
+        }
+        return ans;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">C++ 逐行解釋</div>
+        <div class="ln"><code>unordered_map&lt;int, int&gt; cnt;</code><p>C++ 的 dict：key 是 int，value 是 int。</p></div>
+        <div class="ln"><code>ans += cnt[x];</code><p>C++ 的 map 有一個特性：讀 <code>cnt[x]</code> 時如果 x 不存在，會<b>自動插入</b> x 並把值設成 0。平常這是個坑（只想查卻插進去了），但在計數時剛好很方便，效果等同 Python 的 <code>cnt.get(x, 0)</code>。</p></div>
+        <div class="ln"><code>cnt[x]++;</code><p>次數加 1。</p></div>
+      </div>
+    </div></details>
+  </article>
+
+  <!-- 1207 -->
+  <article class="prob">
+    <div class="ph"><span class="num">1207</span><h3><a href="https://leetcode.com/problems/unique-number-of-occurrences/" target="_blank" rel="noopener">Unique Number of Occurrences</a></h3><span class="lvl">Easy</span><span class="meta">模式 3 + 模式 1 · 目標 O(n)</span></div>
+    <p>如果陣列裡每個數字的「出現次數」都不一樣，回傳 True。例如 [1, 2, 2, 1, 1, 3]：1 出現 3 次、2 出現 2 次、3 出現 1 次，次數 3、2、1 都不同 → True。[1, 2] 兩個都出現 1 次 → False。</p>
+    <details><summary>提示</summary><div class="in"><p>分兩步：先用模式 3 數出每個數字出現幾次；再用模式 1 檢查這些「次數」有沒有重複。</p></div></details>
+    <details class="sol"><summary>解答（Python + C++，逐行解釋）</summary><div class="in">
+      <div class="callout new">
+        <b class="lab">新語法：<code>.values()</code></b>
+        <p>dict 的 <code>.values()</code> 拿到所有的 value，<code>.keys()</code> 拿到所有的 key，<code>.items()</code> 拿到所有的 (key, value)。</p>
+<div class="code"><pre>cnt = {1: 3, 2: 2, 3: 1}
+print(list(cnt.values()))   <span class="c"># [3, 2, 1]</span>
+print(list(cnt.keys()))     <span class="c"># [1, 2, 3]</span></pre></div>
+      </div>
+<div class="code"><pre>from collections import Counter
+
+class Solution:
+    def uniqueOccurrences(self, arr: list[int]) -&gt; bool:
+        cnt = Counter(arr)
+        return len(set(cnt.values())) == len(cnt)</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>cnt = Counter(arr)</code><p>數出每個數字出現幾次：[1, 2, 2, 1, 1, 3] → {1: 3, 2: 2, 3: 1}。</p></div>
+        <div class="ln"><code>set(cnt.values())</code><p>把所有次數 [3, 2, 1] 放進 set。如果有兩個數字次數一樣，set 會把重複的去掉，長度就會變短。</p></div>
+        <div class="ln"><code>len(...) == len(cnt)</code><p><code>len(cnt)</code> 是有幾種不同的數字。去重複後的次數個數跟它一樣，就代表沒有重複的次數。這就是 217 題一行版的技巧。</p></div>
+      </div>
+<div class="code"><pre><span class="c">// C++</span>
+class Solution {
+public:
+    bool uniqueOccurrences(vector&lt;int&gt;&amp; arr) {
+        unordered_map&lt;int, int&gt; cnt;
+        for (int x : arr) cnt[x]++;
+
+        unordered_set&lt;int&gt; seen;
+        for (auto&amp; p : cnt) {
+            if (seen.count(p.second)) return false;
+            seen.insert(p.second);
+        }
+        return true;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">C++ 逐行解釋</div>
+        <div class="ln"><code>for (int x : arr) cnt[x]++;</code><p>計數，跟上一題一樣利用 map 自動補 0 的特性。</p></div>
+        <div class="ln"><code>for (auto&amp; p : cnt)</code><p>走過 map 裡的每一筆。每一筆 p 有兩個部分：<code>p.first</code> 是 key（數字），<code>p.second</code> 是 value（次數）。等同 Python 的 <code>for k, v in cnt.items():</code>。<code>auto&amp;</code> 是「型別讓編譯器推，而且用參考、不複製」。</p></div>
+        <div class="ln"><code>if (seen.count(p.second)) return false;</code><p>這個次數之前看過了 → 有重複的次數，回傳 false。就是模式 1。</p></div>
+      </div>
+    </div></details>
+  </article>
+
+  <!-- 290 -->
+  <article class="prob">
+    <div class="ph"><span class="num">290</span><h3><a href="https://leetcode.com/problems/word-pattern/" target="_blank" rel="noopener">Word Pattern</a></h3><span class="lvl">Easy</span><span class="meta">模式 2（雙向對應） · 目標 O(n)</span></div>
+    <p>給一個由字母組成的 pattern 和一個由空白隔開的單字字串 s，判斷 s 是否符合 pattern：同一個字母永遠對應同一個單字，而且不同字母不能對應到同一個單字。</p>
+    <ul style="font-size:15px">
+      <li>pattern = "abba"、s = "dog cat cat dog" → True（a↔dog、b↔cat）</li>
+      <li>pattern = "abba"、s = "dog cat cat fish" → False（a 一下是 dog、一下是 fish）</li>
+      <li>pattern = "abba"、s = "dog dog dog dog" → False（a 和 b 都對應到 dog）</li>
+    </ul>
+    <details><summary>提示 1</summary><div class="in"><p>用 dict 記「字母 → 單字」。每遇到一組，如果這個字母之前出現過，對應的單字必須一樣。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>只用一個 dict 會被第三個例子騙過：a→dog、b→dog 都沒有衝突。所以還要第二個 dict 記「單字 → 字母」，兩個方向都要檢查。另外別忘了，單字數和字母數不一樣時直接是 False。</p></div></details>
+    <details class="sol"><summary>解答（Python + C++，逐行解釋）</summary><div class="in">
+      <div class="callout new">
+        <b class="lab">新語法：<code>split()</code> 和 <code>zip()</code></b>
+        <ul>
+          <li><code>s.split()</code>：用空白把字串切成 list。<code>"dog cat cat".split()</code> → <code>['dog', 'cat', 'cat']</code>。</li>
+          <li><code>zip(a, b)</code>：把兩個序列像拉鍊一樣一對一對配起來。<code>zip("ab", ["x", "y"])</code> 會依序給出 ('a', 'x')、('b', 'y')。常寫成 <code>for ch, w in zip(pattern, words):</code>，一次拿到一組。</li>
+        </ul>
+      </div>
+<div class="code"><pre>class Solution:
+    def wordPattern(self, pattern: str, s: str) -&gt; bool:
+        words = s.split()
+        if len(words) != len(pattern):
+            return False
+        p2w = {}
+        w2p = {}
+        for ch, w in zip(pattern, words):
+            if p2w.get(ch, w) != w or w2p.get(w, ch) != ch:
+                return False
+            p2w[ch] = w
+            w2p[w] = ch
+        return True</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>words = s.split()</code><p>"dog cat cat dog" → ['dog', 'cat', 'cat', 'dog']。</p></div>
+        <div class="ln"><code>if len(words) != len(pattern): return False</code><p>數量不同不可能一一對應。這行也很重要，因為 <code>zip</code> 遇到長短不同時會在短的那邊停下來，不會報錯，所以要自己先檢查。</p></div>
+        <div class="ln"><code>p2w = {}</code> / <code>w2p = {}</code><p>p2w = pattern to word（字母 → 單字），w2p = word to pattern（單字 → 字母）。</p></div>
+        <div class="ln"><code>p2w.get(ch, w) != w</code><p>如果 ch 已經有對應的單字，取出來和現在的 w 比，不一樣就衝突。如果 ch 還沒出現過，<code>get</code> 會回傳預設值 w 本身，和 w 比一定相等，所以不算衝突。這是 <code>get</code> 的一個小技巧。</p></div>
+        <div class="ln"><code>or w2p.get(w, ch) != ch</code><p>反方向同樣檢查一次：這個單字是不是已經被別的字母用掉了。兩個方向有任何一個衝突就回傳 False。</p></div>
+        <div class="ln"><code>p2w[ch] = w; w2p[w] = ch</code><p>沒有衝突，兩個方向都記下來。</p></div>
+      </div>
+<div class="code"><pre><span class="c">// C++</span>
+class Solution {
+public:
+    bool wordPattern(string pattern, string s) {
+        vector&lt;string&gt; words;
+        istringstream in(s);
+        string w;
+        while (in &gt;&gt; w) words.push_back(w);
+        if (words.size() != pattern.size()) return false;
+
+        unordered_map&lt;char, string&gt; p2w;
+        unordered_map&lt;string, char&gt; w2p;
+        for (int i = 0; i &lt; (int)pattern.size(); i++) {
+            char c = pattern[i];
+            string word = words[i];
+            if (p2w.count(c) &amp;&amp; p2w[c] != word) return false;
+            if (w2p.count(word) &amp;&amp; w2p[word] != c) return false;
+            p2w[c] = word;
+            w2p[word] = c;
+        }
+        return true;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">C++ 逐行解釋</div>
+        <div class="ln"><code>istringstream in(s);</code><p>C++ 沒有 split。做法是把字串包成一個「輸入串流」（istringstream），就可以像從鍵盤讀輸入一樣，一次讀一個單字。</p></div>
+        <div class="ln"><code>while (in &gt;&gt; w) words.push_back(w);</code><p><code>in &gt;&gt; w</code> 從串流讀一個以空白分隔的單字放進 w。讀成功時條件為真，讀完了就為假，迴圈結束。整段等同 Python 的 <code>words = s.split()</code>。</p></div>
+        <div class="ln"><code>unordered_map&lt;char, string&gt; p2w;</code><p>key 是字元（char），value 是字串（string）。兩個型別可以不一樣。</p></div>
+        <div class="ln"><code>if (p2w.count(c) &amp;&amp; p2w[c] != word)</code><p><code>&amp;&amp;</code> 是「且」。先用 count 確認 c 存在，再取出來比較。順序很重要：<code>&amp;&amp;</code> 左邊是 false 時右邊就不會執行，所以不會因為讀 <code>p2w[c]</code> 而把不存在的 c 插進 map。</p></div>
+      </div>
+    </div></details>
+  </article>
+</section>
+
+<!-- ============ PART 4 ============ -->
+<section class="part" id="cpp">
+  <div class="parthead c"><span class="eyebrow c">LeetCode · C++ · 約 1.5 小時</span><h2>四、C++ 刷題入門 ＋ 另外 4 題</h2></div>
+  <div class="sec">
+    <p>C++ 的 4 題是<b>另外 4 題同主題的新題</b>，跟 Python 那 4 題不一樣，所以每天總共 8 題都不同。解題模式還是今天學的那三種，你只需要多學「同一件事 C++ 怎麼寫」。在 LeetCode 題目頁右上角把語言切到 C++，從空白開始寫。</p>
+
+    <h3>C++ 和 Python 最大的三個不同</h3>
+    <div class="tbl"><table>
+      <thead><tr><th></th><th>Python</th><th>C++</th></tr></thead>
+      <tbody>
+        <tr><td>型別</td><td>不用寫，<code>x = 0</code></td><td>每個變數都要宣告型別，<code>int x = 0;</code></td></tr>
+        <tr><td>區塊</td><td>用冒號 + 縮排</td><td>用 <code>{ }</code>，縮排只是為了好看</td></tr>
+        <tr><td>結尾</td><td>換行就好</td><td>每個敘述都要 <code>;</code></td></tr>
+        <tr><td>執行</td><td>直譯：直接跑</td><td>編譯：先整份翻譯成機器碼，有錯就完全不能跑</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>LeetCode 上的 C++ 樣板</h3>
+<div class="code"><pre>class Solution {
+public:
+    bool containsDuplicate(vector&lt;int&gt;&amp; nums) {
+        <span class="c">// 寫在這裡</span>
+    }
+};</pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>class Solution {</code><p>跟 Python 一樣是固定的外殼，用大括號開始。</p></div>
+      <div class="ln"><code>public:</code><p>表示下面的函式是「公開的」，LeetCode 才能從外面呼叫它。一定要有。</p></div>
+      <div class="ln"><code>bool containsDuplicate(vector&lt;int&gt;&amp; nums) {</code>
+        <ul>
+          <li><code>bool</code>：回傳型別，寫在函式名稱<b>前面</b>（Python 的 <code>-&gt; bool</code> 是寫在後面）。</li>
+          <li><code>vector&lt;int&gt;</code>：C++ 的「可以變長的陣列」，等同 Python 的 list。但一個 vector 只能裝一種型別，<code>&lt;int&gt;</code> 就是指定「裡面裝 int」。</li>
+          <li><code>&amp;</code>：<b>參考</b>（reference）。沒有 <code>&amp;</code> 的話，呼叫函式時會把整個陣列複製一份（10 萬個元素就複製 10 萬個）；有 <code>&amp;</code> 就直接用原本那份。代價是：在函式裡改 nums，外面的也會被改。</li>
+        </ul></div>
+      <div class="ln"><code>};</code><p>class 的結尾大括號後面要加分號，這是 C++ 的規定，忘記會編譯錯誤。</p></div>
+    </div>
+    <ul>
+      <li>LeetCode 已經幫你 <code>#include</code> 好所有標準函式庫，也寫了 <code>using namespace std;</code>，直接用 <code>vector</code>、<code>unordered_map</code> 就好。在自己電腦上寫時，這兩件事要自己做（看 <code>cpp/day01_basics.cpp</code> 的開頭）。</li>
+      <li>不確定型別時可以用 <code>auto</code>，讓編譯器自己判斷，例如 <code>auto it = pos.find(x);</code>。</li>
+    </ul>
+
+    <h3>Python ↔ C++ 對照表（今天只需要這些）</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>Python</th><th>C++</th><th>備註</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">x = 0</td><td class="mono">int x = 0;</td><td>整數 <code>int</code>、小數 <code>double</code>、字元 <code>char</code>、真假 <code>bool</code></td></tr>
+        <tr><td class="mono">a = []</td><td class="mono">vector&lt;int&gt; a;</td><td>要指定元素型別</td></tr>
+        <tr><td class="mono">a.append(x)</td><td class="mono">a.push_back(x);</td><td></td></tr>
+        <tr><td class="mono">len(a)</td><td class="mono">a.size()</td><td>回傳無號整數，跟 int 比較時寫 <code>(int)a.size()</code></td></tr>
+        <tr><td class="mono">a[i]</td><td class="mono">a[i]</td><td>一樣，但 C++ 超出範圍<b>不會報錯</b>，會讀到垃圾或當機</td></tr>
+        <tr><td class="mono">for x in a:</td><td class="mono">for (int x : a)</td><td>range-based for</td></tr>
+        <tr><td class="mono">for i in range(n):</td><td class="mono">for (int i = 0; i &lt; n; i++)</td><td>三段：開始；條件；每輪做什麼</td></tr>
+        <tr><td class="mono">if a and b:</td><td class="mono">if (a &amp;&amp; b)</td><td>or 是 <code>||</code>、not 是 <code>!</code></td></tr>
+        <tr><td class="mono">s = set()</td><td class="mono">unordered_set&lt;int&gt; s;</td><td></td></tr>
+        <tr><td class="mono">x in s</td><td class="mono">s.count(x)</td><td>回傳 0 或 1</td></tr>
+        <tr><td class="mono">s.add(x)</td><td class="mono">s.insert(x);</td><td></td></tr>
+        <tr><td class="mono">d = {}</td><td class="mono">unordered_map&lt;int, int&gt; d;</td><td>key 型別、value 型別</td></tr>
+        <tr><td class="mono">d[k] = v</td><td class="mono">d[k] = v;</td><td>注意：讀 <code>d[k]</code> 時若 k 不存在，會自動插入 0</td></tr>
+        <tr><td class="mono">k in d</td><td class="mono">d.count(k)</td><td>或 <code>d.find(k) != d.end()</code></td></tr>
+        <tr><td class="mono">return [a, b]</td><td class="mono">return {a, b};</td><td>大括號會自動建成 vector</td></tr>
+        <tr><td class="mono">True / False</td><td class="mono">true / false</td><td>小寫</td></tr>
+        <tr><td class="mono"># 註解</td><td class="mono">// 註解</td><td></td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout warn">
+      <b class="lab">C++ 新手最常踩的坑</b>
+      <ul>
+        <li>忘記 <code>;</code>，或 class 結尾的 <code>};</code>。編譯錯誤訊息常常指向<b>下一行</b>，要往上一行找。</li>
+        <li><code>if (d[k])</code> 只是想「查看看」，卻會把 k 插進 map。查詢一律用 <code>count</code> 或 <code>find</code>。</li>
+        <li><code>a.size() - 1</code> 在 a 是空陣列時不會變成 −1，而是一個超大的正數（無號整數繞回，Day 4 的 C 課會講）。</li>
+        <li>兩個 int 相乘或相加可能超過約 21 億而溢位，需要時改用 <code>long long</code>。</li>
+        <li>寫 <code>if (x = 0)</code>（一個等號是賦值）而不是 <code>if (x == 0)</code>。</li>
+      </ul>
+    </div>
+
+    <h3>先在 VS Code 暖身：cpp/day01_basics.cpp</h3>
+    <p>這個檔案有 3 個小練習，每個都只練一種語法。寫完按 <b>Ctrl+Shift+B</b> 就會編譯並執行，終端機會印出你的答案和正確答案。</p>
+    <div class="lines">
+      <div class="lh">檔案裡看得到的新語法</div>
+      <div class="ln"><code>#include &lt;vector&gt;</code><p>載入 vector 的定義，類似 Python 的 import。每用一種工具就要 include 它的標頭檔。</p></div>
+      <div class="ln"><code>using namespace std;</code><p>標準函式庫的東西都放在 <code>std</code> 這個名稱空間裡，本來要寫 <code>std::vector</code>。這行讓你可以直接寫 <code>vector</code>。</p></div>
+      <div class="ln"><code>int sumAll(const vector&lt;int&gt;&amp; nums)</code><p><code>const</code> 是「保證不修改」。<code>const vector&lt;int&gt;&amp;</code> = 不複製（&amp;），也不能改（const）。只讀不寫的參數都這樣寫。</p></div>
+      <div class="ln"><code>int main() { ... return 0; }</code><p>C/C++ 程式從 <code>main</code> 開始執行。<code>return 0</code> 表示正常結束。LeetCode 上不用寫 main，它會自己呼叫你的函式。</p></div>
+      <div class="ln"><code>cout &lt;&lt; sumAll({1, 2, 3, 4}) &lt;&lt; "\n";</code><p><code>cout</code> 是輸出到螢幕，<code>&lt;&lt;</code> 把東西一個一個送出去，等同 Python 的 print。<code>"\n"</code> 是換行。</p></div>
+    </div>
+    <div class="callout do">
+      <b class="lab">動手練習 · C++</b>
+      <ol>
+        <li><b>練習 1</b> <code>sumAll</code>：用 <code>for (int x : nums)</code> 把每個 x 加進 total。</li>
+        <li><b>練習 2</b> <code>mostFrequent</code>：先用 <code>cnt[c - 'a']++</code> 數每個字母（空白要跳過：<code>if (c == ' ') continue;</code>），再用 for 迴圈找出最大的那格 i，回傳 <code>'a' + i</code>。</li>
+        <li><b>練習 3</b> <code>countUnique</code>：先用 <code>freq[x]++</code> 數每個數字出現幾次，再用 <code>for (auto&amp; p : freq)</code> 走過每一筆，<code>p.second == 1</code> 的就算一個。</li>
+      </ol>
+      <p>三行都印出和「應為」一樣的答案，就去 LeetCode。</p>
+    </div>
+
+    <h3>今天的 C++ 4 題</h3>
+    <p>這 4 題和 Python 那 4 題<b>不一樣</b>，但用的是同一組雜湊模式。每題限時 20 分鐘。寫不出來先看提示，再不行就看解答和逐行解釋，然後<b>關掉解答，自己從空白重打一次</b>。上面 Python 4 題解答裡附的 C++ 版本也可以當作語法參考。</p>
+  </div>
+
+  <article class="prob">
+    <div class="ph"><span class="num">1832</span><h3><a href="https://leetcode.com/problems/check-if-the-sentence-is-pangram/" target="_blank" rel="noopener">Check if the Sentence Is Pangram</a></h3><span class="lvl">Easy</span><span class="meta">C++ · 模式 1 · 目標 O(n)</span></div>
+    <p>pangram 是「26 個英文字母都至少出現一次」的句子。給一個只有小寫字母的字串，判斷它是不是 pangram。例如 "thequickbrownfoxjumpsoverthelazydog" → true，"leetcode" → false。</p>
+    <details><summary>提示</summary><div class="in"><p>只有 26 種字母，所以不用 set，直接開一個長度 26 的 bool 陣列記「這個字母出現過沒有」。最後檢查 26 格是不是全部都是 true。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    bool checkIfPangram(string sentence) {
+        bool seen[26] = {false};
+        for (char c : sentence) seen[c - 'a'] = true;
+        for (bool b : seen)
+            if (!b) return false;
+        return true;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>bool seen[26] = {false};</code><p>一個 26 格的 bool 陣列，全部初始化成 false。第 0 格代表 'a'、第 1 格代表 'b'……</p></div>
+        <div class="ln"><code>for (char c : sentence) seen[c - 'a'] = true;</code><p>走過每個字元，把對應的格子設成 true。<code>c - 'a'</code> 把 'a'~'z' 換成 0~25（字元本身就是整數）。</p></div>
+        <div class="ln"><code>for (bool b : seen) if (!b) return false;</code><p>range-based for 也可以走 C 陣列。<code>!b</code> 是「不是 b」，只要有一格還是 false，就代表有字母沒出現。</p></div>
+      </div>
+      <p>時間 O(n)，空間 O(1)（固定 26 格）。Python 一行版是 <code>len(set(sentence)) == 26</code>，可以想想為什麼也對。</p>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">2351</span><h3><a href="https://leetcode.com/problems/first-letter-to-appear-twice/" target="_blank" rel="noopener">First Letter to Appear Twice</a></h3><span class="lvl">Easy</span><span class="meta">C++ · 模式 1 · 目標 O(n)</span></div>
+    <p>給一個小寫字母字串，回傳<b>第一個出現第二次</b>的字母。題目保證一定有答案。例如 "abccbaacz" → 'c'（c 在位置 3 第二次出現，比其他字母都早）。</p>
+    <details><summary>提示</summary><div class="in"><p>就是 217 Contains Duplicate 的寫法，只是回傳的不是 true，而是那個字母。邊走邊記，第一次撞到「看過的」就回傳。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    char repeatedCharacter(string s) {
+        bool seen[26] = {false};
+        for (char c : s) {
+            if (seen[c - 'a']) return c;
+            seen[c - 'a'] = true;
+        }
+        return ' ';
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>char repeatedCharacter(string s)</code><p>回傳型別是 <code>char</code>（一個字元），不是 string。</p></div>
+        <div class="ln"><code>if (seen[c - 'a']) return c;</code><p><b>先查</b>：這個字母看過了，它就是第一個出現第二次的，直接回傳。</p></div>
+        <div class="ln"><code>seen[c - 'a'] = true;</code><p><b>再放</b>：記下來。</p></div>
+        <div class="ln"><code>return ' ';</code><p>題目保證有答案，這行其實不會執行到。但 C++ 函式的每一條路線都要有回傳值，不寫的話編譯器會警告。</p></div>
+      </div>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">1748</span><h3><a href="https://leetcode.com/problems/sum-of-unique-elements/" target="_blank" rel="noopener">Sum of Unique Elements</a></h3><span class="lvl">Easy</span><span class="meta">C++ · 模式 3 · 目標 O(n)</span></div>
+    <p>回傳陣列裡「只出現一次」的數字的總和。例如 [1, 2, 3, 2] → 1 + 3 = 4。</p>
+    <details><summary>提示</summary><div class="in"><p>先用 <code>unordered_map&lt;int, int&gt;</code> 數每個數字出現幾次，再走過 map，把次數是 1 的數字加起來。跟 1207 的 C++ 寫法很像。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    int sumOfUnique(vector&lt;int&gt;&amp; nums) {
+        unordered_map&lt;int, int&gt; cnt;
+        for (int x : nums) cnt[x]++;
+        int sum = 0;
+        for (auto&amp; p : cnt)
+            if (p.second == 1) sum += p.first;
+        return sum;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>for (int x : nums) cnt[x]++;</code><p>計數。x 第一次出現時 <code>cnt[x]</code> 會自動變成 0，再加 1。</p></div>
+        <div class="ln"><code>int sum = 0;</code><p>C++ 的區域變數<b>一定要給初始值</b>，不然裡面是垃圾值，加出來的答案會是亂的。</p></div>
+        <div class="ln"><code>for (auto&amp; p : cnt) if (p.second == 1) sum += p.first;</code><p>p.first 是數字本身，p.second 是出現次數。只出現一次的，把數字（first）加進 sum。</p></div>
+      </div>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">2215</span><h3><a href="https://leetcode.com/problems/find-the-difference-of-two-arrays/" target="_blank" rel="noopener">Find the Difference of Two Arrays</a></h3><span class="lvl">Easy</span><span class="meta">C++ · 模式 1 · 目標 O(n + m)</span></div>
+    <p>回傳兩個 list：第一個是「nums1 有、nums2 沒有」的數字，第二個是「nums2 有、nums1 沒有」的數字，都不重複。例如 nums1 = [1, 2, 3]、nums2 = [2, 4, 6] → [[1, 3], [4, 6]]。</p>
+    <details><summary>提示</summary><div class="in"><p>把兩個陣列都轉成 unordered_set（順便去重複），再互相查。回傳型別是 <code>vector&lt;vector&lt;int&gt;&gt;</code>：一個「裝著 vector 的 vector」，也就是二維陣列。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; findDifference(vector&lt;int&gt;&amp; nums1, vector&lt;int&gt;&amp; nums2) {
+        unordered_set&lt;int&gt; a(nums1.begin(), nums1.end());
+        unordered_set&lt;int&gt; b(nums2.begin(), nums2.end());
+        vector&lt;vector&lt;int&gt;&gt; ans(2);
+        for (int x : a)
+            if (!b.count(x)) ans[0].push_back(x);
+        for (int x : b)
+            if (!a.count(x)) ans[1].push_back(x);
+        return ans;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>vector&lt;vector&lt;int&gt;&gt;</code><p>外層 vector 的每個元素是一個 <code>vector&lt;int&gt;</code>。等同 Python 的 list of list，例如 <code>[[1, 3], [4, 6]]</code>。</p></div>
+        <div class="ln"><code>unordered_set&lt;int&gt; a(nums1.begin(), nums1.end());</code><p>用 nums1 從頭到尾的元素建一個 set，等同 <code>set(nums1)</code>。349 題用過同樣的寫法。</p></div>
+        <div class="ln"><code>vector&lt;vector&lt;int&gt;&gt; ans(2);</code><p>括號裡的 2 是「先放 2 個元素」，每個元素都是空的 <code>vector&lt;int&gt;</code>。所以 ans 一開始是 <code>[[], []]</code>，之後才能用 <code>ans[0]</code>、<code>ans[1]</code>。如果寫 <code>vector&lt;vector&lt;int&gt;&gt; ans;</code>（空的）再用 <code>ans[0]</code>，就是越界，程式會當掉。</p></div>
+        <div class="ln"><code>if (!b.count(x)) ans[0].push_back(x);</code><p>x 在 a 裡、但 b 裡沒有（count 是 0，<code>!0</code> 就是 true），放進第一個 list。</p></div>
+      </div>
+      <p>Python 對照：<code>return [list(set(nums1) - set(nums2)), list(set(nums2) - set(nums1))]</code>，用的是 349 題講過的 set 差集 <code>-</code>。</p>
+    </div></details>
+  </article>
+</section>
+
+<!-- ============ PART 5 ============ -->
+<section class="part" id="wrap">
+  <div class="parthead ok"><span class="eyebrow ok">收尾 · 10 分鐘</span><h2>五、今天的檢核</h2></div>
+  <div class="sec">
+    <ul class="check" id="checklist">
+      <li><label><input type="checkbox" id="ck1">能說出 ndarray 和 list 的差別，以及為什麼 <code>arr * arr</code> 不用寫迴圈</label></li>
+      <li><label><input type="checkbox" id="ck2">知道切片是 view、fancy indexing 是 copy</label></li>
+      <li><label><input type="checkbox" id="ck3">不用查也能判斷 <code>axis=0</code> 和 <code>axis=1</code> 的結果 shape</label></li>
+      <li><label><input type="checkbox" id="ck4">小測驗 5 題至少答對 4 題</label></li>
+      <li><label><input type="checkbox" id="ck5">標準化練習 (a)–(c) 完成，<code>np.allclose</code> 兩個都是 True</label></li>
+      <li><label><input type="checkbox" id="ck6">LeetCode Python 4 題全部 Accepted</label></li>
+      <li><label><input type="checkbox" id="ck8">C++ 4 題（1832、2351、1748、2215）全部 Accepted</label></li>
+      <li><label><input type="checkbox" id="ck7">卡住的題目已加進 LeetCode「重寫」清單，並把 3 種雜湊模式寫進 patterns.md</label></li>
+    </ul>
+    <p class="muted" style="font-size:13px">勾選只存在這個瀏覽器。</p>
+  </div>
+  <div class="sec">
+    <h3>卡住的題目怎麼辦</h3>
+    <p>在 LeetCode 題目頁按標題旁的星號，第一次會請你建立清單，取名「重寫」。今天卡住或看了解答的題目都加進去，週日複習日從清單裡從空白重寫，一次過就移出清單。</p>
+  </div>
+  <div class="callout ai">
+    <b class="lab">明天 Day 2 預告</b>
+    <p>C 課程「開發環境與編譯流程」：gcc 你已經裝好了（MSYS2），明天會看懂一個 .c 檔是怎麼一步一步變成執行檔的（前處理、編譯、組譯、連結）。演算法是雜湊進階：分組與計數（Group Anagrams、Top K Frequent Elements 等）。</p>
+  </div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+document.querySelectorAll(".math").forEach(el=>{
+  const tex=el.dataset.tex;
+  try{ if(window.katex){katex.render(tex,el,{output:"mathml",displayMode:true,throwOnError:false})} else el.textContent=tex }
+  catch(e){ el.textContent=tex }
+});
+document.querySelectorAll(".code").forEach(box=>{
+  const pre=box.querySelector("pre"); if(!pre)return;
+  const b=document.createElement("button"); b.type="button"; b.className="copy"; b.textContent="複製";
+  b.addEventListener("click",()=>{
+    const txt=pre.innerText;
+    const done=()=>{b.textContent="已複製";setTimeout(()=>b.textContent="複製",1500)};
+    try{ navigator.clipboard.writeText(txt).then(done,()=>sel(pre)) }catch(e){ sel(pre) }
+  });
+  box.appendChild(b);
+});
+function sel(el){const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r)}
+const KEY="day01.checks";
+let st={}; try{st=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+document.querySelectorAll("#checklist input").forEach(i=>{
+  i.checked=!!st[i.id];
+  i.addEventListener("change",()=>{st[i.id]=i.checked;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}});
+});
+</script>
+</body>
+</html>

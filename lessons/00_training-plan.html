@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三軌程式訓練計畫</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: 單欄閱讀寬度；上方總覽 → 週選擇列 → 每日卡片（演算法 / 課程 / 題目 三區） */
+:root{
+  --bg:#f4f5f8; --surface:#ffffff; --sunk:#eceef3; --fg:#171c28; --muted:#586174; --line:#dadfe7;
+  --algo:#4338ca; --ai:#b4420c; --c:#0b6e66; --accent:#1d4ed8; --ok:#15803d;
+  --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1218; --surface:#171b23; --sunk:#1e232d; --fg:#e5e8ee; --muted:#9aa3b3; --line:#2a303c;
+  --algo:#a5b4fc; --ai:#fb923c; --c:#5eead4; --accent:#8fb0ff; --ok:#4ade80; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1218; --surface:#171b23; --sunk:#1e232d; --fg:#e5e8ee; --muted:#9aa3b3; --line:#2a303c;
+  --algo:#a5b4fc; --ai:#fb923c; --c:#5eead4; --accent:#8fb0ff; --ok:#4ade80; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.65;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto;padding-block:40px 80px;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{text-wrap:balance;margin:0;line-height:1.3}
+h1{font-size:clamp(28px,5vw,40px);font-weight:900;letter-spacing:.01em}
+h2{font-size:22px;font-weight:700}
+h3{font-size:16px;font-weight:700}
+p{margin:0}
+a{color:var(--accent)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:500}
+header{display:flex;flex-direction:column;gap:14px}
+.tracks{display:flex;flex-wrap:wrap;gap:8px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;padding:3px 10px;border-radius:999px;
+  border:1px solid currentColor;white-space:nowrap}
+.tag.algo{color:var(--algo)} .tag.ai{color:var(--ai)} .tag.c{color:var(--c)}
+.lead{max-width:62ch;color:var(--muted)}
+
+/* control bar */
+.ctrl{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:end;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.ctrl label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+input[type=date]{font:inherit;color:var(--fg);background:var(--sunk);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--sunk);color:var(--fg);padding:6px 12px}
+button:hover{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.prog{flex:1 1 240px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.bar{height:8px;background:var(--sunk);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+.today-pill{font-size:13px}
+
+/* routine */
+.routine{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.slot{border-top:3px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.slot .t{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.slot.algo{border-color:var(--algo)} .slot.ai{border-color:var(--ai)} .slot.c{border-color:var(--c)} .slot.ok{border-color:var(--ok)}
+
+/* phases */
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.phase{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.phase ul{margin:0;padding-left:18px;font-size:14px}
+.phase li span{font-weight:700}
+
+/* week chips */
+.weeks{display:flex;flex-wrap:wrap;gap:6px}
+.wk{font-family:var(--mono);font-size:13px;min-width:44px;padding:5px 8px;position:relative}
+.wk[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.wk.cur::after{content:"";position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.weekhead{display:flex;flex-direction:column;gap:6px}
+.project{background:var(--sunk);border-radius:8px;padding:12px 14px;font-size:14px}
+
+/* day cards */
+.days{display:flex;flex-direction:column;gap:14px}
+.day{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.day.today{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok)}
+.day.done{opacity:.72}
+.dh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dh .n{font-family:var(--mono);font-weight:600}
+.dh .date{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.dh .sp{flex:1}
+.dh label{font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer}
+.badge-today{font-size:12px;background:var(--ok);color:var(--bg);padding:1px 8px;border-radius:999px;font-weight:700}
+.db{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.db>section{padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.db>section+section{border-left:1px solid var(--line)}
+.db .full{grid-column:1/-1;border-left:none!important;border-top:1px solid var(--line)}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.08em}
+.lbl.algo{color:var(--algo)} .lbl.ai{color:var(--ai)} .lbl.c{color:var(--c)}
+.key{font-size:14px;color:var(--muted)}
+.pts{margin:0;padding-left:18px;font-size:14px}
+.ex{font-size:14px;border-left:3px solid currentColor;padding:4px 0 4px 10px}
+.ex.ai{color:var(--ai)} .ex.c{color:var(--c)}
+.ex b{font-weight:700} .ex span{color:var(--fg)}
+.lc{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 16px}
+.lc li{display:flex;align-items:baseline;gap:8px;font-size:14px;min-width:0}
+.lc input{margin:0;transform:translateY(2px);accent-color:var(--ok)}
+.lc .num{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:3.6em;text-align:right}
+.lc a{color:var(--fg);text-decoration:none;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.lc a:hover{border-color:var(--accent);color:var(--accent)}
+.lc li.cl .num{color:var(--c);font-weight:600}
+.lc li.chk a{color:var(--muted);text-decoration:line-through}
+.mock{font-size:14px}
+.lcg{display:flex;flex-direction:column;gap:6px;min-width:0}
+.lcg+.lcg{margin-top:6px}
+.sub{font-size:13px;font-weight:700;color:var(--algo)}
+.sub.cx{color:var(--c)}
+.cxbox b{color:var(--c)}
+.review{padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+
+/* method + resources */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.box ul,.box ol{margin:0;padding-left:20px;font-size:14px}
+.box li+li{margin-top:4px}
+pre{margin:0;background:var(--sunk);border-radius:8px;padding:12px 14px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.55}
+.note{font-size:12px;color:var(--muted)}
+@media (max-width:700px){
+  .db{grid-template-columns:1fr}
+  .db>section+section{border-left:none;border-top:1px solid var(--line)}
+}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">16 週 · 112 天 · 每天 1 堂課 + 8 題 LeetCode（Python 4 · C++ 4）</span>
+  <h1>三軌程式訓練計畫</h1>
+  <div class="tracks">
+    <span class="tag algo">演算法 · Python</span>
+    <span class="tag ai">AI · Python / PyTorch</span>
+    <span class="tag c">C / C++ · 韌體、工控、車用、邊緣 AI</span>
+  </div>
+  <p class="lead">每天先上一堂課（AI 與 C/C++ 輪流），再看當天的演算法小課，然後在 LeetCode 上寫 8 題、8 題都不一樣：4 題用 Python，另外 4 題同主題的新題用 C++，同一個解題模式一天練 8 次。你寫過的題目已經排除。每週課表上方有該週要學的 C++ 刷題語法。最後一個月把三條線收斂成一個「PyTorch 訓練 → int8 量化 → 自寫 C 推論引擎 → 上板」的作品集專案。</p>
+</header>
+
+<div class="ctrl">
+  <label for="start">開始日期（週一）<input type="date" id="start"></label>
+  <button id="goToday" type="button">跳到今天</button>
+  <div class="prog">
+    <span class="today-pill" id="todayTxt">—</span>
+    <div class="bar"><i id="barFill"></i></div>
+    <span class="note" id="progTxt"></span>
+  </div>
+</div>
+
+<section style="display:flex;flex-direction:column;gap:14px">
+  <h2>每天的節奏</h2>
+  <div class="routine">
+    <div class="slot ai"><span class="t">45–60 分</span><b>今日課程</b><span class="muted">讀重點 → 跟著打一次 → 做練習題。一、三、五是 AI，二、四、六是 C/C++。</span></div>
+    <div class="slot algo"><span class="t">15 分</span><b>演算法小課</b><span class="muted">看當天的解題模式與模板，先在紙上寫出模板再開題。</span></div>
+    <div class="slot algo"><span class="t">約 1.5 小時</span><b>Python 4 題</b><span class="muted">在 LeetCode 上直接寫。每題限時 25 分鐘，超時就看解答，理解後關掉自己重寫，並在 LeetCode 把這題加進「重寫」收藏清單。</span></div>
+    <div class="slot c"><span class="t">約 1 小時</span><b>C++ 4 題</b><span class="muted">LeetCode 語言切到 C++。和 Python 是不同的 4 題，但用同一個解題模式，每題限時 20 分鐘。</span></div>
+    <div class="slot ok"><span class="t">10 分</span><b>收尾</b><span class="muted">每題寫一句「看到什麼特徵 → 用什麼方法」，打勾記錄進度。</span></div>
+  </div>
+  <p class="note">週日是複習日：重寫本週卡住的題目（不看答案）＋完成週專案。</p>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:14px">
+  <h2>四個階段</h2>
+  <div class="phases" id="phases"></div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:16px" id="weekSec">
+  <h2>每週課表</h2>
+  <div class="weeks" id="weeks" role="group" aria-label="選擇週次"></div>
+  <div class="weekhead" id="weekhead"></div>
+  <div class="days" id="days"></div>
+</section>
+
+<section class="grid2">
+  <div class="box">
+    <h3>刷題方法</h3>
+    <ol>
+      <li><b>先講再寫</b>：開題後先用 2 分鐘寫下思路與時間複雜度，再寫程式。</li>
+      <li><b>限時 25 分</b>：卡住不硬撐。看解答後關掉，從空白重寫一次。</li>
+      <li><b>標記卡住的題目</b>：在 LeetCode 題目頁按星號，加進自己建的「重寫」清單（Favorite list）。週日從清單裡重寫，一次過就從清單移除。</li>
+      <li><b>C++ 那 4 題</b>：不要對著 Python 版翻譯，關掉 Python 解答，從空白寫。注意 <span class="mono">int</span> 溢位（需要時用 <span class="mono">long long</span>）、<span class="mono">vector</span> 越界，以及函式參數用 <span class="mono">const vector&lt;int&gt;&amp;</span> 傳參考，避免複製。</li>
+      <li>前四週題目偏簡單是刻意的：先把模式練熟，第 9 週起難度明顯上升。</li>
+    </ol>
+  </div>
+  <div class="box">
+    <h3>環境與資料夾</h3>
+    <p class="muted" style="font-size:14px">Python 3.13 + pip（不用 conda）；C/C++ 用 MSYS2 UCRT64 的 gcc / g++ / gdb。第 9 週的 CAN 練習需要 Linux，屆時再裝 WSL2。</p>
+<pre>coding-practice/      （題目在 LeetCode 網站上寫）
+├─ lessons/     每天的講義
+├─ cpp/         C++ 語法練習
+├─ ai/          w01/day01_numpy.py …
+├─ embedded/    w03_gpio_sim/  w05_ringbuf/ …
+├─ notes/       patterns.md
+└─ capstone/</pre>
+    <pre>pip install numpy pandas matplotlib scikit-learn torch torchvision onnx onnxruntime
+sudo apt install build-essential gdb cmake can-utils cppcheck</pre>
+  </div>
+</section>
+
+<section class="box">
+  <h3>主要教材</h3>
+  <div class="grid2" style="gap:12px">
+    <ul>
+      <li><span class="tag algo">演算法</span> <a href="https://neetcode.io/roadmap">NeetCode Roadmap</a>：每題都有影片解說，卡題時先看這裡</li>
+      <li><span class="tag ai">AI</span> <a href="https://karpathy.ai/zero-to-hero.html">Karpathy：Neural Networks Zero to Hero</a>（micrograd、GPT）</li>
+      <li><span class="tag ai">AI</span> <a href="https://zh.d2l.ai/">《動手學深度學習》中文版</a></li>
+      <li><span class="tag ai">AI</span> <a href="https://pytorch.org/tutorials/">PyTorch 官方教學</a></li>
+      <li><span class="tag ai">邊緣</span> <a href="https://mlsysbook.ai/">Machine Learning Systems（TinyML）</a></li>
+    </ul>
+    <ul>
+      <li><span class="tag c">C++</span> <a href="https://www.learncpp.com/">learncpp.com</a></li>
+      <li><span class="tag c">C</span> Jens Gustedt《Modern C》、Elecia White《Making Embedded Systems》</li>
+      <li><span class="tag c">MCU</span> <a href="https://wokwi.com/">Wokwi</a> 線上模擬 STM32 / ESP32，沒有板子也能做</li>
+      <li><span class="tag c">RTOS</span> <a href="https://www.freertos.org/">FreeRTOS</a>（有 POSIX / Windows 模擬器）</li>
+      <li><span class="tag c">邊緣</span> <a href="https://github.com/tensorflow/tflite-micro">TFLite Micro</a>、<a href="https://onnxruntime.ai/">ONNX Runtime</a></li>
+    </ul>
+  </div>
+  <p class="note">進度勾選只存在這個瀏覽器裡；換電腦或清除網站資料會重設。</p>
+</section>
+</div>
+
+<script>
+const PHASES=[
+ {n:"第一階段",w:"W1–4",t:"打底",items:[["演算法","陣列、雜湊、雙指標、滑動視窗、堆疊、二分、鏈結串列、位元"],["AI","NumPy、線性代數、微積分、線性/邏輯回歸從零寫"],["C","編譯流程、型別陷阱、指標、記憶體、位元運算、volatile"]]},
+ {n:"第二階段",w:"W5–8",t:"核心技能",items:[["演算法","樹、堆積、回溯、圖、Trie、單調堆疊、貪心"],["AI","手寫反向傳播、PyTorch、CNN、遷移學習"],["C/C++","Ring buffer、FSM、ISR、定點數、MCU 驅動、C++ 入門"]]},
+ {n:"第三階段",w:"W9–12",t:"進階應用",items:[["演算法","1D/2D DP、背包、進階圖論、設計題、線段樹"],["AI","感測器異常偵測、Transformer、量化、ONNX/TFLite"],["C/C++","CAN、Modbus、FreeRTOS、MISRA、AUTOSAR、Modern C++"]]},
+ {n:"第四階段",w:"W13–16",t:"邊緣整合與面試",items:[["演算法","每天 Python 限時模擬 4 題 + C++ 另外 4 題"],["AI","物件偵測、KWS、權重匯出、邊緣 LLM 概念"],["C/C++","自寫 C 推論引擎、TFLM、ORT C++、Capstone"]]}
+];
+// day: [演算法主題, 關鍵想法, 課程軌道 a/c, 課名, 重點[], 練習, 題目字串 or null, C重寫(數字或陣列)]
+const W=[
+{t:"陣列・雜湊・雙指標",p:"Python：只用 NumPy 寫 stats.py（平均、標準差、標準化、相關係數）並用 Matplotlib 畫直方圖。C：裝好 gcc，寫程式印出各型別的 sizeof 與範圍。",d:[
+["雜湊表：用空間換時間","看到「找配對 / 是否出現過」就先想 dict 或 set，把 O(n²) 降到 O(n)。","a","NumPy 陣列基礎",["ndarray 的 shape、dtype、ndim","切片、fancy indexing、boolean mask","broadcasting：從最後一維開始對齊"],"不用 for 迴圈，算出 1000×3 隨機矩陣每一欄的平均與標準差，並把每欄標準化。","349 Intersection of Two Arrays;1512 Number of Good Pairs;1207 Unique Number of Occurrences;290 Word Pattern"],
+["雜湊進階：分組與計數","Counter、defaultdict(list)；把「排序後字串」或「字母計數 tuple」當 key。","c","開發環境與編譯流程",["gcc -E / -S / -c / 連結，四個階段各產生什麼","-Wall -Wextra -O2 -g 的意義","在 WSL2 或 MSYS2 裝好 gcc、gdb、make"],"寫 hello.c，分別產出 .i、.s、.o 與執行檔，打開 .s 看 main 被編成什麼。","49 Group Anagrams;347 Top K Frequent Elements;1189 Maximum Number of Balloons;205 Isomorphic Strings"],
+["陣列技巧：前後綴與原地標記","Product Except Self = 前綴積 × 後綴積；「把值當索引、改成負號」可做原地標記。","a","向量化與矩陣運算",["np.dot、@、np.einsum 的差異","axis 參數：沿哪一維做 sum / mean","用 %timeit 比較 for 迴圈與向量化"],"用向量化算出兩組點（N×2、M×2）之間的 N×M 距離矩陣。","238 Product of Array Except Self;128 Longest Consecutive Sequence;36 Valid Sudoku;169 Majority Element"],
+["雙指標：左右夾擠與快慢","已排序就用左右指標；原地刪除 / 搬移用快慢指標。","c","C 的型別與整數陷阱",["int 大小不固定，韌體一律用 uint8_t、int32_t（stdint.h）","signed / unsigned 比較與整數提升","unsigned 溢位會繞回，signed 溢位是未定義行為"],"先預測再驗證：(uint8_t)200 + (uint8_t)100、-1 < 1u、(int8_t)0x80 的結果。","917 Reverse Only Letters;167 Two Sum II - Input Array Is Sorted;905 Sort Array By Parity;80 Remove Duplicates from Sorted Array II"],
+["雙指標：3Sum 類","排序 → 固定一個數 → 剩下用雙指標；記得跳過重複值。","a","Matplotlib 資料視覺化",["plot、scatter、hist、imshow","subplots 排版、標題、座標軸","把 NumPy 產生的資料畫出來看分佈"],"產生兩群 2D 高斯點，用不同顏色畫散佈圖（第 3 週的分類器會用到）。","15 3Sum;11 Container With Most Water;977 Squares of a Sorted Array;1089 Duplicate Zeros"],
+["雙指標綜合：接雨水","每格水量 = min(左邊最高, 右邊最高) − 自己的高度；雙指標可做到 O(1) 空間。","c","指標基礎",["& 取址、* 取值，指標型別決定步長","陣列名稱會退化成指標，a[i] 等於 *(a+i)","NULL、野指標、懸空指標"],"寫 swap(int*, int*) 與 reverse(int *a, int n)，只用指標、不用索引。","42 Trapping Rain Water;18 4Sum;75 Sort Colors;680 Valid Palindrome II"]]},
+{t:"滑動視窗・前綴和・堆疊",p:"Python：寫 grad_check(f, x)，比較解析梯度與數值梯度。C：寫 hexdump 小工具，讀檔並以 16 進位 + ASCII 印出。",d:[
+["滑動視窗","右指標擴張；條件不符時左指標收縮。視窗內狀態用 dict 或長度 26 的計數陣列。","a","機器學習用的線性代數",["內積的幾何意義（相似度）","矩陣乘法 = 線性轉換，(m×n)(n×p) 的 shape 規則","L1 / L2 範數、轉置、反矩陣"],"用 NumPy 實作 cosine similarity，算出 5 個向量兩兩之間的相似度。","1456 Maximum Number of Vowels in a Substring of Given Length;3 Longest Substring Without Repeating Characters;643 Maximum Average Subarray I;219 Contains Duplicate II"],
+["滑動視窗進階","Minimum Window：need 計數 + 已滿足種類數；Sliding Window Max 用單調 deque。","c","指標進階與函式指標",["指標的指標、二維陣列與 int (*p)[N]","函式指標與 callback：韌體驅動常見寫法","const int* / int* const / const int* const"],"寫 apply(int *a, int n, int (*op)(int))；再用函式指標陣列做一個指令分派表。","424 Longest Repeating Character Replacement;567 Permutation in String;76 Minimum Window Substring;239 Sliding Window Maximum"],
+["前綴和","sum(i..j) = P[j+1] − P[i]；2D 前綴和用容斥原理。","a","機器學習用的微積分",["導數、偏導數、梯度向量","連鎖律（反向傳播的核心）","數值微分 (f(x+h) − f(x−h)) / 2h"],"手推 f(w) = (wx − y)² 對 w 的導數，再用數值微分驗證。","1413 Minimum Value to Get Positive Step by Step Sum;724 Find Pivot Index;560 Subarray Sum Equals K;525 Contiguous Array"],
+["前綴和 + 雜湊","「子陣列和 = K」→ 數 P[j] − K 出現過幾次；整除問題存 P mod K。","c","記憶體佈局",[".text、.rodata、.data、.bss、heap、stack","malloc / free、記憶體洩漏、MCU 為何常禁止動態配置","static 區域變數存在哪裡"],"印出全域、static、區域、malloc 變數的位址，畫出記憶體分佈圖。","974 Subarray Sums Divisible by K;523 Continuous Subarray Sum;1004 Max Consecutive Ones III;930 Binary Subarrays With Sum"],
+["堆疊基礎","括號匹配用後進先出；Min Stack 用輔助堆疊同步記錄最小值。","a","機率與統計",["平均、變異數、常態分佈","條件機率與貝氏定理","softmax 與數值穩定的 log-sum-exp"],"實作數值穩定的 softmax（先減 max），用 x = [1000, 1001, 1002] 測試。","1047 Remove All Adjacent Duplicates In String;155 Min Stack;150 Evaluate Reverse Polish Notation;682 Baseball Game"],
+["堆疊應用","Daily Temperatures 用單調遞減堆疊；Decode String 用兩個堆疊分別存次數與字串。","c","struct、union、enum 與對齊",["padding 與 alignment：sizeof 為何不等於欄位加總","__attribute__((packed)) 與效能代價","用 union 把 4 個 byte 解成 uint32_t（注意 endianness）"],"設計感測器封包 struct（header、id、uint16 溫度、checksum），比較 packed 前後的大小。","22 Generate Parentheses;739 Daily Temperatures;853 Car Fleet;394 Decode String"]]},
+{t:"二分搜尋・鏈結串列",p:"Python：從零寫線性回歸 + 梯度下降，畫出 loss 曲線。C：實作鏈結串列（插入、刪除、反轉、釋放），用 AddressSanitizer 確認沒有洩漏。",d:[
+["二分搜尋模板","固定用一種區間寫法（[lo, hi) 或 [lo, hi]），想清楚迴圈條件與邊界更新；C 裡 mid 用 lo + (hi − lo) / 2 避免溢位。","a","線性回歸從零開始",["模型 ŷ = Xw + b，損失函數 MSE","閉式解 w = (XᵀX)⁻¹Xᵀy","用 NumPy 擬合並畫出回歸線"],"產生 y = 3x + 2 + 雜訊 的資料，用閉式解求 w、b。","374 Guess Number Higher or Lower;744 Find Smallest Letter Greater Than Target;367 Valid Perfect Square;852 Peak Index in a Mountain Array"],
+["二分：旋轉陣列與搜尋答案","旋轉陣列先判斷哪半邊有序；Koko 類題目是對「答案」二分，寫一個 can(x) 判斷函式。","c","位元運算",["SET / CLEAR / TOGGLE / CHECK bit 巨集","mask、shift、取出第 a 到 b 位","x & (x − 1)、x & −x 的用途"],"寫 BIT_SET(reg, n) 等巨集，並實作 get_field(uint32_t v, int lsb, int width)。","875 Koko Eating Bananas;34 Find First and Last Position of Element in Sorted Array;153 Find Minimum in Rotated Sorted Array;33 Search in Rotated Sorted Array"],
+["二分搜尋進階","答案有單調性就能二分；Median of Two Sorted Arrays 對較短陣列的切點二分。","a","梯度下降",["batch GD、SGD、mini-batch","學習率太大、太小會發生什麼","特徵標準化對收斂速度的影響"],"把線性回歸改用梯度下降訓練，畫出 3 種學習率的 loss 曲線。","981 Time Based Key-Value Store;162 Find Peak Element;1011 Capacity To Ship Packages Within D Days;4 Median of Two Sorted Arrays"],
+["鏈結串列基礎","dummy head 省去邊界判斷；反轉串列（prev、cur、nxt）要練到閉眼能寫。","c","暫存器操作與 volatile",["memory-mapped I/O：(*(volatile uint32_t*)0x40020014)","volatile 的意義：禁止編譯器把讀寫最佳化掉","bit-field 對應暫存器的可攜性風險"],"用一個 uint32_t 變數模擬 GPIO 暫存器，寫 gpio_set_pin、gpio_clear_pin、gpio_read_pin。","237 Delete Node in a Linked List;160 Intersection of Two Linked Lists;141 Linked List Cycle;82 Remove Duplicates from Sorted List II"],
+["鏈結串列：快慢指標","找中點、判環、倒數第 N 個都用快慢指標；Reorder List = 找中點 + 反轉後半 + 交錯合併。","a","Logistic Regression 從零開始",["sigmoid 與機率輸出","Binary Cross Entropy 及其梯度","畫出決策邊界"],"用第 1 週產生的兩群點訓練 logistic regression，畫出決策邊界。","143 Reorder List;328 Odd Even Linked List;61 Rotate List;234 Palindrome Linked List"],
+["鏈結串列進階","LRU Cache = 雜湊表 + 雙向串列；k-Group 反轉前先確認剩下的節點夠 k 個。","c","前處理器",["巨集陷阱：#define SQ(x) x*x 的問題、do { } while (0)","include guard 與 #pragma once","#ifdef DEBUG 條件編譯、X-macro"],"用 X-macro 定義錯誤碼清單，同時產生 enum 與 error_to_string()。","138 Copy List with Random Pointer;287 Find the Duplicate Number;146 LRU Cache;23 Merge k Sorted Lists"]]},
+{t:"位元・矩陣・區間・遞迴",p:"Python：用 scikit-learn 在 Breast Cancer 資料集比較 3 種模型，輸出 confusion matrix 與 F1。C：用 Makefile 管理多檔案專案，寫自己的 my_string 函式庫（strlen、strcpy、strcmp、atoi、itoa）與測試。",d:[
+["位元運算","a ^ a = 0 可找出唯一值；n & (n − 1) 去掉最低位的 1。這週的題目也試著用 C 的寫法思考。","a","Pandas 與資料前處理",["DataFrame 讀寫 CSV、篩選、groupby","缺值處理、one-hot encoding","train / val / test 切分；標準化只用 train 的統計量"],"讀入任一公開 CSV（如 Titanic），完成清洗並切分資料。","136 Single Number;191 Number of 1 Bits;338 Counting Bits;190 Reverse Bits"],
+["位元運算進階","Sum of Two Integers：XOR 是不進位加法，(a & b) << 1 是進位；Python 整數無限長，要用遮罩處理。","c","多檔案專案與 Makefile",[".h 放宣告、.c 放實作；static 限制檔案範圍、extern","Makefile 的 target、依賴、$@ 與 $<","undefined reference、multiple definition 的成因"],"把第 3 週的 GPIO 模擬拆成 gpio.h、gpio.c、main.c，用 Makefile 編譯。","371 Sum of Two Integers;29 Divide Two Integers;231 Power of Two;137 Single Number II"],
+["矩陣模擬","旋轉 90° = 轉置 + 左右翻轉；螺旋走訪用上下左右四個邊界逐步收縮。","a","scikit-learn 與評估指標",["fit、predict、Pipeline","KNN、決策樹、隨機森林","accuracy、precision、recall、F1、confusion matrix"],"在 Breast Cancer 資料集比較 KNN 與 Random Forest，說明醫療情境為何更看重 recall。","48 Rotate Image;54 Spiral Matrix;73 Set Matrix Zeroes;289 Game of Life"],
+["區間問題","先依起點（或終點）排序再線性掃描合併；要選最多不重疊區間就貪心選最早結束的。","c","不靠 libc 的字串處理",["C 字串是以 '\\0' 結尾的 char 陣列","自寫 strlen、strcpy、strcmp、memcpy、memset","atoi（正負號、溢位）與 itoa：韌體面試常考"],"實作 my_atoi 與 my_itoa，正確處理負數與 INT_MIN。","56 Merge Intervals;57 Insert Interval;435 Non-overlapping Intervals;452 Minimum Number of Arrows to Burst Balloons"],
+["遞迴與排序","遞迴先想三件事：終止條件、子問題、怎麼合併。手寫 merge sort 與 quickselect。","a","過擬合與正則化",["bias 與 variance 的取捨","L1 / L2 正則化、early stopping","k-fold cross validation"],"用高次多項式回歸示範過擬合，加上 L2 後比較 train 與 val 誤差。","24 Swap Nodes in Pairs;912 Sort an Array;215 Kth Largest Element in an Array;148 Sort List"],
+["數學與字串模擬","大數乘法用陣列逐位相乘再進位；羅馬數字用貪心查表。","c","除錯工具與未定義行為",["gdb：break、run、next、step、print、backtrace","-fsanitize=address,undefined 抓越界與 UB","常見 UB：越界、未初始化、signed 溢位、use-after-free"],"故意寫 3 個有 bug 的程式，分別用 gdb 和 ASan 找出問題。","202 Happy Number;66 Plus One;43 Multiply Strings;12 Integer to Roman"]]},
+{t:"二元樹",p:"Python：只用 NumPy 寫 2 層神經網路訓練 MNIST，測試準確率 95% 以上。C：完成 ring buffer 模組與單元測試（滿、空、繞回）。",d:[
+["樹的 DFS","先定義遞迴函式回傳什麼。Diameter = 每個節點「左深度 + 右深度」的最大值。","a","神經元與 MLP 前向傳播",["權重、偏差、啟動函數 ReLU / sigmoid","多層網路的矩陣形式 h = σ(XW + b)","為什麼一定要非線性"],"用 NumPy 寫 2 層 MLP 的 forward，輸入一個 MNIST batch，輸出形狀 (B, 10)。","226 Invert Binary Tree;104 Maximum Depth of Binary Tree;543 Diameter of Binary Tree;110 Balanced Binary Tree",206],
+["樹的比較與路徑","兩棵樹一起遞迴比較；Path Sum 把剩餘目標值往下傳。","c","用 C 實作資料結構",["struct + malloc 實作鏈結串列","動態陣列：容量倍增與 realloc","LeetCode C 題的記憶體慣例（回傳陣列由呼叫端 free）"],"用 C 實作動態陣列 vec_push、vec_get、vec_free。","100 Same Tree;572 Subtree of Another Tree;112 Path Sum;101 Symmetric Tree",21],
+["樹的困難題","Max Path Sum：遞迴回傳單邊最大值，同時更新全域答案；建樹時用 inorder 的值→索引表。","a","反向傳播 Backprop",["計算圖與連鎖律","softmax + cross entropy 的梯度 = p − y","手推 2 層網路每個參數的梯度"],"完成 NumPy MLP 的 backward 與訓練迴圈，在 MNIST 達到 95%。","124 Binary Tree Maximum Path Sum;105 Construct Binary Tree from Preorder and Inorder Traversal;236 Lowest Common Ancestor of a Binary Tree;297 Serialize and Deserialize Binary Tree",136],
+["樹的 BFS","用 deque，每輪先記下 len(q)，一次處理完一整層。","c","Ring Buffer 環形緩衝區",["head / tail 與取模；大小取 2 的次方可用 & 取代 %","判斷滿與空（留一格或另存計數）","單一生產者、單一消費者時為何可以不加鎖"],"實作 rb_init、rb_put、rb_get、rb_count，測試要涵蓋繞回的情況。","102 Binary Tree Level Order Traversal;199 Binary Tree Right Side View;1448 Count Good Nodes in Binary Tree;103 Binary Tree Zigzag Level Order Traversal",191],
+["二元搜尋樹 BST","中序走訪就是排序結果；Validate BST 要往下傳上下界，不能只和父節點比。","a","自製 Autograd（micrograd）",["Value 物件記錄 data、grad 與子節點","拓樸排序後依序呼叫 _backward","跟著 Karpathy 的 micrograd 影片實作"],"做出能自動求導的 Value 類別，並用它訓練一個小 MLP。","235 Lowest Common Ancestor of a Binary Search Tree;98 Validate Binary Search Tree;230 Kth Smallest Element in a BST;700 Search in a Binary Search Tree",338],
+["修改 BST","刪除節點分三種情況：沒有子節點、一個子節點、兩個子節點（用中序後繼取代）。","c","有限狀態機 FSM",["switch-case 狀態機","表驅動（state × event）狀態機","實例：按鍵去彈跳、交通號誌"],"寫按鍵去彈跳 FSM：IDLE → DEBOUNCE → PRESSED → RELEASE。","701 Insert into a Binary Search Tree;450 Delete Node in a BST;108 Convert Sorted Array to Binary Search Tree;538 Convert BST to Greater Tree",704]]},
+{t:"堆積・回溯",p:"Python：用 PyTorch 重寫 MNIST MLP，加入驗證集並存讀模型。C：寫 Q15 定點數函式庫（乘法、飽和加法），和 float 結果比較誤差。",d:[
+["Heap / Priority Queue","Top K 用大小為 K 的 min-heap；Python heapq 是最小堆積，要最大堆積就存負值。","a","PyTorch Tensor 與 Autograd",["tensor、device、dtype，與 NumPy 互轉","requires_grad、backward()、.grad","torch.no_grad() 與 detach()"],"用 PyTorch autograd 驗證你第 5 週手推的梯度。","2558 Take Gifts From the Richest Pile;1046 Last Stone Weight;973 K Closest Points to Origin;621 Task Scheduler",141],
+["Heap 進階","資料流中位數用兩個堆積：大頂堆積存左半、小頂堆積存右半，保持大小差 ≤ 1。","c","中斷 ISR",["中斷向量表、優先權、巢狀中斷","ISR 要短：只設旗標或放進 buffer，主迴圈再處理","共享變數的 race condition、volatile、關中斷保護 critical section"],"用 signal() 模擬中斷：ISR 寫入 ring buffer，main loop 讀出處理。","355 Design Twitter;295 Find Median from Data Stream;767 Reorganize String;1642 Furthest Building You Can Reach",190],
+["回溯：子集與組合","回溯模板：做選擇 → 遞迴 → 撤銷選擇。子集題在每個節點都收集答案。","a","nn.Module 與訓練迴圈",["定義模型與 forward","Dataset、DataLoader、batch","zero_grad → forward → loss → backward → step"],"寫可以重複使用的 train_one_epoch() 與 evaluate()。","78 Subsets;39 Combination Sum;46 Permutations;90 Subsets II",268],
+["回溯：去重與排列","先排序，i > start 且 nums[i] == nums[i−1] 就跳過；排列用 used 陣列。","c","定點數運算",["Q 格式：Q15、Q31、Q8.8","定點乘法後要右移，並處理捨入","飽和運算避免溢位繞回"],"實作 q15_mul 與 q15_add_sat，算出與 float 的最大誤差。","40 Combination Sum II;77 Combinations;47 Permutations II;17 Letter Combinations of a Phone Number",283],
+["回溯：格子與切割","Word Search 原地標記、回溯時還原；切割類題目就是枚舉切點。","a","PyTorch MNIST 完整專案",["MLP on MNIST，CPU / GPU 切換","torch.save / load_state_dict","固定 random seed、記錄實驗結果"],"測試準確率達 98%，並存下表現最好的模型。","79 Word Search;131 Palindrome Partitioning;93 Restore IP Addresses;216 Combination Sum III",88],
+["回溯：N-Queens 與剪枝","用三個集合記錄已占用的欄與兩條對角線（r − c、r + c）。","c","UART、SPI、I2C",["UART：鮑率、起始 / 停止位元、同位元","SPI：CPOL / CPHA、全雙工、CS","I2C：位址、ACK / NACK、開汲極與上拉電阻"],"畫出 UART 傳送 0x55 的波形；用 C 寫 bit-banging UART TX 的虛擬碼。","51 N-Queens;52 N-Queens II;37 Sudoku Solver;473 Matchsticks to Square",20]]},
+{t:"圖論",p:"Python：用 PyTorch 訓練 CNN，CIFAR-10 測試準確率 75% 以上。C：在 Wokwi / Renode 模擬器或 STM32 板上完成中斷驅動的 UART echo。",d:[
+["格子圖的 DFS / BFS","島嶼類題目：對每塊還沒走過的陸地做一次 DFS，並把走過的格子標記。","a","卷積原理",["卷積核、stride、padding 與輸出尺寸公式","多通道卷積與參數量","用 NumPy 手寫 conv2d（第 13 週要再用 C 寫一次）"],"用 NumPy 實作 conv2d，和 torch.nn.functional.conv2d 的結果比對。","200 Number of Islands;695 Max Area of Island;733 Flood Fill;463 Island Perimeter",155],
+["多源 BFS 與複製圖","Rotting Oranges：所有起點一起入隊；Clone Graph 用 dict 記錄舊節點 → 新節點。","c","MCU 入門：GPIO",["選平台：STM32 Nucleo，或 Wokwi / Renode 模擬","時脈致能（RCC）、GPIO 模式設定","只用暫存器（不用 HAL）點亮 LED"],"暫存器版 LED blink，再加上按鍵控制。","133 Clone Graph;994 Rotting Oranges;417 Pacific Atlantic Water Flow;130 Surrounded Regions",232],
+["BFS 最短路徑","無權重圖的最短路徑就是 BFS；Word Ladder 把每個單字當作節點。","a","CNN 實作",["Conv → ReLU → Pool 的堆疊","LeNet 與簡單 CNN","特徵圖視覺化"],"用 PyTorch 寫 LeNet 訓練 MNIST，畫出第一層的卷積核。","542 01 Matrix;1091 Shortest Path in Binary Matrix;127 Word Ladder;841 Keys and Rooms",125],
+["拓樸排序","Kahn 演算法：入度為 0 的點入隊；能排完所有點代表沒有環。","c","Timer 與 PWM",["SysTick 與硬體 Timer","非阻塞延遲：用 tick 計時取代忙等","PWM 調光與佔空比計算"],"用 Timer 中斷產生 1 ms tick，做出非阻塞的 LED 呼吸燈。","207 Course Schedule;210 Course Schedule II;802 Find Eventual Safe States;1462 Course Schedule IV",344],
+["並查集 Union-Find","find 做路徑壓縮，union 依 rank 合併；用來判斷連通與找冗餘邊。","a","訓練技巧",["BatchNorm、Dropout","SGD momentum 與 Adam","Learning rate scheduler、weight decay"],"在 CIFAR-10 CNN 上做消融實驗，比較有無 BN / Dropout 的差異。","684 Redundant Connection;547 Number of Provinces;1971 Find if Path Exists in Graph;721 Accounts Merge",977],
+["加權最短路徑 Dijkstra","heap 存 (距離, 節點)，彈出時距離已過時就跳過；限制站數的題目用 Bellman-Ford。","c","UART 驅動",["UART 暫存器設定與鮑率計算","中斷接收 + 第 5 週的 ring buffer","把 printf 重新導向到 UART"],"完成中斷式 UART echo：收到字串後轉成大寫回傳。","743 Network Delay Time;787 Cheapest Flights Within K Stops;1514 Path with Maximum Probability;1631 Path With Minimum Effort",35]]},
+{t:"Trie・單調堆疊・貪心",p:"Python：用 MobileNetV2 遷移學習做自己的 3 類影像分類（照片自己拍）。C++：用 STL 重寫 10 題已經解過的 LeetCode。",d:[
+["Trie 字典樹","節點 = children dict + is_end；Word Search II = 回溯 + Trie 剪枝。","a","遷移學習與資料擴增",["torchvision transforms 做資料擴增","載入預訓練 ResNet18 / MobileNetV2","先凍結 backbone 只訓練分類頭，再整體 fine-tune"],"用 MobileNetV2 做 3 類影像分類，資料自己拍。","208 Implement Trie (Prefix Tree);211 Design Add and Search Words Data Structure;212 Word Search II;1268 Search Suggestions System",461],
+["單調堆疊","找「下一個更大 / 更小」就用單調堆疊；直方圖最大矩形在堆疊裡存索引。","c","給 C 工程師的 C++ 入門",["reference 與 pointer、namespace","class、建構子、解構子、RAII","new / delete 與 malloc / free 的差異"],"用 C++ class 包裝第 5 週的 ring buffer：建構子配置、解構子釋放。","496 Next Greater Element I;503 Next Greater Element II;84 Largest Rectangle in Histogram;901 Online Stock Span",231],
+["單調堆疊進階","Remove K Digits 維持遞增堆疊並貪心刪除；子陣列最小值總和用「每個元素的貢獻」計算。","a","模型除錯與實驗管理",["用 learning curve 判斷過擬合或欠擬合","TensorBoard 記錄訓練過程","先讓模型 overfit 一個小 batch，確認它學得動"],"把遷移學習專案的訓練過程記錄到 TensorBoard。","85 Maximal Rectangle;402 Remove K Digits;316 Remove Duplicate Letters;907 Sum of Subarray Minimums",7],
+["貪心演算法","Kadane：目前累加 < 0 就重新開始；Jump Game 維護目前最遠可達位置。","c","C++ STL",["vector、string、unordered_map、set","priority_queue 與自訂比較器","iterator、range-based for、auto"],"用 C++ 重寫 Two Sum、Top K Frequent Elements、Kth Largest Element。","53 Maximum Subarray;55 Jump Game;45 Jump Game II;134 Gas Station",371],
+["貪心進階","Partition Labels 先記錄每個字母最後出現的位置；Valid Parenthesis String 維護左括號數的可能範圍。","a","小專案：自己的影像分類器",["收集與標註資料","訓練、驗證、錯誤分析","寫 README 說明結果"],"把專案放上 GitHub，附上 confusion matrix 與錯誤案例。","846 Hand of Straights;1899 Merge Triplets to Form Target Triplet;763 Partition Labels;678 Valid Parenthesis String",48],
+["貪心經典","股票 II 吃下每一段上漲；Candy 從左、從右各掃一遍再取 max。","c","C++ 物件導向與嵌入式成本",["運算子重載","繼承、virtual 與 vtable","virtual 在 MCU 上的記憶體與時間成本"],"設計 Sensor 抽象類別並派生 TempSensor、ImuSensor，觀察 sizeof 的變化。","122 Best Time to Buy and Sell Stock II;455 Assign Cookies;860 Lemonade Change;135 Candy",54]]},
+{t:"動態規劃 1D",p:"Python：用 1D-CNN 或 Autoencoder 對軸承振動資料做異常偵測（CWRU 或 NASA bearing 資料集）。C：在 Linux vcan 上寫 CAN 收發程式，並實作訊號打包與解包。",d:[
+["DP 入門","dp[i] 代表什麼 → 轉移式 → 初始值 → 計算順序。先寫遞迴 + memo，再改成表格。","a","時間序列與序列模型",["感測器資料：取樣率、用滑動視窗切片","RNN、LSTM、GRU 的概念","工業應用：預測性維護"],"把一段振動訊號切成固定長度視窗並加上標籤。","118 Pascal's Triangle;746 Min Cost Climbing Stairs;198 House Robber;213 House Robber II",509],
+["DP：字串與計數","回文用中心擴展或 dp[i][j]；Coin Change：dp[x] = min(dp[x − c] + 1)。","c","CAN Bus 原理",["CAN frame：ID、DLC、Data、CRC、ACK","仲裁：ID 越小優先權越高","CAN 與 CAN FD、120 Ω 終端電阻"],"在 Linux 建立 vcan0，用 cansend、candump 收發訊息。","5 Longest Palindromic Substring;647 Palindromic Substrings;91 Decode Ways;322 Coin Change",50],
+["DP：子序列","LIS 有 O(n²) DP 與 O(n log n) 二分兩種解法；Word Break：存在 j 使 dp[j] 為真且 s[j:i] 在字典中。","a","用 1D-CNN 處理感測器訊號",["Conv1d 的輸入形狀 (B, C, L)","FFT 頻域特徵 vs 讓 CNN 自己學","控制參數量，讓模型放得進 MCU"],"用 1D-CNN 分類正常與故障的振動訊號。","152 Maximum Product Subarray;139 Word Break;300 Longest Increasing Subsequence;1137 N-th Tribonacci Number",73],
+["DP：轉化題","Delete and Earn 可以轉成 House Robber；Perfect Squares 是完全背包。","c","CAN 訊號解析",["DBC 概念：訊息、訊號、start bit、factor、offset","Intel（little-endian）與 Motorola（big-endian）位元排列","用 SocketCAN API 寫 C 程式收發"],"寫 can_pack_signal 與 can_unpack_signal，支援任意 start bit 與長度。","740 Delete and Earn;279 Perfect Squares;343 Integer Break;377 Combination Sum IV",867],
+["0/1 背包與完全背包","0/1 背包容量倒序遍歷，完全背包正序；求組合數還是排列數，取決於兩層迴圈的順序。","a","Autoencoder 異常偵測",["編碼器、解碼器與重建誤差","只用正常資料訓練","用重建誤差門檻判斷異常，畫 ROC 曲線"],"用 Autoencoder 做軸承異常偵測，畫出正常與異常的重建誤差分佈。","416 Partition Equal Subset Sum;494 Target Sum;518 Coin Change II;474 Ones and Zeroes",56],
+["DP 綜合","Minimum Cost For Tickets 往回看 1 / 7 / 30 天；骰子題是分組背包。","c","Modbus RTU（工業通訊）",["frame：位址、功能碼、資料、CRC","常用功能碼 0x03 讀保持暫存器、0x06 寫單一暫存器","CRC-16/MODBUS：位元法與查表法"],"實作 modbus_crc16()，組出一個 0x03 請求封包並驗證 CRC。","1049 Last Stone Weight II;1155 Number of Dice Rolls With Target Sum;983 Minimum Cost For Tickets;673 Number of Longest Increasing Subsequence",912]]},
+{t:"動態規劃 2D",p:"Python：從零寫字元級 mini Transformer，在一本小說上訓練並生成文字。C：在 FreeRTOS 模擬器上寫生產者 / 消費者兩個 task，用 queue 溝通。",d:[
+["格子 DP","dp[i][j] 由上方與左方轉移，可以壓縮成一維陣列。","a","Attention 機制",["Q、K、V 與 scaled dot-product attention","為什麼要除以 √d","用 NumPy 實作並畫出注意力矩陣"],"實作 attention(Q, K, V, mask)，驗證 causal mask 正確。","62 Unique Paths;63 Unique Paths II;64 Minimum Path Sum;120 Triangle",66],
+["雙字串 DP","LCS、Edit Distance：dp[i][j] 看 s1[i−1] 與 s2[j−1] 是否相等來轉移。","c","RTOS 概念",["task、排程器、優先權、搶占","什麼時候 super loop 就夠、什麼時候需要 RTOS","優先權反轉與優先權繼承"],"畫出 3 個 task 在搶占式排程下的時間軸。","1143 Longest Common Subsequence;72 Edit Distance;583 Delete Operation for Two Strings;97 Interleaving String",13],
+["困難字串 DP","Regex：'*' 匹配零次看 dp[i][j−2]，匹配多次看 dp[i−1][j]。","a","Transformer Block",["Multi-head attention、LayerNorm、殘差連接","位置編碼","跟著 Karpathy《Let's build GPT》實作"],"訓練字元級 mini GPT 並生成一段文字。","115 Distinct Subsequences;10 Regular Expression Matching;44 Wildcard Matching;516 Longest Palindromic Subsequence",202],
+["矩陣 DP","Maximal Square：dp = min(上, 左, 左上) + 1；最長遞增路徑用 DFS + memo。","c","FreeRTOS 實作",["xTaskCreate、vTaskDelay","Queue、Semaphore、Mutex 的差別","在 FreeRTOS POSIX / Windows 模擬器上執行"],"寫感測器 task（生產）與處理 task（消費），用 queue 傳資料。","221 Maximal Square;329 Longest Increasing Path in a Matrix;931 Minimum Falling Path Sum;1277 Count Square Submatrices with All Ones",14],
+["狀態機 DP（股票系列）","定義持有 / 賣出 / 冷卻等狀態，先畫狀態轉移圖再寫轉移式。","a","Hugging Face 預訓練模型",["pipeline 快速推論","tokenizer、model、AutoClass","fine-tune 小模型（如 DistilBERT 文字分類）"],"fine-tune 一個文字分類模型，比較預訓練與從零訓練的差距。","309 Best Time to Buy and Sell Stock with Cooldown;714 Best Time to Buy and Sell Stock with Transaction Fee;123 Best Time to Buy and Sell Stock III;188 Best Time to Buy and Sell Stock IV",121],
+["區間 DP","dp[i][j] 枚舉最後一個動作的位置 k，依區間長度由小到大計算。","c","Watchdog 與可靠性",["Watchdog 與餵狗策略","錯誤處理：assert、錯誤碼、fail-safe","Bootloader 與 OTA 更新（A/B 分區）"],"設計 task 監控：每個 task 回報心跳，全部正常才餵狗。","312 Burst Balloons;1039 Minimum Score Triangulation of Polygon;1000 Minimum Cost to Merge Stones;375 Guess Number Higher or Lower II",643]]},
+{t:"進階圖論・設計題・字串",p:"Python：把 CIFAR-10 CNN 做 int8 量化，比較大小、速度、準確率。C：用 Unity 框架為 ring buffer 與 CAN 打包 / 解包寫完整單元測試，並通過 cppcheck。",d:[
+["最小生成樹與 Euler 路徑","Prim 用 heap、Kruskal 用排序 + 並查集；Reconstruct Itinerary 用 Hierholzer 演算法。","a","模型壓縮概論",["剪枝、蒸餾、量化","邊緣裝置為何需要壓縮：記憶體、功耗、延遲","計算 FLOPs 與參數量"],"算出你的 CIFAR-10 CNN 的參數量、FLOPs 與 float32 模型大小。","1584 Min Cost to Connect All Points;1489 Find Critical and Pseudo-Critical Edges in Minimum Spanning Tree;778 Swim in Rising Water;332 Reconstruct Itinerary",26],
+["最短路徑變化","0-1 BFS 用 deque（權重 0 放前面、1 放後面）；Floyd-Warshall 的 k 迴圈放最外層。","c","車用安全與編碼規範",["MISRA C 重點：不用動態配置、不用遞迴、明確型別轉換","ISO 26262 與 ASIL 等級","靜態分析：cppcheck、clang-tidy"],"用 cppcheck 掃描你之前寫的 C 程式並修正所有警告。","1976 Number of Ways to Arrive at Destination;1334 Find the City With the Smallest Number of Neighbors at a Threshold Distance;2290 Minimum Obstacle Removal to Reach Corner;1293 Shortest Path in a Grid with Obstacles Elimination",27],
+["設計題：雜湊表與佇列","自己實作 HashMap（鏈結法）與環形佇列。Design Circular Queue 就是韌體的 ring buffer。","a","量化原理",["affine 量化：q = round(x / scale) + zero_point","per-tensor 與 per-channel","int8 矩陣乘法與 requantize"],"手寫 quantize / dequantize，量測一個權重矩陣的量化誤差。","1381 Design a Stack With Increment Operation;2349 Design a Number Container System;641 Design Circular Deque;622 Design Circular Queue",622],
+["設計題：快取","LFU = key → (值, 次數) + 次數 → OrderedDict + 目前最小次數。","c","AUTOSAR 與車用診斷",["AUTOSAR Classic 分層：SWC、RTE、BSW、MCAL","UDS 診斷服務（0x10、0x22、0x27、0x2E）","ECU 開發流程與 V-model"],"畫出 AUTOSAR 分層圖，說明一個 CAN 訊號如何從 MCAL 傳到 SWC。","380 Insert Delete GetRandom O(1);460 LFU Cache;1146 Snapshot Array;284 Peeking Iterator",146],
+["位元遮罩 DP","狀態壓縮：用整數的每個 bit 表示集合裡有沒有某元素，dp[mask]。","a","PyTorch 量化實作",["Post-Training Quantization（PTQ）","Quantization-Aware Training（QAT）","float32 與 int8 的大小、速度、準確率比較"],"對 CIFAR-10 CNN 做 PTQ 與 QAT，做成比較表。","526 Beautiful Arrangement;698 Partition to K Equal Sum Subsets;847 Shortest Path Visiting All Nodes;201 Bitwise AND of Numbers Range",137],
+["字串匹配","KMP 的 lps 陣列；用 rolling hash 找重複子字串。","c","嵌入式單元測試",["Unity / CMock 框架","把硬體相依抽成 HAL 介面，才能在 PC 上測試","TDD：先寫測試再寫實作"],"用 Unity 為 ring buffer 與 CAN 打包 / 解包寫測試。","686 Repeated String Match;459 Repeated Substring Pattern;1392 Longest Happy Prefix;187 Repeated DNA Sequences",242]]},
+{t:"進階資料結構・困難題",p:"Python：把模型匯出 ONNX 與 int8 TFLite，寫一份 benchmark 報告。C/C++：用 CMake 建專案並以 arm-none-eabi-gcc 交叉編譯，分析 .map 檔。",d:[
+["樹狀陣列 / 線段樹","BIT 更新 i += i & −i、查詢 i −= i & −i；逆序對類題目也可以用 merge sort 計數。","a","ONNX 匯出與推論",["torch.onnx.export、opset、dynamic axes","用 onnxruntime 在 Python 推論","用 Netron 看模型結構"],"把 CIFAR-10 CNN 匯出成 ONNX，比較 PyTorch 與 ONNX Runtime 的輸出誤差。","307 Range Sum Query - Mutable;315 Count of Smaller Numbers After Self;493 Reverse Pairs;327 Count of Range Sum",303],
+["對答案二分","「最小化最大值」或「最大化最小值」→ 對答案二分 + 貪心檢查。","c","Modern C++（一）",["unique_ptr、shared_ptr","move semantics 與右值參考","Rule of 0 / 3 / 5"],"寫一個管理緩衝區的 class，支援 move、禁止 copy。","1482 Minimum Number of Days to Make m Bouquets;2187 Minimum Time to Complete Trips;1283 Find the Smallest Divisor Given a Threshold;719 Find K-th Smallest Pair Distance",875],
+["雙堆積與多路合併","IPO 用兩個堆積貪心；K 個串列的最小區間用 heap 同時追蹤目前最大值。","a","TFLite 轉換",["TFLiteConverter 與 representative dataset","full integer int8 量化","用 tf.lite.Interpreter 驗證"],"把模型轉成 int8 TFLite，測量準確率損失。","502 IPO;480 Sliding Window Median;352 Data Stream as Disjoint Intervals;632 Smallest Range Covering Elements from K Lists",215],
+["困難題綜合（一）","First Missing Positive：把每個數放到它該在的索引；Job Scheduling：排序 + DP + 二分。","c","Modern C++（二）",["template、constexpr、std::array","嵌入式 C++ 子集：關掉 exceptions 與 RTTI","enum class、std::span"],"用 template 寫編譯期固定大小的 RingBuffer<T, N>。","41 First Missing Positive;32 Longest Valid Parentheses;980 Unique Paths III;1235 Maximum Profit in Job Scheduling",448],
+["困難題綜合（二）","計算機題用堆疊存符號與暫存結果；Text Justification 是純模擬，要細心處理最後一行。","a","邊緣效能評估",["latency、throughput、記憶體峰值","模型大小與準確率的取捨曲線","正確的 benchmark：warmup、多次取中位數"],"寫 benchmark 腳本比較 PyTorch、ONNX Runtime、TFLite 的推論速度。","30 Substring with Concatenation of All Words;68 Text Justification;224 Basic Calculator;227 Basic Calculator II",150],
+["困難題綜合（三）","Palindrome Pairs 用雜湊表查反轉字串；Frog Jump 用 dict[石頭] = 可用步長集合。","c","CMake 與交叉編譯",["CMakeLists.txt 結構與 target","toolchain file 與 arm-none-eabi-gcc","linker script、用 .map 檔分析 Flash / RAM 用量"],"把 UART 專案改用 CMake 建構並交叉編譯。","336 Palindrome Pairs;1312 Minimum Insertion Steps to Make a String Palindrome;403 Frog Jump;87 Scramble String",2]]},
+{t:"模擬面試 + C 推論引擎",p:"C：完成自寫推論引擎的 matmul、conv2d、relu、maxpool，輸出與 PyTorch 的誤差 < 1e-5。",d:[
+["模擬面試：陣列・雜湊・雙指標","","a","物件偵測概念",["bounding box、IoU、NMS","YOLO 的 one-stage 架構","用 ultralytics 跑預訓練 YOLO"],"對自己的照片跑 YOLO，並自己手寫 IoU 與 NMS。",null,[238,15]],
+["模擬面試：滑動視窗・堆疊","","c","C 推論引擎（一）：張量與記憶體",["tensor 結構：shape、stride、data 指標","static arena 記憶體配置，不用 malloc","matmul 的迴圈順序對 cache 的影響"],"實作 tensor_t 與 matmul，對照 NumPy 結果。",null,[3,739]],
+["模擬面試：二分・鏈結串列","","a","部署到 GPU / NPU",["TensorRT、OpenVINO 與各家 NPU SDK 的角色","FP16 / INT8 與硬體支援","Jetson、樹莓派、Coral、MCU 的取捨"],"做一張表：你的模型適合部署在哪個平台、為什麼。",null,[33,143]],
+["模擬面試：樹","","c","C 推論引擎（二）：卷積層",["conv2d 直接法與 im2col","depthwise / pointwise 卷積（MobileNet）","ReLU、maxpool、flatten"],"實作 conv2d，和第 7 週的 NumPy 版本比對。",null,[104,102]],
+["模擬面試：圖","","a","關鍵字辨識 KWS 前處理",["音訊取樣、分幀、加窗","MFCC 與 log-mel spectrogram","Google Speech Commands 資料集"],"把語音轉成 MFCC 特徵並視覺化。",null,[200,207]],
+["模擬面試：動態規劃","","c","C 推論引擎（三）：int8 kernel",["int8 × int8 → int32 累加","requantize：把 float scale 轉成 multiplier + shift","和 TFLite 參考實作逐層比對"],"實作 int8 全連接層，與 Python 量化結果 bit-exact。",null,[198,322]]]},
+{t:"模擬面試 + TinyML",p:"端到端：KWS 模型 int8 化 → 權重轉成 C 陣列 → 在 MCU 或模擬器上跑出和 Python 一致的結果。",d:[
+["模擬面試：回溯","","a","KWS 模型訓練",["DS-CNN 小型架構","資料不平衡與背景噪音擴增","目標：模型小於 100 KB"],"訓練 KWS 模型辨識 yes / no / up / down。",null,[78,46]],
+["模擬面試：Heap","","c","CMSIS-NN 與 SIMD",["Cortex-M 的 DSP 指令與 SIMD","使用 CMSIS-NN kernel","手寫 kernel 與最佳化函式庫的速度差"],"讀 CMSIS-NN 的 arm_fully_connected_s8 原始碼並加上註解。",null,[215,703]],
+["模擬面試：貪心・區間","","a","把權重匯出成 C 陣列",["用 Python 輸出 const int8_t[] 的 .h 檔","const 放 Flash，不佔 RAM","對齊與 endianness"],"寫 export_c.py，產生 model_weights.h。",null,[56,55]],
+["模擬面試：Trie・單調堆疊","","c","TensorFlow Lite Micro",["interpreter、op resolver、tensor arena","hello_world 與 micro_speech 範例","調整 arena 大小"],"在 PC 或 MCU 上跑通 TFLM 的 micro_speech 範例。",null,[208,84]],
+["模擬面試：2D DP","","a","Python 與 C 的一致性驗證",["逐層 dump 中間結果比對","bit-exact 與容許誤差","建立自動化回歸測試"],"寫腳本比較 Python 與 C 引擎每一層的輸出。",null,[1143,72]],
+["模擬面試：設計題","","c","效能量測與資源預算",["用 DWT cycle counter 量測時間","從 .map 檔看 Flash / RAM 用量","最佳化：迴圈展開、查表、減少記憶體搬移"],"量測 C 推論引擎每一層的 cycle 數，找出瓶頸。",null,[146,155]]]},
+{t:"模擬面試 + Edge Linux",p:"C++：在 Linux（或樹莓派）用 ONNX Runtime C++ API 做多執行緒影像推論 pipeline，並量測 FPS。",d:[
+["模擬面試：綜合 Medium","","a","把前處理移植到 C",["影像正規化 / MFCC 的 C 實作","前處理定點化","和 Python 前處理逐值比對"],"把影像 resize + normalize 寫成 C 函式並驗證。",null,[347,560]],
+["模擬面試：綜合 Medium","","c","ONNX Runtime C++ API",["Ort::Env、Session、Run","建立輸入與輸出張量","用 CMake 連結 onnxruntime"],"用 C++ 載入第 12 週的 ONNX 模型推論一張圖片。",null,[287,739]],
+["模擬面試：綜合 Hard","","a","邊緣端 LLM 概念",["llama.cpp 與 GGUF 量化（Q4、Q8）","LLM 推論的瓶頸是記憶體頻寬","小模型在邊緣裝置的應用"],"用 llama.cpp 跑一個小模型，比較不同量化等級的速度。",null,[42,76]],
+["模擬面試：綜合 Hard","","c","C++ 多執行緒",["std::thread、mutex、condition_variable","擷取 → 前處理 → 推論 的 pipeline","thread-safe queue"],"實作 3 階段 pipeline 並量測 throughput。",null,[23,295]],
+["模擬面試：韌體常考（位元）","","a","系統整合",["感測器 → 前處理 → 推論 → 決策 → 致動","邊緣資料回傳與模型更新","推論失敗時的 fallback"],"畫出你的 capstone 系統架構圖。",null,[371,50]],
+["模擬面試：韌體常考（串列與記憶體）","","c","Edge Linux 部署",["交叉編譯到 aarch64","部署到樹莓派 / Jetson 的流程","用 perf、htop 分析效能"],"把 pipeline 交叉編譯，在目標板或 QEMU aarch64 上執行。",null,[206,141]]]},
+{t:"Capstone 與總複習",p:"Capstone 發表：GitHub repo + README（架構圖、準確率、延遲、記憶體用量）+ 5 分鐘 demo 影片。",d:[
+["全範圍模擬面試 #1","","a","Capstone（一）：定題與資料",["從 KWS、振動異常偵測、影像分類擇一","資料收集與切分","建立 baseline"],"完成資料管線與 baseline 模型。",null,[128,11]],
+["全範圍模擬面試 #2","","c","Capstone（二）：C 推論引擎整合",["載入 C 陣列權重","串接前處理、推論、後處理","單元測試"],"C 端推論結果與 Python 一致。",null,[124,98]],
+["全範圍模擬面試 #3","","a","Capstone（三）：量化與最佳化",["int8 量化","準確率損失分析","縮小模型並迭代"],"達成：模型小於 100 KB，準確率損失小於 2%。",null,[994,133]],
+["全範圍模擬面試 #4","","c","Capstone（四）：上板部署",["在 MCU 或樹莓派上實際執行","量測延遲、記憶體（可以的話也量功耗）","錯誤處理與 watchdog"],"在目標平台上跑出即時推論。",null,[300,139]],
+["全範圍模擬面試 #5","","a","Capstone（五）：文件與報告",["README：架構圖、數據、限制","整理成作品集","面試時用 STAR 講這個專案"],"完成 README 與 demo 影片。",null,[62,5]],
+["全範圍模擬面試 #6","","c","總複習：韌體面試題",["volatile、const、static 三連問","ISR 與 race condition","endianness、對齊、位元操作"],"不看資料回答 20 題韌體經典面試題，錄音後自己檢討。",null,[622,706]]]}
+];
+const DOW=["一","二","三","四","五","六","日"];
+const MOCK="Python 限時 90 分鐘：從 LeetCode「Top Interview 150」該主題中隨機抽 3 題 Medium + 1 題 Hard，出聲講解思路，結束後寫檢討。";
+const MOCKC="C++ 限時 60 分鐘：再從 Top Interview 150 抽 4 題（2 Medium + 2 Easy），不能和 Python 那 4 題重複。";
+const CPP=[
+ ["1832 Check if the Sentence Is Pangram;2351 First Letter to Appear Twice;1748 Sum of Unique Elements;2215 Find the Difference of Two Arrays","451 Sort Characters By Frequency;1636 Sort Array by Increasing Frequency;1657 Determine if Two Strings Are Close;2131 Longest Palindrome by Concatenating Two Letter Words","448 Find All Numbers Disappeared in an Array;442 Find All Duplicates in an Array;2483 Minimum Penalty for a Shop;229 Majority Element II","345 Reverse Vowels of a String;557 Reverse Words in a String III;2108 Find First Palindromic String in the Array;844 Backspace String Compare","2824 Count Pairs Whose Sum is Less than Target;881 Boats to Save People;1679 Max Number of K-Sum Pairs;16 3Sum Closest","392 Is Subsequence;1750 Minimum Length of String After Deleting Similar Ends;948 Bag of Tokens;611 Valid Triangle Number"],
+ ["1984 Minimum Difference Between Highest and Lowest of K Scores;1876 Substrings of Size Three with Distinct Characters;209 Minimum Size Subarray Sum;2461 Maximum Sum of Distinct Subarrays With Length K","438 Find All Anagrams in a String;904 Fruit Into Baskets;1838 Frequency of the Most Frequent Element;992 Subarrays with K Different Integers","1732 Find the Highest Altitude;2574 Left and Right Sum Differences;304 Range Sum Query 2D - Immutable;1749 Maximum Absolute Sum of Any Subarray","1248 Count Number of Nice Subarrays;1314 Matrix Block Sum;1590 Make Sum Divisible by P;1074 Number of Submatrices That Sum to Target","1021 Remove Outermost Parentheses;2390 Removing Stars From a String;946 Validate Stack Sequences;71 Simplify Path","735 Asteroid Collision;1209 Remove All Adjacent Duplicates in String II;856 Score of Parentheses;636 Exclusive Time of Functions"],
+ ["2529 Maximum Count of Positive Integer and Negative Integer;441 Arranging Coins;1351 Count Negative Numbers in a Sorted Matrix;74 Search a 2D Matrix","540 Single Element in a Sorted Array;2226 Maximum Candies Allocated to K Children;81 Search in Rotated Sorted Array II;154 Find Minimum in Rotated Sorted Array II","658 Find K Closest Elements;2300 Successful Pairs of Spells and Potions;1095 Find in Mountain Array;410 Split Array Largest Sum","2181 Merge Nodes in Between Zeros;1669 Merge In Between Linked Lists;1721 Swapping Nodes in a Linked List;707 Design Linked List","2095 Delete the Middle Node of a Linked List;2130 Maximum Twin Sum of a Linked List;142 Linked List Cycle II;86 Partition List","92 Reverse Linked List II;445 Add Two Numbers II;430 Flatten a Multilevel Doubly Linked List;25 Reverse Nodes in k-Group"],
+ ["461 Hamming Distance;476 Number Complement;693 Binary Number with Alternating Bits;762 Prime Number of Set Bits in Binary Representation","342 Power of Four;260 Single Number III;477 Total Hamming Distance;1318 Minimum Flips to Make a OR b Equal to c","867 Transpose Matrix;1572 Matrix Diagonal Sum;59 Spiral Matrix II;498 Diagonal Traverse","228 Summary Ranges;986 Interval List Intersections;1288 Remove Covered Intervals;2406 Divide Intervals Into Minimum Number of Groups","2089 Find Target Indices After Sorting Array;1365 How Many Numbers Are Smaller Than the Current Number;179 Largest Number;164 Maximum Gap","258 Add Digits;171 Excel Sheet Column Number;67 Add Binary;415 Add Strings"],
+ ["111 Minimum Depth of Binary Tree;559 Maximum Depth of N-ary Tree;404 Sum of Left Leaves;687 Longest Univalue Path","617 Merge Two Binary Trees;257 Binary Tree Paths;113 Path Sum II;437 Path Sum III","106 Construct Binary Tree from Inorder and Postorder Traversal;114 Flatten Binary Tree to Linked List;1110 Delete Nodes And Return Forest;968 Binary Tree Cameras","637 Average of Levels in Binary Tree;107 Binary Tree Level Order Traversal II;515 Find Largest Value in Each Tree Row;116 Populating Next Right Pointers in Each Node","938 Range Sum of BST;530 Minimum Absolute Difference in BST;501 Find Mode in Binary Search Tree;173 Binary Search Tree Iterator","669 Trim a Binary Search Tree;109 Convert Sorted List to Binary Search Tree;1382 Balance a Binary Search Tree;99 Recover Binary Search Tree"],
+ ["1337 The K Weakest Rows in a Matrix;2099 Find Subsequence of Length K With the Largest Sum;692 Top K Frequent Words;1405 Longest Happy String","373 Find K Pairs with Smallest Sums;2462 Total Cost to Hire K Workers;1834 Single-Threaded CPU;871 Minimum Number of Refueling Stops","1863 Sum of All Subset XOR Totals;784 Letter Case Permutation;401 Binary Watch;89 Gray Code","1079 Letter Tile Possibilities;31 Next Permutation;491 Non-decreasing Subsequences;996 Number of Squareful Arrays","1219 Path with Maximum Gold;1593 Split a String Into the Max Number of Unique Substrings;306 Additive Number;140 Word Break II","1239 Maximum Length of a Concatenated String with Unique Characters;2305 Fair Distribution of Cookies;1255 Maximum Score Words Formed by Letters;1723 Find Minimum Time to Finish All Jobs"],
+ ["1020 Number of Enclaves;1254 Number of Closed Islands;1905 Count Sub Islands;827 Making A Large Island","1162 As Far from Land as Possible;1765 Map of Highest Peak;934 Shortest Bridge;2101 Detonate the Maximum Bombs","1926 Nearest Exit from Entrance in Maze;433 Minimum Genetic Mutation;752 Open the Lock;909 Snakes and Ladders","2115 Find All Possible Recipes from Given Supplies;2192 All Ancestors of a Node in a Directed Acyclic Graph;310 Minimum Height Trees;1203 Sort Items by Groups Respecting Dependencies","990 Satisfiability of Equality Equations;1319 Number of Operations to Make Network Connected;947 Most Stones Removed with Same Row or Column;839 Similar String Groups","1786 Number of Restricted Paths From First to Last Node;2812 Find the Safest Path in a Grid;1368 Minimum Cost to Make at Least One Valid Path in a Grid;882 Reachable Nodes In Subdivided Graph"],
+ ["648 Replace Words;677 Map Sum Pairs;720 Longest Word in Dictionary;421 Maximum XOR of Two Numbers in an Array","1475 Final Prices With a Special Discount in a Shop;1019 Next Greater Node In Linked List;962 Maximum Width Ramp;456 132 Pattern","2104 Sum of Subarray Ranges;1856 Maximum Subarray Min-Product;2866 Beautiful Towers II;321 Create Maximum Number","605 Can Place Flowers;918 Maximum Sum Circular Subarray;1306 Jump Game III;1871 Jump Game VII","1029 Two City Scheduling;2405 Optimal Partition of String;406 Queue Reconstruction by Height;649 Dota2 Senate","1005 Maximize Sum Of Array After K Negations;409 Longest Palindrome;1710 Maximum Units on a Truck;630 Course Schedule III"],
+ ["119 Pascal's Triangle II;1025 Divisor Game;1646 Get Maximum in Generated Array;2320 Count Number of Ways to Place Houses","1641 Count Sorted Vowel Strings;1220 Count Vowels Permutation;132 Palindrome Partitioning II;639 Decode Ways II","1218 Longest Arithmetic Subsequence of Given Difference;1048 Longest String Chain;368 Largest Divisible Subset;354 Russian Doll Envelopes","96 Unique Binary Search Trees;2140 Solving Questions With Brainpower;1043 Partition Array for Maximum Sum;1105 Filling Bookcase Shelves","1981 Minimize the Difference Between Target and Chosen Elements;1449 Form Largest Integer With Digits That Add up to Target;879 Profitable Schemes;2585 Number of Ways to Earn Points","650 2 Keys Keyboard;1626 Best Team With No Conflicts;1335 Minimum Difficulty of a Job Schedule;2218 Maximum Value of K Coins From Piles"],
+ ["2304 Minimum Path Cost in a Grid;1289 Minimum Falling Path Sum II;576 Out of Boundary Paths;174 Dungeon Game","1035 Uncrossed Lines;712 Minimum ASCII Delete Sum for Two Strings;718 Maximum Length of Repeated Subarray;1458 Max Dot Product of Two Subsequences","940 Distinct Subsequences II;1092 Shortest Common Supersequence;1278 Palindrome Partitioning III;730 Count Different Palindromic Subsequences","799 Champagne Tower;1504 Count Submatrices With All Ones;1594 Maximum Non Negative Product in a Matrix;741 Cherry Pickup","376 Wiggle Subsequence;1911 Maximum Alternating Subsequence Sum;801 Minimum Swaps To Make Sequences Increasing;552 Student Attendance Record II","1130 Minimum Cost Tree From Leaf Values;1547 Minimum Cost to Cut a Stick;664 Strange Printer;546 Remove Boxes"],
+ ["1697 Checking Existence of Edge Length Limited Paths;1579 Remove Max Number of Edges to Keep Graph Fully Traversable;753 Cracking the Safe;2097 Valid Arrangement of Pairs","1129 Shortest Path with Alternating Colors;2092 Find All People With Secret;1928 Minimum Cost to Reach Destination in Time;2203 Minimum Weighted Subgraph With the Required Paths","1472 Design Browser History;1352 Product of the Last K Numbers;1670 Design Front Middle Back Queue;2241 Design an ATM Machine","1797 Design Authentication Manager;2353 Design a Food Rating System;895 Maximum Frequency Stack;432 All O`one Data Structure","464 Can I Win;1986 Minimum Number of Work Sessions to Finish the Tasks;1494 Parallel Courses II;1434 Number of Ways to Wear Different Hats to Each Other","796 Rotate String;214 Shortest Palindrome;1316 Distinct Echo Substrings;1044 Longest Duplicate Substring"],
+ ["732 My Calendar III;2179 Count Good Triplets in an Array;1649 Create Sorted Array through Instructions;699 Falling Squares","1552 Magnetic Force Between Two Balls;2064 Minimized Maximum of Products Distributed to Any Store;2616 Minimize the Maximum Difference of Pairs;668 Kth Smallest Number in Multiplication Table","378 Kth Smallest Element in a Sorted Matrix;786 K-th Smallest Prime Fraction;1383 Maximum Performance of a Team;857 Minimum Cost to Hire K Workers","1326 Minimum Number of Taps to Open to Water a Garden;2402 Meeting Rooms III;301 Remove Invalid Parentheses;149 Max Points on a Line","6 Zigzag Conversion;385 Mini Parser;726 Number of Atoms;65 Valid Number","1416 Restore The Array;472 Concatenated Words;691 Stickers to Spell Word;828 Count Unique Characters of All Substrings of a Given String"]
+];
+
+const CX=[
+ "LeetCode 的 class Solution { public: … }; 寫法、vector<int>、string、for 與 range-based for、unordered_set（insert、count）、unordered_map（[]、count、find）",
+ "s[i] 與 s.size()、int cnt[26]{}、stack<int>（push、top、pop、empty）、deque<int>、max / min、for 迴圈裡同時移動兩個指標",
+ "二分：left + (right - left) / 2、lower_bound / upper_bound；鏈結串列：ListNode*、->、nullptr、dummy 節點；new 出來的節點 LeetCode 不用 delete",
+ "位元運算 & | ^ ~ << >>、unsigned int、__builtin_popcount、sort(v.begin(), v.end())、用 lambda 自訂排序、vector<vector<int>>",
+ "TreeNode*、遞迴回傳值、queue<TreeNode*> 做 BFS、pair<int,int>、auto [a, b] = … 結構化綁定",
+ "priority_queue（預設最大堆）、priority_queue<int, vector<int>, greater<int>> 最小堆、回溯時 vector<int>& path 傳參考、push_back / pop_back",
+ "鄰接串列 vector<vector<int>>、grid 方向陣列 int dirs[4][2]、queue<pair<int,int>>、Dijkstra 用 priority_queue 存 pair、iota",
+ "Trie：struct Node { Node* next[26]{}; bool end = false; }、stack 存索引、單調堆疊模板、accumulate、INT_MIN / INT_MAX",
+ "vector<int> dp(n + 1, 0)、long long 防溢位、memo 用 vector<int>(n, -1)、string 的 substr 與 compare",
+ "二維 dp：vector<vector<int>> dp(m + 1, vector<int>(n + 1))、滾動陣列、min({a, b, c})",
+ "自訂類別（設計題）、list<pair<int,int>> + unordered_map 存 iterator 做 LRU、1 << n 位元遮罩迴圈",
+ "set / multiset 與 lower_bound、map 的有序走訪、樹狀陣列用 vector<int> bit(n + 1)、__int128 不能用時的溢位處理",
+ "模擬面試週：C++ 題目先寫函式介面與邊界條件，再寫主體",
+ "模擬面試週：C++ 限時 15 分鐘一題，練習不靠自動補全寫完",
+ "模擬面試週：寫完後挑一題再用另一種語言寫，比較 Python 與 C++ 的執行時間與記憶體排名",
+ "總複習：整理一份自己的 C++ 刷題模板檔（BFS、Dijkstra、並查集、二分、Trie）"
+];
+function cppList(wk,di){
+  if(wk<12) return {list:CPP[wk][di].split(";").map(s=>s.slice(0,s.indexOf(" "))),note:"同主題另外 4 題"};
+  return {list:null,note:"模擬面試"};
+}
+function pyOf(d){return d[6]?d[6].split(";").map(s=>s.slice(0,s.indexOf(" "))):null}
+const TITLE={};
+W.forEach(w=>w.d.forEach(d=>{if(d[6])d[6].split(";").forEach(s=>{const i=s.indexOf(" ");TITLE[s.slice(0,i)]=s.slice(i+1)})}));
+CPP.forEach(w=>w.forEach(d=>d.split(";").forEach(s=>{const i=s.indexOf(" ");TITLE[s.slice(0,i)]=s.slice(i+1)})));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const slug=t=>t.toLowerCase().replace(/[^a-z0-9\s-]/g,"").trim().replace(/\s+/g,"-").replace(/-+/g,"-");
+const url=n=>"https://leetcode.com/problems/"+slug(TITLE[n])+"/";
+
+const store={get(k,d){try{const v=localStorage.getItem("ttp."+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem("ttp."+k,JSON.stringify(v))}catch(e){}}};
+let done=store.get("done",{});
+let start=store.get("start","2026-11-23");
+const DAYMS=864e5;
+const parseD=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const fmt=dt=>`${dt.getMonth()+1}/${dt.getDate()}`;
+function todayIdx(){const t=new Date();t.setHours(0,0,0,0);return Math.floor((t-parseD(start))/DAYMS)}
+let wk=(()=>{const i=todayIdx();return i>=0&&i<112?Math.floor(i/7):store.get("wk",0)})();
+
+function lcItem(id,n,isC){
+  const k=id+"p"+n+(isC?"x":"");const ck=!!done[k];
+  return `<li class="${isC?"cl ":""}${ck?"chk":""}"><input type="checkbox" id="${k}" data-k="${k}" ${ck?"checked":""} aria-label="完成 ${n}${isC?" C++":""}"><span class="num">${n}</span><a href="${url(n)}" target="_blank" rel="noopener">${esc(TITLE[n])}</a></li>`;
+}
+function render(){
+  document.getElementById("start").value=start;
+  document.getElementById("phases").innerHTML=PHASES.map(p=>`<div class="phase"><span class="eyebrow">${p.n} · ${p.w}</span><h3>${p.t}</h3><ul>${p.items.map(i=>`<li><span>${i[0]}</span>　${esc(i[1])}</li>`).join("")}</ul></div>`).join("");
+  const ti=todayIdx();
+  document.getElementById("weeks").innerHTML=W.map((w,i)=>`<button type="button" class="wk${Math.floor(ti/7)===i?" cur":""}" aria-pressed="${i===wk}" data-w="${i}">W${i+1}</button>`).join("");
+  const w=W[wk];
+  document.getElementById("weekhead").innerHTML=`<span class="eyebrow">第 ${wk+1} 週 · ${fmt(new Date(parseD(start).getTime()+wk*7*DAYMS))} 起</span><h3 style="font-size:20px">${esc(w.t)}</h3><div class="project"><b>週專案（週日完成）</b>　${esc(w.p)}</div><div class="project cxbox"><b>本週 C++ 刷題語法</b>　${esc(CX[wk])}</div>`;
+  let html="";
+  w.d.forEach((d,di)=>{
+    const idx=wk*7+di, id=`w${wk+1}d${di+1}`, dt=new Date(parseD(start).getTime()+idx*DAYMS);
+    const tr=d[2]==="a"?"ai":"c", trName=d[2]==="a"?"AI 課程":"C / C++ 課程";
+    const py=pyOf(d), cx=cppList(wk,di);
+    const pyHtml=py?`<ul class="lc">${py.map(n=>lcItem(id,n,false)).join("")}</ul>`:`<p class="mock">${esc(MOCK)}</p>`;
+    const cxHtml=cx.list?`<ul class="lc">${cx.list.map(n=>lcItem(id,n,true)).join("")}</ul>`:`<p class="mock">${esc(MOCKC)}</p>`;
+    const probs=`<div class="lcg"><span class="sub">Python · 4 題</span>${pyHtml}</div><div class="lcg"><span class="sub cx">C++ · ${esc(cx.note)}</span>${cxHtml}</div>`;
+    const isT=idx===ti, isD=!!done[id];
+    html+=`<article class="day${isT?" today":""}${isD?" done":""}" id="${id}">
+      <div class="dh"><span class="n">D${idx+1}</span><span class="date">${fmt(dt)}（${DOW[di]}）</span>${isT?'<span class="badge-today">今天</span>':""}<span class="sp"></span>
+      <label><input type="checkbox" data-k="${id}" ${isD?"checked":""}> 今天完成</label></div>
+      <div class="db">
+        <section><span class="lbl ${tr}">${trName}</span><h3>${esc(d[3])}</h3><ul class="pts">${d[4].map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+          <p class="ex ${tr}"><b>練習　</b><span>${esc(d[5])}</span></p></section>
+        <section><span class="lbl algo">演算法小課</span><h3>${esc(d[0])}</h3>${d[1]?`<p class="key">${esc(d[1])}</p>`:`<p class="key">從題庫隨機抽題，模擬真實面試的壓力與節奏。</p>`}</section>
+        <section class="full"><span class="lbl algo">LeetCode</span>${probs}</section>
+      </div></article>`;
+  });
+  const sid=`w${wk+1}d7`, sIdx=wk*7+6, sdt=new Date(parseD(start).getTime()+sIdx*DAYMS), sT=sIdx===ti, sD=!!done[sid];
+  html+=`<article class="day${sT?" today":""}${sD?" done":""}" id="${sid}"><div class="dh"><span class="n">D${sIdx+1}</span><span class="date">${fmt(sdt)}（日）</span>${sT?'<span class="badge-today">今天</span>':""}<span class="sp"></span><label><input type="checkbox" data-k="${sid}" ${sD?"checked":""}> 今天完成</label></div>
+    <div class="review"><span class="lbl algo">複習日</span><h3>卡題重寫 + 週專案</h3>
+    <ul class="pts"><li>LeetCode「重寫」清單裡的題目全部從空白重寫一次，不看答案；一次過就移出清單</li><li>更新 patterns.md：本週學到的每種解題模式寫一段模板</li><li>完成上面的週專案，把程式碼推上 GitHub</li></ul></div></article>`;
+  document.getElementById("days").innerHTML=html;
+  // progress
+  const dayKeys=Object.keys(done).filter(k=>/^w\d+d\d$/.test(k)&&done[k]).length;
+  const probKeys=Object.keys(done).filter(k=>k.includes("p")&&done[k]).length;
+  document.getElementById("barFill").style.width=(dayKeys/112*100)+"%";
+  document.getElementById("progTxt").textContent=`已完成 ${dayKeys} / 112 天 · ${probKeys} 題`;
+  document.getElementById("todayTxt").innerHTML=ti<0?`距離開始還有 <b class="mono">${-ti}</b> 天`:ti>=112?"計畫已結束，恭喜！":`今天是 <b class="mono">D${ti+1}</b>，第 ${Math.floor(ti/7)+1} 週星期${DOW[ti%7]}`;
+}
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.id==="start"&&t.value){start=t.value;store.set("start",start);render();return}
+  if(t.dataset&&t.dataset.k){done[t.dataset.k]=t.checked;if(!t.checked)delete done[t.dataset.k];store.set("done",done);render()}
+});
+document.getElementById("weeks").addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(!b)return;wk=+b.dataset.w;store.set("wk",wk);render()});
+document.getElementById("goToday").addEventListener("click",()=>{const i=todayIdx();if(i<0||i>=112){wk=0}else wk=Math.floor(i/7);render();
+  const el=document.getElementById(`w${wk+1}d${(Math.max(i,0)%7)+1}`)||document.getElementById("weekSec");el.scrollIntoView({behavior:"smooth",block:"start"})});
+render();
+</script>
+</body>
+</html>
