@@ -1,0 +1,990 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 2 編譯流程與分組</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: 單欄講義（約 68ch）。每段程式碼後面接「逐行解釋」與「自己試試看」，三段課程以色帶標示軌道 */
+:root{
+  --bg:#f4f5f8; --surface:#ffffff; --sunk:#eceef3; --fg:#171c28; --muted:#586174; --line:#dadfe7;
+  --algo:#4338ca; --ai:#b4420c; --c:#0b6e66; --accent:#1d4ed8; --ok:#15803d; --warn:#a16207;
+  --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1218; --surface:#171b23; --sunk:#1e232d; --fg:#e5e8ee; --muted:#9aa3b3; --line:#2a303c;
+  --algo:#a5b4fc; --ai:#fb923c; --c:#5eead4; --accent:#8fb0ff; --ok:#4ade80; --warn:#facc15; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1218; --surface:#171b23; --sunk:#1e232d; --fg:#e5e8ee; --muted:#9aa3b3; --line:#2a303c;
+  --algo:#a5b4fc; --ai:#fb923c; --c:#5eead4; --accent:#8fb0ff; --ok:#4ade80; --warn:#facc15; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.8;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:780px;margin:0 auto;padding-block:40px 96px;display:flex;flex-direction:column;gap:64px}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.35}
+h1{font-size:clamp(28px,5vw,38px);font-weight:900}
+h2{font-size:24px;font-weight:900}
+h3{font-size:19px;font-weight:700;margin-top:8px}
+h4{font-size:16px;font-weight:700;margin-top:6px}
+p{margin:0}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.muted{color:var(--muted)}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.part{display:flex;flex-direction:column;gap:32px}
+.parthead{display:flex;flex-direction:column;gap:6px;padding-left:14px;border-left:4px solid var(--line)}
+.parthead.ai{border-color:var(--ai)} .parthead.algo{border-color:var(--algo)} .parthead.ok{border-color:var(--ok)} .parthead.c{border-color:var(--c)}
+.parthead .eyebrow.ai{color:var(--ai)} .parthead .eyebrow.algo{color:var(--algo)} .parthead .eyebrow.ok{color:var(--ok)} .parthead .eyebrow.c{color:var(--c)}
+.sec{display:flex;flex-direction:column;gap:14px}
+.sec>p,.sec>ul,.sec>ol{max-width:68ch}
+ul,ol{margin:0;padding-left:22px}
+li+li{margin-top:4px}
+
+.sched{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.sched div{border-top:3px solid var(--line);padding-top:8px;font-size:14px;min-width:0}
+.sched .t{font-family:var(--mono);font-size:13px;color:var(--muted);display:block}
+.sched .ai{border-color:var(--ai)} .sched .algo{border-color:var(--algo)} .sched .ok{border-color:var(--ok)} .sched .c{border-color:var(--c)}
+
+.code{position:relative;min-width:0}
+pre{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;
+  font-family:var(--mono);font-size:13.5px;line-height:1.6;tab-size:4}
+pre .c{color:var(--muted)}
+.copy{position:absolute;top:6px;right:6px;font:12px var(--sans);padding:3px 9px;border-radius:5px;border:1px solid var(--line);
+  background:var(--surface);color:var(--muted);cursor:pointer}
+.copy:hover{color:var(--fg);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* 逐行解釋 */
+.lines{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.lines>.lh{font-size:12px;letter-spacing:.08em;font-weight:700;color:var(--muted);padding:8px 14px;background:var(--sunk)}
+.ln{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-top:1px solid var(--line);font-size:15px}
+.ln>code{background:none;padding:0;font-size:13.5px;font-weight:600;white-space:pre-wrap;color:var(--fg)}
+.ln ul{margin-top:2px}
+
+.callout{border-radius:8px;padding:12px 16px;font-size:15px;background:var(--sunk);display:flex;flex-direction:column;gap:8px}
+.callout b.lab{font-size:12px;letter-spacing:.08em}
+.callout.c b.lab{color:var(--c)} .callout.warn b.lab{color:var(--warn)} .callout.ai b.lab{color:var(--ai)}
+.callout.try{background:transparent;border:1px dashed var(--accent)} .callout.try b.lab{color:var(--accent)}
+.callout.new{background:transparent;border-left:4px solid var(--algo);border-radius:0 8px 8px 0} .callout.new b.lab{color:var(--algo)}
+.callout.do{background:transparent;border:1px solid var(--ok)} .callout.do b.lab{color:var(--ok)}
+.math{overflow-x:auto;padding:6px 0;font-size:1.1em}
+.math math{font-size:1.15em}
+
+table{border-collapse:collapse;font-size:14px;width:100%}
+.tbl{overflow-x:auto}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;font-size:13px;color:var(--muted)}
+td.mono,th.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.y{color:var(--ok);font-weight:700} .n{color:var(--warn);font-weight:700}
+
+details{border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+details>summary{cursor:pointer;padding:10px 14px;font-weight:500;font-size:15px;list-style:none;display:flex;gap:8px;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details>.in{padding:0 14px 14px;display:flex;flex-direction:column;gap:12px}
+details.sol>summary{color:var(--ok)}
+
+.quiz{display:flex;flex-direction:column;gap:8px}
+.q{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;font-size:15px}
+.q .k{font-family:var(--mono);color:var(--muted);font-size:13px}
+.q code{white-space:normal;overflow-wrap:anywhere}
+
+.prob{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 18px;display:flex;flex-direction:column;gap:12px}
+.prob .ph{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.prob .num{font-family:var(--mono);font-weight:600;color:var(--algo)}
+.prob .lvl{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--ok);color:var(--ok)}
+.prob .meta{font-size:13px;color:var(--muted);font-family:var(--mono)}
+.prob p{font-size:15px}
+.prob .lines{background:var(--bg)}
+
+.grid{font-family:var(--mono);font-size:13px;border-collapse:separate;border-spacing:3px;width:auto}
+.grid td{border:1px solid var(--line);text-align:center;min-width:34px;padding:4px 6px;background:var(--surface)}
+.grid td.h{background:color-mix(in srgb,var(--ai) 18%,var(--surface));font-weight:600}
+.grid td.lab{border:none;background:none;color:var(--muted);font-family:var(--sans);font-size:12px;text-align:right}
+
+.steps{counter-reset:s;list-style:none;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:baseline}
+.steps>li::before{content:counter(s);font-family:var(--mono);font-weight:600;color:var(--surface);background:var(--accent);
+  border-radius:999px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.steps>li+li{margin-top:0}
+
+.check{list-style:none;padding:0;display:flex;flex-direction:column;gap:6px}
+.check label{display:flex;gap:10px;align-items:baseline;cursor:pointer}
+.check input{accent-color:var(--ok);transform:translateY(2px)}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px}
+nav.toc a{font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px;color:var(--fg);background:var(--surface)}
+nav.toc a:hover{border-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){details>summary::before{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<header style="display:flex;flex-direction:column;gap:14px">
+  <span class="eyebrow">第 1 週 · 陣列・雜湊・雙指標 · D2 · 11/24（二）</span>
+  <h1>Day 2：C 的編譯流程 ＋ 雜湊分組與計數</h1>
+  <p class="muted" style="max-width:68ch">今天的目標：看懂一個 .c 檔是怎麼一步一步變成 .exe 的，並且知道錯誤訊息出現在哪一步、要怎麼修；演算法學會「設計一個 key，把東西分組」，以及用計數解決「出現最多 / 次數一樣」這類題目。</p>
+  <div class="sched">
+    <div class="c"><span class="t">0:00–1:10</span>C 課：編譯流程 + 練習</div>
+    <div class="algo"><span class="t">1:10–1:30</span>演算法小課：分組與計數</div>
+    <div class="algo"><span class="t">1:30–3:00</span>Python 4 題（LeetCode）</div>
+    <div class="c"><span class="t">3:00–4:30</span>C++ 語法 + 另外 4 題</div>
+    <div class="ok"><span class="t">4:30–4:40</span>打勾 + commit</div>
+  </div>
+  <nav class="toc" aria-label="目錄">
+    <a href="#build">一、編譯流程</a><a href="#hash">二、分組與計數</a><a href="#problems">三、Python 4 題</a><a href="#cpp">四、C++ 4 題</a><a href="#wrap">五、收尾</a>
+  </nav>
+</header>
+
+<!-- ============ PART 1 ============ -->
+<section class="part" id="build">
+  <div class="parthead c"><span class="eyebrow c">C 課程 · 約 70 分鐘</span><h2>一、開發環境與編譯流程</h2></div>
+
+  <div class="sec">
+    <h3>0. 準備：打開終端機，切到今天的資料夾</h3>
+    <p>今天的 C 練習檔在 <code>embedded/day02_build/</code>。在 VS Code 的終端機打：</p>
+<div class="code"><pre>cd C:\Users\user\Desktop\coding-practice\embedded\day02_build
+gcc --version</pre></div>
+    <p>第二行應該印出 <code>gcc.exe (Rev13, Built by MSYS2 project) 15.2.0</code>，代表 C 編譯器裝好了。gcc 是 GNU C Compiler 的縮寫，昨天用的 g++ 是它的 C++ 版本。</p>
+    <div class="callout warn">
+      <b class="lab">今天的指令會產生很多檔案</b>
+      <p><code>.i</code>、<code>.s</code>、<code>.o</code>、<code>.exe</code> 都是「產生出來的檔案」，隨時可以重新產生，所以我已經在 <code>.gitignore</code> 裡設定不上傳到 GitHub。你可以放心地產生、刪掉、再產生。</p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>1. 為什麼要懂編譯流程</h3>
+    <p>Python 是<b>直譯</b>的：你寫好 .py，<code>python 檔名.py</code> 就直接一行一行執行。C 是<b>編譯</b>的：電腦（或 MCU 晶片）其實看不懂 C，只看得懂機器碼（一串 0 和 1 的指令）。所以要先用編譯器把 C 整份翻譯成機器碼，存成執行檔，才能執行。</p>
+    <p>韌體工程師每天都在跟這個流程打交道：</p>
+    <ul>
+      <li>你的電腦是 x86 CPU，車用 / 工控 MCU 多半是 ARM。要在電腦上產生「給 ARM 跑的機器碼」，用的是<b>交叉編譯器</b> <code>arm-none-eabi-gcc</code>（第 12 週會用）。它的四個步驟跟今天學的完全一樣。</li>
+      <li>MCU 的 Flash 可能只有 64 KB，你需要知道程式碼在哪一步變大、怎麼看大小。</li>
+      <li>錯誤訊息出現在<b>哪一步</b>，決定了你要去哪裡修。看不懂流程，就只能亂試。</li>
+    </ul>
+
+    <p>gcc 其實是把四個工具串在一起。平常一行 <code>gcc hello.c -o hello</code> 就自動跑完四步，今天我們把它拆開，一步一步看：</p>
+    <div class="tbl"><table>
+      <thead><tr><th>步驟</th><th>指令</th><th class="mono">輸入 → 輸出</th><th>做了什麼</th></tr></thead>
+      <tbody>
+        <tr><td>1 前處理</td><td class="mono">gcc -E</td><td class="mono">.c → .i</td><td>把 <code>#include</code> 的檔案貼進來、把 <code>#define</code> 替換掉。還是 C 程式碼。</td></tr>
+        <tr><td>2 編譯</td><td class="mono">gcc -S</td><td class="mono">.i → .s</td><td>把 C 翻譯成<b>組合語言</b>（給人看的 CPU 指令）。語法錯誤在這一步出現。</td></tr>
+        <tr><td>3 組譯</td><td class="mono">gcc -c</td><td class="mono">.s → .o</td><td>把組合語言變成<b>機器碼</b>，存成目的檔（object file）。還不能執行。</td></tr>
+        <tr><td>4 連結</td><td class="mono">gcc</td><td class="mono">.o → .exe</td><td>把多個 .o 和 C 函式庫（例如 printf 的實作）接在一起，變成可以執行的檔案。</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted" style="font-size:14px">-E、-S、-c 的意思是「做到這一步就停」。<code>-S</code> 和 <code>-c</code> 其實會從 .c 重新開始跑，只是停在不同地方，所以每一步都可以直接給 hello.c。</p>
+  </div>
+
+  <div class="sec">
+    <h3>2. 今天的範例：hello.c</h3>
+    <p>在 VS Code 打開 <code>embedded/day02_build/hello.c</code>。檔案最上面的註解列出了今天要打的指令，下面是程式本體：</p>
+<div class="code"><pre>#include &lt;stdio.h&gt;
+
+#define GREETING "Hello, firmware!"
+#define SQUARE(x) ((x) * (x))
+
+int main(void) {
+    int n = 7;
+    printf("%s\n", GREETING);
+    printf("%d squared = %d\n", n, SQUARE(n));
+    return 0;
+}</pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>#include &lt;stdio.h&gt;</code><p>stdio = standard input/output（標準輸入輸出）。這個標頭檔裡寫著 <code>printf</code> 等函式的「宣告」，告訴編譯器「有一個叫 printf 的函式，參數長這樣」。開頭是 <code>#</code> 的行叫<b>前處理指令</b>，在第 1 步就會被處理掉。</p></div>
+      <div class="ln"><code>#define GREETING "Hello, firmware!"</code><p>定義一個<b>巨集</b>（macro）：之後程式裡每個 <code>GREETING</code> 都會被<b>原封不動地替換</b>成 <code>"Hello, firmware!"</code>。它不是變數，只是文字替換。韌體裡常用來定義暫存器位址、腳位編號等常數。</p></div>
+      <div class="ln"><code>#define SQUARE(x) ((x) * (x))</code><p>帶參數的巨集，看起來像函式，但其實也是文字替換：<code>SQUARE(n)</code> 會變成 <code>((n) * (n))</code>。括號為什麼這麼多，第 3 節會親眼看到。</p></div>
+      <div class="ln"><code>int main(void) {</code><p>程式從 main 開始執行。<code>int</code> 是回傳型別，<code>(void)</code> 表示不接受參數（C 裡寫 <code>()</code> 和 <code>(void)</code> 意思不完全一樣，寫 void 比較嚴謹）。</p></div>
+      <div class="ln"><code>printf("%s\n", GREETING);</code><p>printf = print formatted（格式化輸出）。第一個參數是<b>格式字串</b>，裡面的 <code>%s</code> 會被後面的字串替換，<code>\n</code> 是換行。C 沒有 f-string，都用這種寫法。</p></div>
+      <div class="ln"><code>printf("%d squared = %d\n", n, SQUARE(n));</code><p><code>%d</code> 是整數（decimal）。兩個 %d 依序被 n 和 SQUARE(n) 替換。常用的還有 <code>%f</code>（小數）、<code>%c</code>（字元）、<code>%x</code>（16 進位，韌體很常用）。</p></div>
+      <div class="ln"><code>return 0;</code><p>main 回傳 0 代表「程式正常結束」。非 0 代表出錯，作業系統和腳本可以拿到這個值。</p></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>3. 第 1 步：前處理（-E）</h3>
+<div class="code"><pre>gcc -E hello.c -o hello.i</pre></div>
+    <p>在 VS Code 打開產生的 <code>hello.i</code>。你會發現它有<b>一千五百多行</b>，但 hello.c 只有 17 行。拉到最下面：</p>
+<div class="code"><pre><span class="c"># 12 "hello.c"</span>
+int main(void) {
+    int n = 7;
+    printf("%s\n", "Hello, firmware!");
+    printf("%d squared = %d\n", n, ((n) * (n)));
+    return 0;
+}</pre></div>
+    <ul>
+      <li><b>多出來的一千多行</b>：就是 stdio.h 的內容（還有它再 include 的其他標頭檔），全部被貼了進來。<code>#include</code> 真的就是「複製貼上」。</li>
+      <li><b>GREETING 不見了</b>：被換成了 <code>"Hello, firmware!"</code>。</li>
+      <li><b>SQUARE(n) 不見了</b>：被換成了 <code>((n) * (n))</code>。</li>
+      <li><code># 6 "hello.c"</code> 這種行是給編譯器的標記，讓錯誤訊息能指回原始檔的行號。</li>
+    </ul>
+
+    <div class="callout warn">
+      <b class="lab">巨集的坑：為什麼要加那麼多括號</b>
+      <p>打開 <code>macro.c</code>：</p>
+<div class="code"><pre>#define BAD_SQUARE(x) x * x
+#define SQUARE(x) ((x) * (x))
+
+printf("%d %d\n", BAD_SQUARE(1 + 2), SQUARE(1 + 2));</pre></div>
+      <p><b>先猜答案</b>，再執行 <code>gcc macro.c -o macro; ./macro</code>。答案是 <code>5 9</code>，不是 <code>9 9</code>。</p>
+      <p>因為巨集只是文字替換：<code>BAD_SQUARE(1 + 2)</code> 變成 <code>1 + 2 * 1 + 2</code>，乘法先算，所以是 1 + 2 + 2 = 5。加了括號的版本變成 <code>((1 + 2) * (1 + 2))</code> = 9。</p>
+      <p>想親眼看替換結果，可以只看前處理的最後幾行：</p>
+<div class="code"><pre>gcc -E macro.c | Select-Object -Last 8</pre></div>
+      <p><code>|</code> 是把前一個指令的輸出交給下一個指令；<code>Select-Object -Last 8</code> 是 PowerShell 的「只取最後 8 行」。</p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>4. 第 2 步：編譯成組合語言（-S）</h3>
+<div class="code"><pre>gcc -S hello.c -o hello.s</pre></div>
+    <p>打開 <code>hello.s</code>。這是<b>組合語言</b>（assembly）：每一行大約對應一個 CPU 指令。你<b>不用看懂每一行</b>，今天只要能找到下面幾個重點：</p>
+<div class="code"><pre>	.section .rdata,"dr"
+.LC0:
+	.ascii "Hello, firmware!\0"
+.LC1:
+	.ascii "%d squared = %d\12\0"
+	...
+main:
+	...
+	movl	$7, -4(%rbp)
+	leaq	.LC0(%rip), %rax
+	movq	%rax, %rcx
+	call	puts
+	movl	-4(%rbp), %eax
+	imull	%eax, %eax
+	...
+	call	printf
+	movl	$0, %eax
+	...
+	ret</pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋（挑重點）</div>
+      <div class="ln"><code>.section .rdata / .LC0: .ascii "Hello, firmware!\0"</code><p>字串被放進 <b>.rdata</b>（read-only data，唯讀資料區）。字串結尾自動加上 <code>\0</code>，這就是 C 字串的結束記號（Day 1 的純 C 版 242 題講過）。<code>.LC0</code> 是這個字串的標籤（名字）。在 MCU 上，這種常數會被放進 Flash，不佔 RAM。</p></div>
+      <div class="ln"><code>main:</code><p>main 函式從這裡開始。</p></div>
+      <div class="ln"><code>movl $7, -4(%rbp)</code><p>mov = 搬移。把 7 放到堆疊（stack）上的某個位置，這個位置就是變數 n。區域變數存在 stack 上，第 2 週的記憶體佈局會詳細講。</p></div>
+      <div class="ln"><code>call puts</code><p>注意！你寫的是 <code>printf("%s\n", GREETING)</code>，但編譯器把它換成了 <code>puts</code>（put string，印一個字串並換行）。因為只是印一個字串，puts 比 printf 簡單又快，編譯器自動幫你優化了。<b>編譯器產生的程式，不一定和你寫的一模一樣。</b></p></div>
+      <div class="ln"><code>imull %eax, %eax</code><p>i-mul = 有號整數乘法（integer multiply）。這就是 SQUARE(n) 的 n × n，在程式執行的時候才算。</p></div>
+      <div class="ln"><code>call printf / ret</code><p>呼叫 printf 印第二行；<code>ret</code> 是 return，函式結束。</p></div>
+    </div>
+
+    <h4>開優化會怎樣：-O2</h4>
+<div class="code"><pre>gcc -O2 -S hello.c -o hello_O2.s</pre></div>
+    <p>打開 <code>hello_O2.s</code> 找 main，會看到：</p>
+<div class="code"><pre>	call	puts
+	movl	$49, %r8d
+	movl	$7, %edx
+	...
+	call	printf</pre></div>
+    <p><code>imull</code> 不見了，直接出現 <code>$49</code>！因為 n 永遠是 7，編譯器在<b>編譯的時候</b>就把 7 × 7 算好了（叫做常數摺疊，constant folding），連變數 n 都不需要存。程式變小也變快。</p>
+    <div class="callout c">
+      <b class="lab">韌體重點：優化等級</b>
+      <ul>
+        <li><code>-O0</code>（預設）：不優化。組合語言和原始碼一一對應，最好除錯。</li>
+        <li><code>-O2</code>：優化速度，正式版程式常用。</li>
+        <li><code>-Os</code>：優化<b>大小</b>（s = size）。MCU 的 Flash 很小，韌體很常用這個。</li>
+      </ul>
+      <p>開優化後，編譯器會刪掉它認為「沒有用」的程式碼。如果你在讀一個硬體暫存器，編譯器可能以為你讀了沒用就刪掉，這就是第 2 週要學 <code>volatile</code> 的原因。</p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>5. 第 3 步：組譯成目的檔（-c）</h3>
+<div class="code"><pre>gcc -c hello.c -o hello.o
+nm hello.o</pre></div>
+    <p><code>hello.o</code> 裡已經是機器碼了，但它<b>還不能執行</b>。用 <code>nm</code>（列出檔案裡的符號名稱）看看裡面有什麼：</p>
+<div class="code"><pre>                 U __main
+0000000000000000 T main
+                 U printf
+                 U puts</pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>T main</code><p>T = text，也就是程式碼區。意思是「main 這個函式<b>定義在我這裡</b>」。</p></div>
+      <div class="ln"><code>U printf / U puts</code><p>U = undefined（未定義）。意思是「我<b>需要</b> printf 和 puts，但它們不在我這裡，要去別的地方找」。這就是 hello.o 還不能執行的原因：它呼叫了 printf，卻不知道 printf 的程式碼在哪。</p></div>
+      <div class="ln"><code>U __main</code><p>Windows 上 gcc 自動加的初始化函式，不用管它。</p></div>
+    </div>
+    <p>再用 <code>size</code> 看大小：</p>
+<div class="code"><pre>size hello.o
+<span class="c">#    text    data     bss     dec     hex filename
+#     200       0       0     200      c8 hello.o</span></pre></div>
+    <div class="callout c">
+      <b class="lab">韌體重點：text / data / bss</b>
+      <ul>
+        <li><b>text</b>：程式碼和唯讀常數。在 MCU 上放在 <b>Flash</b>。</li>
+        <li><b>data</b>：有初始值的全域變數（例如 <code>int count = 5;</code>）。初始值存在 Flash，開機時複製到 RAM，所以兩邊都佔空間。</li>
+        <li><b>bss</b>：沒有初始值（或初始值是 0）的全域變數。只佔 RAM，開機時清成 0。</li>
+      </ul>
+      <p>韌體工程師每次 build 完都會看這三個數字，確認 Flash 和 RAM 有沒有爆掉。</p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>6. 第 4 步：連結（多個檔案的程式）</h3>
+<div class="code"><pre>gcc hello.o -o hello
+./hello
+size hello.exe</pre></div>
+    <p>連結器（linker，程式名叫 <code>ld</code>）幫 hello.o 找到了 printf 和 puts（在 C 函式庫裡），把它們接在一起，hello.exe 就能執行了。<code>size hello.exe</code> 的 text 會從 200 變成 14000 多：多出來的都是連結器加進來的 C 函式庫和啟動程式碼。</p>
+
+    <p>連結真正重要的時候，是程式有<b>好幾個 .c 檔</b>。實際的韌體專案常有上百個 .c 檔，例如 uart.c、can.c、sensor.c。切到 multi 資料夾：</p>
+<div class="code"><pre>cd multi</pre></div>
+    <p>裡面有三個檔案：</p>
+<div class="code"><pre><span class="c">// mathx.h：標頭檔，只有「宣告」</span>
+#ifndef MATHX_H
+#define MATHX_H
+
+int add(int a, int b);
+int clamp(int x, int lo, int hi);
+
+#endif</pre></div>
+<div class="code"><pre><span class="c">// mathx.c：真正的函式內容（定義）</span>
+#include "mathx.h"
+
+int add(int a, int b) {
+    return a + b;
+}
+
+int clamp(int x, int lo, int hi) {
+    if (x &lt; lo) return lo;
+    if (x &gt; hi) return hi;
+    return x;
+}</pre></div>
+<div class="code"><pre><span class="c">// main.c：使用這些函式</span>
+#include &lt;stdio.h&gt;
+#include "mathx.h"
+
+int main(void) {
+    printf("add(2, 3) = %d\n", add(2, 3));
+    printf("clamp(300, 0, 255) = %d\n", clamp(300, 0, 255));
+    return 0;
+}</pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>int add(int a, int b);</code><p>函式<b>宣告</b>（declaration）：只有名字、參數、回傳型別，後面是分號、沒有大括號。意思是「有這個函式，但內容寫在別的地方」。main.c include 了它，編譯器就知道 add 怎麼呼叫。</p></div>
+      <div class="ln"><code>#ifndef MATHX_H / #define MATHX_H / #endif</code><p><b>標頭檔保護</b>（header guard）。ifndef = if not defined：如果 MATHX_H 還沒定義過，就定義它，並把中間的內容放進來；如果已經定義過（代表這個檔案被 include 第二次了），就整段跳過。避免同一個標頭檔被貼兩次，造成重複宣告的錯誤。每個 .h 都要寫。</p></div>
+      <div class="ln"><code>#include "mathx.h"</code> 和 <code>#include &lt;stdio.h&gt;</code><p>雙引號：先在<b>目前資料夾</b>找，用於自己寫的標頭檔。角括號：只在<b>系統資料夾</b>找，用於標準函式庫。</p></div>
+      <div class="ln"><code>clamp(300, 0, 255)</code><p>把值限制在 0~255 之間，300 會變成 255。韌體很常用，例如 PWM 佔空比、感測器數值都必須在範圍內。</p></div>
+    </div>
+
+    <h4>故意犯錯：只編譯 main.c</h4>
+<div class="code"><pre>gcc main.c -o app</pre></div>
+    <p>會看到：</p>
+<div class="code"><pre>ld.exe: main.o:main.c:(.text+0x18): undefined reference to `add'
+ld.exe: main.o:main.c:(.text+0x3e): undefined reference to `clamp'
+collect2.exe: error: ld returned 1 exit status</pre></div>
+    <p><code>ld.exe</code> 開頭，代表這是<b>連結錯誤</b>，不是語法錯誤。main.c 本身完全正確（編譯過了），只是連結器找不到 add 和 clamp 的實際程式碼，因為你沒有把 mathx.c 一起給它。</p>
+
+    <h4>正確做法：分開編譯，再連結</h4>
+<div class="code"><pre>gcc -c main.c -o main.o
+gcc -c mathx.c -o mathx.o
+gcc main.o mathx.o -o app
+./app
+nm main.o
+nm mathx.o</pre></div>
+    <p><code>nm main.o</code> 會看到 <code>U add</code>、<code>U clamp</code>（我需要），<code>nm mathx.o</code> 會看到 <code>T add</code>、<code>T clamp</code>（我有）。<b>連結器的工作就是把每個 U 配對到某個檔案的 T。</b>配不到就是 undefined reference；同一個名字有兩個 T，就是 multiple definition。</p>
+    <p class="muted" style="font-size:14px">也可以一行寫完：<code>gcc main.c mathx.c -o app</code>。分開編譯的好處是：大專案改了一個 .c，只要重新編譯那一個 .o 再連結就好，不用全部重來。第 4 週會用 Makefile 自動做這件事。</p>
+
+    <div class="tbl"><table>
+      <thead><tr><th>錯誤訊息長這樣</th><th>是哪一步</th><th>通常的原因</th></tr></thead>
+      <tbody>
+        <tr><td><code>hello.c:8:5: error: ...</code>（有檔名和行號）</td><td>編譯</td><td>語法錯誤、型別錯誤、少了分號、沒宣告就使用</td></tr>
+        <tr><td><code>fatal error: xxx.h: No such file</code></td><td>前處理</td><td>標頭檔名打錯或路徑不對</td></tr>
+        <tr><td><code>undefined reference to ...</code></td><td>連結</td><td>忘記把某個 .c 一起編譯，或函式名字打錯</td></tr>
+        <tr><td><code>multiple definition of ...</code></td><td>連結</td><td>同一個函式在兩個 .c 都有定義（例如把函式內容寫進 .h）</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="sec">
+    <h3>7. 編譯選項：-Wall -Wextra -O2 -g</h3>
+    <p>切回上一層資料夾（<code>cd ..</code>），打開 <code>warn.c</code>：</p>
+<div class="code"><pre>int main(void) {
+    int total;
+    unsigned int n = 3;
+    for (int i = 0; i &lt; 5; i++) {
+        if (i &lt; n) total += i;
+    }
+    printf("%d\n", total);
+    return 0;
+}</pre></div>
+    <p>這段有兩個 bug，你看得出來嗎？編譯兩次比較看看：</p>
+<div class="code"><pre>gcc warn.c -o warn
+gcc -Wall -Wextra -O2 warn.c -o warn</pre></div>
+    <p>第一次<b>什麼都沒說</b>，直接編譯成功。第二次出現兩個警告：</p>
+<div class="code"><pre>warn.c:10:15: warning: comparison of integer expressions of different signedness: 'int' and 'unsigned int' [-Wsign-compare]
+warn.c:10:26: warning: 'total' is used uninitialized [-Wuninitialized]</pre></div>
+    <div class="lines">
+      <div class="lh">兩個 bug 的解釋</div>
+      <div class="ln"><code>int total;</code><p>沒有初始值。C 的區域變數不會自動變成 0，裡面是那塊記憶體原本的垃圾值，所以印出來的總和可能每次都不一樣。修正：<code>int total = 0;</code>。</p></div>
+      <div class="ln"><code>if (i &lt; n)</code><p>i 是 int（有號），n 是 unsigned int（無號）。比較時 i 會被轉成無號數，如果 i 是負數，-1 會變成 4294967295，比較結果就錯了。Day 4 會專門講這個陷阱。修正：讓兩邊型別一樣，例如 <code>int n = 3;</code>。</p></div>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th class="mono">選項</th><th>意思</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">-Wall</td><td>打開「大部分」常見警告（all 其實不是全部）</td></tr>
+        <tr><td class="mono">-Wextra</td><td>再多打開一些，例如有號 / 無號比較、沒用到的參數</td></tr>
+        <tr><td class="mono">-O0 / -O2 / -Os</td><td>優化等級：不優化 / 優化速度 / 優化大小</td></tr>
+        <tr><td class="mono">-g</td><td>加入除錯資訊（行號、變數名），gdb 除錯時才看得到原始碼</td></tr>
+        <tr><td class="mono">-std=c17</td><td>用 C17 標準</td></tr>
+        <tr><td class="mono">-o 名稱</td><td>輸出檔的名字（o = output）</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted" style="font-size:14px">「沒初始化」這個警告要加 <code>-O2</code> 才抓得到，因為 gcc 要做優化分析時才會追蹤變數的值。所以有些團隊會用 -O0 -g 除錯、另外用 -O2 -Wall -Wextra 檢查警告。</p>
+    <div class="callout warn">
+      <b class="lab">養成習慣</b>
+      <p>從今天開始，編譯一律加 <code>-Wall -Wextra</code>，而且<b>每個警告都要修掉</b>。業界很多專案還會加 <code>-Werror</code>，把警告直接當成錯誤，不修就編譯不過。昨天你在 C++ 忘記寫 return，就是一個警告，結果程式真的壞掉了。</p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="callout do">
+      <b class="lab">動手練習 · embedded/day02_build</b>
+      <ol>
+        <li>對 hello.c 依序產生 <code>hello.i</code>、<code>hello.s</code>、<code>hello.o</code>、<code>hello.exe</code>，四個檔案都打開看一次（.o 和 .exe 用 VS Code 打開會是亂碼，那就是機器碼）。</li>
+        <li>在 hello.s 裡找到：存字串的 .rdata、main、數字 7、<code>call puts</code>、<code>imull</code>。</li>
+        <li>產生 -O2 的版本，找到 49。</li>
+        <li>把 hello.c 的 <code>int n = 7;</code> 改成 <code>int n = 8;</code>，重新跑 -O2，確認 49 變成 64。</li>
+        <li>macro.c：先猜答案，再執行。</li>
+        <li>multi：先故意只編譯 main.c 看連結錯誤，再用正確的方式編譯執行，並用 nm 找到 U 和 T。</li>
+        <li>warn.c：修掉兩個 bug，用 <code>-Wall -Wextra -O2</code> 編譯到<b>完全沒有警告</b>，印出 3（0 + 1 + 2）。</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section class="part" id="hash">
+  <div class="parthead algo"><span class="eyebrow algo">演算法小課 · 約 20 分鐘</span><h2>二、雜湊進階：分組與計數</h2></div>
+
+  <div class="sec">
+    <p>昨天的雜湊表用來回答「有沒有」和「有幾個」。今天再多兩種用法：</p>
+    <ol>
+      <li><b>分組</b>：把「某種意義上一樣」的東西放在同一組。關鍵是<b>設計一個 key</b>，讓同一組的東西算出來的 key 都一樣。</li>
+      <li><b>計數後再處理</b>：先數出每個東西出現幾次，再根據次數做事（找最多的、比較次數分布）。</li>
+    </ol>
+  </div>
+
+  <div class="sec">
+    <h3>模式 4：分組 → dict 的 value 是 list</h3>
+    <p>例子：把 ["eat", "tea", "tan", "ate", "nat", "bat"] 裡字母相同的單字分在一起。</p>
+    <p>怎麼讓 "eat"、"tea"、"ate" 算出同一個 key？把字母<b>排序</b>：三個都會變成 "aet"。"tan"、"nat" 都變成 "ant"。所以 key = 排序後的字串。</p>
+
+    <div class="callout new">
+      <b class="lab">新語法：sorted()、"".join()、defaultdict</b>
+      <ul>
+        <li><code>sorted("tea")</code> 回傳一個<b>排好的 list</b>：<code>['a', 'e', 't']</code>。注意回傳的是 list，不是字串。</li>
+        <li><code>"".join(['a', 'e', 't'])</code> 把 list 裡的字串用 <code>""</code>（空字串）接起來 → <code>"aet"</code>。如果寫 <code>"-".join(...)</code> 就是 <code>"a-e-t"</code>。</li>
+        <li><code>from collections import defaultdict</code>，<code>groups = defaultdict(list)</code>：一種特別的 dict，存取不存在的 key 時，會自動幫你建一個空的 list 當作值，不會出現 KeyError。</li>
+      </ul>
+<div class="code"><pre>from collections import defaultdict
+d = defaultdict(list)
+d["x"].append(1)     <span class="c"># "x" 不存在 → 自動建 [] → 再 append</span>
+print(dict(d))       <span class="c"># {'x': [1]}</span>
+print(d["y"])        <span class="c"># []   ← 只是讀一下，"y" 也會被建立</span>
+
+<span class="c"># 普通 dict 要這樣寫：</span>
+g = {}
+if "x" not in g:
+    g["x"] = []
+g["x"].append(1)</pre></div>
+    </div>
+
+<div class="code"><pre>from collections import defaultdict
+
+groups = defaultdict(list)
+for w in ["eat", "tea", "tan", "ate", "nat", "bat"]:
+    key = "".join(sorted(w))
+    groups[key].append(w)
+print(list(groups.values()))
+<span class="c"># [['eat', 'tea', 'ate'], ['tan', 'nat'], ['bat']]</span></pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>key = "".join(sorted(w))</code><p>"tea" → <code>['a', 'e', 't']</code> → "aet"。同一組的單字都會得到同一個 key。</p></div>
+      <div class="ln"><code>groups[key].append(w)</code><p>把單字加進那個 key 的 list。第一次遇到某個 key 時，defaultdict 自動先建好空 list。</p></div>
+      <div class="ln"><code>list(groups.values())</code><p>只要分好的組，不要 key，所以取 values 再轉成 list。</p></div>
+    </div>
+
+    <h4>另一種 key：字母計數</h4>
+    <p>排序一個長度 k 的單字要 O(k log k)。也可以數 26 個字母各出現幾次，當作 key，只要 O(k)：</p>
+<div class="code"><pre>cnt = [0] * 26
+for ch in w:
+    cnt[ord(ch) - ord("a")] += 1
+groups[tuple(cnt)].append(w)</pre></div>
+    <div class="callout warn">
+      <b class="lab">為什麼要 tuple(cnt)，不能直接用 cnt？</b>
+      <p>dict 的 key 必須是<b>不能修改</b>的東西（叫 hashable，可雜湊）。list 可以修改，所以不能當 key，會出現 <code>TypeError: unhashable type: 'list'</code>。tuple 不能修改，所以可以。原因是：如果 key 放進去之後被改掉，它算出來的雜湊位置就變了，再也找不到了。</p>
+      <p>可以當 key：int、str、tuple。不能當 key：list、dict、set。</p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>模式 5：計數後找「最多的 k 個」</h3>
+    <div class="callout new">
+      <b class="lab">新語法：Counter.most_common(k)</b>
+<div class="code"><pre>from collections import Counter
+print(Counter([1, 1, 1, 2, 2, 3]).most_common(2))   <span class="c"># [(1, 3), (2, 2)]</span></pre></div>
+      <p>回傳出現次數最多的 k 個，每個是一組 (值, 次數)，由多到少排好。內部會排序，所以是 O(n log n)。</p>
+    </div>
+    <p>如果題目要求比 O(n log n) 更快，就用<b>桶子排序</b>（bucket sort）：次數最多就是 n（全部都一樣），所以開 n + 1 個桶子，第 c 個桶子放「出現 c 次」的數字，再從最大的桶子往回拿。整個過程只有 O(n)。第三部分的 347 題會完整寫一次。</p>
+    <div class="callout ai">
+      <b class="lab">今天的模板，寫進 notes/patterns.md</b>
+<div class="code"><pre>模式 4 分組：groups = defaultdict(list); groups[key(x)].append(x)
+          key 要讓「同一組」的東西算出一樣的值：排序後字串、計數 tuple、…
+模式 5 計數：cnt = Counter(xs)
+          最多的 k 個 → cnt.most_common(k)，要 O(n) 就用桶子
+          比較兩組次數分布 → sorted(cnt.values())</pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section class="part" id="problems">
+  <div class="parthead algo"><span class="eyebrow algo">LeetCode · Python · 約 1.5 小時</span><h2>三、Python 4 題</h2></div>
+  <p class="muted" style="max-width:68ch">由簡單到難。每題限時 25 分鐘。寫完先自己分析時間和空間複雜度，再點開解答對照。解答裡附的 C++ 版本可以當作第四部分的語法參考。</p>
+
+  <!-- 1189 -->
+  <article class="prob">
+    <div class="ph"><span class="num">1189</span><h3><a href="https://leetcode.com/problems/maximum-number-of-balloons/" target="_blank" rel="noopener">Maximum Number of Balloons</a></h3><span class="lvl">Easy</span><span class="meta">模式 3 計數 · 目標 O(n)</span></div>
+    <p>從字串 text 裡拿字母，每個字母只能用一次，最多能拼出幾個 "balloon"？例如 "loonbalxballpoon" → 2。</p>
+    <details><summary>提示</summary><div class="in"><p>"balloon" 需要 b×1、a×1、l×2、o×2、n×1。每種字母「有幾個 ÷ 需要幾個」就是這個字母最多能湊幾份，最少的那個字母決定答案（短板效應）。</p></div></details>
+    <details class="sol"><summary>解答（Python + C++，逐行解釋）</summary><div class="in">
+      <div class="callout new">
+        <b class="lab">新語法：<code>//</code> 整數除法、<code>min</code> 多個參數</b>
+        <p><code>7 // 2</code> 是 3：除完只留整數部分（無條件捨去）。<code>/</code> 則是一般除法，<code>7 / 2</code> 是 3.5。<code>min(a, b, c, ...)</code> 可以一次比好幾個值。</p>
+      </div>
+<div class="code"><pre>from collections import Counter
+
+class Solution:
+    def maxNumberOfBalloons(self, text: str) -&gt; int:
+        cnt = Counter(text)
+        return min(cnt["b"], cnt["a"], cnt["l"] // 2, cnt["o"] // 2, cnt["n"])</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>cnt = Counter(text)</code><p>數每個字母出現幾次。</p></div>
+        <div class="ln"><code>cnt["b"]</code><p>Counter 有一個好處：查不存在的字母會回傳 0，不會出錯（普通 dict 會 KeyError）。</p></div>
+        <div class="ln"><code>cnt["l"] // 2</code><p>一個 balloon 要 2 個 l，所以 5 個 l 只夠 5 // 2 = 2 個 balloon。</p></div>
+        <div class="ln"><code>min(...)</code><p>五種字母各自能湊幾份，取最小值。手算 "loonbalxballpoon"：b=2、a=2、l=4→2、o=4→2、n=2 → 答案 2。</p></div>
+      </div>
+<div class="code"><pre><span class="c">// C++</span>
+class Solution {
+public:
+    int maxNumberOfBalloons(string text) {
+        int cnt[26] = {0};
+        for (char c : text) cnt[c - 'a']++;
+        return min({cnt['b' - 'a'], cnt['a' - 'a'], cnt['l' - 'a'] / 2,
+                    cnt['o' - 'a'] / 2, cnt['n' - 'a']});
+    }
+};</pre></div>
+      <p>C++ 的 <code>min(a, b)</code> 只能比兩個；要比很多個，就把它們用大括號包成一串：<code>min({a, b, c, ...})</code>。兩個 int 相除 <code>/</code> 在 C++ 本來就是整數除法，等同 Python 的 <code>//</code>。</p>
+    </div></details>
+  </article>
+
+  <!-- 205 -->
+  <article class="prob">
+    <div class="ph"><span class="num">205</span><h3><a href="https://leetcode.com/problems/isomorphic-strings/" target="_blank" rel="noopener">Isomorphic Strings</a></h3><span class="lvl">Easy</span><span class="meta">雙向對應 · 目標 O(n)</span></div>
+    <p>如果 s 的每個字元都能一對一換成另一個字元，變成 t，就是 isomorphic（同構）。不同字元不能換成同一個字元。例如 "egg" 和 "add" → True（e→a、g→d）；"foo" 和 "bar" → False（o 不能同時變 a 又變 r）。</p>
+    <details><summary>提示</summary><div class="in"><p>這題就是昨天 290 Word Pattern 的翻版，只是「字母 ↔ 單字」變成「字元 ↔ 字元」。兩個 dict、兩個方向都要檢查。</p></div></details>
+    <details class="sol"><summary>解答（Python + C++）</summary><div class="in">
+<div class="code"><pre>class Solution:
+    def isIsomorphic(self, s: str, t: str) -&gt; bool:
+        s2t = {}
+        t2s = {}
+        for a, b in zip(s, t):
+            if s2t.get(a, b) != b or t2s.get(b, a) != a:
+                return False
+            s2t[a] = b
+            t2s[b] = a
+        return True</pre></div>
+      <p>逐行意思和 290 完全一樣：<code>zip(s, t)</code> 一次拿一對字元 (a, b)；<code>s2t.get(a, b) != b</code> 檢查 a 之前是不是對應到別的字元；<code>t2s.get(b, a) != a</code> 檢查 b 是不是已經被別的字元用掉了。題目保證 s 和 t 一樣長，所以不用先比長度。</p>
+      <p>為什麼一個 dict 不夠？例如 s = "badc"、t = "baba"：只看 s→t 是 b→b、a→a、d→b、c→a，每個字母都沒衝突。但 b 和 d 都變成了 b，違反「不同字元不能換成同一個」。要靠 t2s 才抓得到。</p>
+<div class="code"><pre><span class="c">// C++</span>
+class Solution {
+public:
+    bool isIsomorphic(string s, string t) {
+        unordered_map&lt;char, char&gt; s2t, t2s;
+        for (int i = 0; i &lt; (int)s.size(); i++) {
+            char a = s[i], b = t[i];
+            if (s2t.count(a) &amp;&amp; s2t[a] != b) return false;
+            if (t2s.count(b) &amp;&amp; t2s[b] != a) return false;
+            s2t[a] = b;
+            t2s[b] = a;
+        }
+        return true;
+    }
+};</pre></div>
+      <p><code>unordered_map&lt;char, char&gt; s2t, t2s;</code> 一行宣告兩個同型別的變數，用逗號隔開。<code>char a = s[i], b = t[i];</code> 也是一樣。</p>
+    </div></details>
+  </article>
+
+  <!-- 49 -->
+  <article class="prob">
+    <div class="ph"><span class="num">49</span><h3><a href="https://leetcode.com/problems/group-anagrams/" target="_blank" rel="noopener">Group Anagrams</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">模式 4 分組 · 目標 O(n·k log k)</span></div>
+    <p>把字母相同（只是順序不同）的單字分成同一組，回傳所有的組，順序不限。例如 ["eat","tea","tan","ate","nat","bat"] → [["bat"],["nat","tan"],["ate","eat","tea"]]。</p>
+    <details><summary>提示</summary><div class="in"><p>就是第二部分的模式 4 範例。key 用排序後的字串，或用字母計數的 tuple。</p></div></details>
+    <details class="sol"><summary>解答（Python + C++，逐行解釋）</summary><div class="in">
+<div class="code"><pre>from collections import defaultdict
+
+class Solution:
+    def groupAnagrams(self, strs: list[str]) -&gt; list[list[str]]:
+        groups = defaultdict(list)
+        for w in strs:
+            key = "".join(sorted(w))
+            groups[key].append(w)
+        return list(groups.values())</pre></div>
+      <p>逐行解釋見第二部分模式 4。複雜度：n 個單字、每個最長 k，排序每個單字 O(k log k)，總共 O(n·k log k)。改用計數 tuple 當 key 可以降到 O(n·k)。</p>
+      <p><code>-&gt; list[list[str]]</code>：回傳型別是「裝著 list 的 list」，裡面的 list 裝字串。</p>
+<div class="code"><pre><span class="c">// C++</span>
+class Solution {
+public:
+    vector&lt;vector&lt;string&gt;&gt; groupAnagrams(vector&lt;string&gt;&amp; strs) {
+        unordered_map&lt;string, vector&lt;string&gt;&gt; groups;
+        for (string&amp; w : strs) {
+            string key = w;
+            sort(key.begin(), key.end());
+            groups[key].push_back(w);
+        }
+        vector&lt;vector&lt;string&gt;&gt; ans;
+        for (auto&amp; [key, list] : groups) ans.push_back(list);
+        return ans;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">C++ 逐行解釋</div>
+        <div class="ln"><code>unordered_map&lt;string, vector&lt;string&gt;&gt; groups;</code><p>key 是字串，value 是一個字串陣列。等同 <code>defaultdict(list)</code>：C++ 的 map 用 <code>groups[key]</code> 存取不存在的 key 時，會自動建一個空的 vector，剛好跟 defaultdict 一樣。</p></div>
+        <div class="ln"><code>string key = w;</code><p>複製一份 w。C++ 的 <code>=</code> 對 string 是<b>真的複製</b>（不像 Python 的 list 是共用），所以排序 key 不會改到 w。</p></div>
+        <div class="ln"><code>sort(key.begin(), key.end());</code><p>C++ 的 sort 會<b>直接改動</b>原本的字串（Python 的 sorted 是產生一個新的 list）。string 也可以用 begin/end 排序，排完 "tea" 就變成 "aet"。</p></div>
+        <div class="ln"><code>for (auto&amp; [key, list] : groups)</code><p>Day 1 學過的結構化綁定：每一筆拆成 key 和 list，等同 <code>for key, lst in groups.items():</code>。</p></div>
+      </div>
+    </div></details>
+  </article>
+
+  <!-- 347 -->
+  <article class="prob">
+    <div class="ph"><span class="num">347</span><h3><a href="https://leetcode.com/problems/top-k-frequent-elements/" target="_blank" rel="noopener">Top K Frequent Elements</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">模式 5 計數 + 桶子 · 目標 O(n)</span></div>
+    <p>回傳出現次數最多的 k 個數字，順序不限。例如 nums = [1,1,1,2,2,3]、k = 2 → [1, 2]。題目的進階要求：時間複雜度要比 O(n log n) 好。</p>
+    <details><summary>提示 1</summary><div class="in"><p>先用 Counter 數次數。最簡單的寫法是 <code>most_common(k)</code>，但它內部要排序。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>次數的範圍只有 1 到 n。開 n + 1 個桶子，<code>buckets[c]</code> 放「出現 c 次的數字」，再從 c = n 往下走，拿滿 k 個就停。</p></div></details>
+    <details class="sol"><summary>解答（兩種寫法 + C++，逐行解釋）</summary><div class="in">
+<div class="code"><pre><span class="c"># 寫法 1：most_common，O(n log n)</span>
+from collections import Counter
+
+class Solution:
+    def topKFrequent(self, nums: list[int], k: int) -&gt; list[int]:
+        return [x for x, c in Counter(nums).most_common(k)]</pre></div>
+      <div class="callout new">
+        <b class="lab">新語法：list comprehension（串列推導式）</b>
+        <p><code>[x for x, c in pairs]</code> 是「把 pairs 裡每一組 (x, c) 的 x 收集成一個 list」，等同：</p>
+<div class="code"><pre>ans = []
+for x, c in pairs:
+    ans.append(x)</pre></div>
+        <p>跟 Day 1 的 generator expression 很像，只是外面用方括號，結果直接是一個 list。</p>
+      </div>
+<div class="code"><pre><span class="c"># 寫法 2：桶子，O(n)</span>
+from collections import Counter
+
+class Solution:
+    def topKFrequent(self, nums: list[int], k: int) -&gt; list[int]:
+        cnt = Counter(nums)
+        buckets = [[] for _ in range(len(nums) + 1)]
+        for x, c in cnt.items():
+            buckets[c].append(x)
+        ans = []
+        for c in range(len(nums), 0, -1):
+            for x in buckets[c]:
+                ans.append(x)
+                if len(ans) == k:
+                    return ans
+        return ans</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋（寫法 2）</div>
+        <div class="ln"><code>buckets = [[] for _ in range(len(nums) + 1)]</code><p>建 n + 1 個<b>各自獨立</b>的空 list，編號 0 到 n。不能寫 <code>[[]] * (n + 1)</code>，那樣全部都是同一個 list（Day 1 標準化練習提過的坑）。</p></div>
+        <div class="ln"><code>for x, c in cnt.items(): buckets[c].append(x)</code><p>x 出現 c 次，就放進第 c 個桶子。[1,1,1,2,2,3] → buckets[3] = [1]、buckets[2] = [2]、buckets[1] = [3]。</p></div>
+        <div class="ln"><code>for c in range(len(nums), 0, -1):</code><p><code>range(開始, 結束, -1)</code> 是倒著數：從 n 數到 1（不含 0）。從次數最多的桶子開始拿。</p></div>
+        <div class="ln"><code>if len(ans) == k: return ans</code><p>拿滿 k 個就結束。</p></div>
+      </div>
+      <p>為什麼是 O(n)：數次數 O(n)，放桶子 O(n)，走過所有桶子最多也是 O(n)。沒有任何排序。</p>
+<div class="code"><pre><span class="c">// C++（桶子）</span>
+class Solution {
+public:
+    vector&lt;int&gt; topKFrequent(vector&lt;int&gt;&amp; nums, int k) {
+        unordered_map&lt;int, int&gt; cnt;
+        for (int x : nums) cnt[x]++;
+        vector&lt;vector&lt;int&gt;&gt; bucket(nums.size() + 1);
+        for (auto&amp; [x, c] : cnt) bucket[c].push_back(x);
+        vector&lt;int&gt; ans;
+        for (int c = nums.size(); c &gt;= 1; c--) {
+            for (int x : bucket[c]) {
+                ans.push_back(x);
+                if ((int)ans.size() == k) return ans;
+            }
+        }
+        return ans;
+    }
+};</pre></div>
+      <p><code>vector&lt;vector&lt;int&gt;&gt; bucket(nums.size() + 1);</code> 建立 n + 1 個空的 vector，每一個都是獨立的，所以 C++ 沒有 Python 那個「同一個 list」的坑。<code>c--</code> 是減 1，讓迴圈倒著跑。</p>
+    </div></details>
+  </article>
+</section>
+
+<!-- ============ PART 4 ============ -->
+<section class="part" id="cpp">
+  <div class="parthead c"><span class="eyebrow c">LeetCode · C++ · 約 1.5 小時</span><h2>四、C++ 新語法 ＋ 另外 4 題</h2></div>
+  <div class="sec">
+    <p>今天的 C++ 題目都要「排序」，所以先學 C++ 怎麼排序、怎麼自訂排序規則。</p>
+
+    <h3>1. sort 與 lambda</h3>
+<div class="code"><pre>#include &lt;algorithm&gt;   <span class="c">// sort 在這裡（LeetCode 已經幫你 include 了）</span>
+
+vector&lt;int&gt; v = {3, 1, 4, 1, 5};
+sort(v.begin(), v.end());                                  <span class="c">// 1 1 3 4 5（由小到大）</span>
+sort(v.begin(), v.end(), [](int a, int b) { return a &gt; b; });  <span class="c">// 5 4 3 1 1（由大到小）</span>
+
+string s = "tea";
+sort(s.begin(), s.end());                                  <span class="c">// s 變成 "aet"</span></pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>sort(v.begin(), v.end());</code><p>排序從 begin 到 end 的範圍，也就是整個 vector。<b>直接修改 v</b>，沒有回傳值。等同 Python 的 <code>v.sort()</code>（不是 <code>sorted(v)</code>）。</p></div>
+      <div class="ln"><code>[](int a, int b) { return a &gt; b; }</code>
+        <p>這叫 <b>lambda</b>（匿名函式），等同 Python 的 <code>lambda a, b: a &gt; b</code>，或一個沒有名字的小函式：</p>
+        <ul>
+          <li><code>[]</code>：捕獲清單，代表「要用到外面的哪些變數」。空的就是都不用。</li>
+          <li><code>(int a, int b)</code>：參數。sort 每次拿兩個元素來問你。</li>
+          <li><code>{ return a &gt; b; }</code>：回答「a 要不要排在 b <b>前面</b>？」。a &gt; b 時回答 true，大的就排前面，所以是由大到小。</li>
+        </ul></div>
+      <div class="ln"><code>[&amp;](int a, int b) { return cnt[a] &lt; cnt[b]; }</code><p>如果 lambda 裡要用到外面的變數（例如計數用的 cnt），就寫 <code>[&amp;]</code>：用參考捕獲外面所有的變數。今天的 1636 題會用到。</p></div>
+    </div>
+    <div class="callout warn">
+      <b class="lab">比較函式只能用 &lt; 或 &gt;，不能用 &lt;= 或 &gt;=</b>
+      <p>sort 要求「a 排在 b 前面」和「b 排在 a 前面」不能同時成立。寫 <code>a &gt;= b</code> 的話，兩個相等的元素會同時回答 true，sort 可能出錯甚至當掉。</p>
+    </div>
+
+    <h3>2. pair：把兩個值綁在一起</h3>
+<div class="code"><pre>pair&lt;int, char&gt; p = {3, 'e'};
+cout &lt;&lt; p.first &lt;&lt; p.second;     <span class="c">// 3e</span>
+
+vector&lt;pair&lt;int, char&gt;&gt; v = {{1, 't'}, {2, 'e'}, {1, 'r'}};
+sort(v.begin(), v.end());                              <span class="c">// 先比 first，一樣再比 second</span>
+sort(v.begin(), v.end(), greater&lt;pair&lt;int, char&gt;&gt;());   <span class="c">// 反過來：由大到小</span></pre></div>
+    <ul>
+      <li><code>pair</code> 等同 Python 的兩個元素的 tuple <code>(3, 'e')</code>。用 <code>.first</code>、<code>.second</code> 取值（Day 1 走 map 時見過）。</li>
+      <li>pair 的預設排序：先比 first，first 一樣再比 second，跟 Python 排序 tuple 的規則一樣。</li>
+      <li><code>greater&lt;型別&gt;()</code> 是內建的「大於」比較，等同寫一個 <code>return a &gt; b;</code> 的 lambda。</li>
+    </ul>
+
+    <h3>3. 其他今天會用到的</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>C++</th><th>意思</th><th>Python 對照</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">string(3, 'e')</td><td>3 個 'e' 組成的字串 "eee"</td><td class="mono">'e' * 3</td></tr>
+        <tr><td class="mono">vector&lt;int&gt; a(26, 0);</td><td>26 個 0 的 vector</td><td class="mono">[0] * 26</td></tr>
+        <tr><td class="mono">a == b</td><td>兩個 vector 內容完全一樣</td><td class="mono">a == b</td></tr>
+        <tr><td class="mono">string r = {w[1], w[0]};</td><td>用兩個字元組成新字串</td><td class="mono">w[1] + w[0]</td></tr>
+        <tr><td class="mono">min({a, b, c})</td><td>好幾個值裡的最小值</td><td class="mono">min(a, b, c)</td></tr>
+        <tr><td class="mono">ans += s;</td><td>把字串接在後面</td><td class="mono">ans += s</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout c">
+      <b class="lab">vector&lt;int&gt; 和 int[26] 有什麼不一樣？</b>
+      <p><code>int cnt[26]</code> 是 C 風格陣列：大小固定、不能用 <code>==</code> 比較內容（比的是位址）、不能直接用 sort 的 begin/end 寫法。<code>vector&lt;int&gt; cnt(26, 0)</code> 可以 <code>==</code> 比較、可以排序、可以傳來傳去。只是計數的時候兩個都行；要排序或比較時，用 vector。</p>
+    </div>
+
+    <div class="callout do">
+      <b class="lab">動手練習 · cpp/day02_basics.cpp</b>
+      <ol>
+        <li><code>sortDesc</code>：用 sort + lambda 由大到小排。</li>
+        <li><code>sortedKey</code>：把字串的字母排序後回傳。</li>
+        <li><code>countGroups</code>：用 <code>groups[sortedKey(w)]++</code> 計數，回傳 <code>groups.size()</code>（有幾種不同的 key 就是幾組）。</li>
+        <li><code>topName</code>：用 <code>greater&lt;pair&lt;int, string&gt;&gt;()</code> 排序，回傳 <code>people[0].second</code>。</li>
+      </ol>
+      <p>按 Ctrl+Shift+B 執行，四行都和「應為」一樣，就去 LeetCode。</p>
+    </div>
+
+    <h3>今天的 C++ 4 題</h3>
+    <p>和 Python 不同的 4 題，主題一樣是分組與計數。每題限時 20 分鐘。</p>
+  </div>
+
+  <!-- 1636 -->
+  <article class="prob">
+    <div class="ph"><span class="num">1636</span><h3><a href="https://leetcode.com/problems/sort-array-by-increasing-frequency/" target="_blank" rel="noopener">Sort Array by Increasing Frequency</a></h3><span class="lvl">Easy</span><span class="meta">C++ · 計數 + 自訂排序</span></div>
+    <p>依出現次數<b>由少到多</b>排序；次數一樣的，數字<b>由大到小</b>。例如 [1,1,2,2,2,3] → [3,1,1,2,2,2]；[2,3,1,3,2] → [1,3,3,2,2]。</p>
+    <details><summary>提示</summary><div class="in"><p>先計數，再用 sort + lambda。lambda 裡要用到 cnt，所以捕獲寫 <code>[&amp;]</code>。比較規則：次數不一樣就比次數（小的在前），一樣就比數字（大的在前）。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    vector&lt;int&gt; frequencySort(vector&lt;int&gt;&amp; nums) {
+        unordered_map&lt;int, int&gt; cnt;
+        for (int x : nums) cnt[x]++;
+        sort(nums.begin(), nums.end(), [&amp;](int a, int b) {
+            if (cnt[a] != cnt[b]) return cnt[a] &lt; cnt[b];
+            return a &gt; b;
+        });
+        return nums;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>[&amp;](int a, int b) { ... }</code><p>lambda 可以寫好幾行。<code>[&amp;]</code> 讓它可以讀到外面的 cnt。</p></div>
+        <div class="ln"><code>if (cnt[a] != cnt[b]) return cnt[a] &lt; cnt[b];</code><p>次數不同時：次數少的排前面。</p></div>
+        <div class="ln"><code>return a &gt; b;</code><p>次數一樣時：數字大的排前面。</p></div>
+        <div class="ln"><code>return nums;</code><p>sort 直接改了 nums，排好後回傳它。</p></div>
+      </div>
+      <p>Python 對照：<code>nums.sort(key=lambda x: (cnt[x], -x))</code>。用 tuple 當排序 key，先比次數、再比 −x（負號讓大的數字排前面）。</p>
+    </div></details>
+  </article>
+
+  <!-- 451 -->
+  <article class="prob">
+    <div class="ph"><span class="num">451</span><h3><a href="https://leetcode.com/problems/sort-characters-by-frequency/" target="_blank" rel="noopener">Sort Characters By Frequency</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">C++ · 計數 + pair 排序</span></div>
+    <p>把字串的字元依出現次數由多到少重排，同一種字元要連在一起。例如 "tree" → "eert" 或 "eetr" 都對；"cccaaa" → "cccaaa" 或 "aaaccc"。注意大小寫算不同字元。</p>
+    <details><summary>提示</summary><div class="in"><p>計數後，把每種字元變成一個 pair（次數, 字元），用 <code>greater</code> 由大到小排，再用 <code>string(次數, 字元)</code> 接起來。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    string frequencySort(string s) {
+        unordered_map&lt;char, int&gt; cnt;
+        for (char c : s) cnt[c]++;
+        vector&lt;pair&lt;int, char&gt;&gt; v;
+        for (auto&amp; [c, n] : cnt) v.push_back({n, c});
+        sort(v.begin(), v.end(), greater&lt;pair&lt;int, char&gt;&gt;());
+        string ans;
+        for (auto&amp; [n, c] : v) ans += string(n, c);
+        return ans;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>unordered_map&lt;char, int&gt; cnt;</code><p>有大小寫和數字，不只 26 種，所以用 map 而不是 int[26]。</p></div>
+        <div class="ln"><code>v.push_back({n, c});</code><p>把次數放在 first、字元放在 second。這樣排序時會先比次數。<code>{n, c}</code> 會自動建成一個 pair。</p></div>
+        <div class="ln"><code>sort(..., greater&lt;pair&lt;int, char&gt;&gt;());</code><p>由大到小：次數多的在前面。次數一樣時比字元，不影響答案正確性。</p></div>
+        <div class="ln"><code>ans += string(n, c);</code><p>n 個 c 接到答案後面。"tree" → (2,'e')、(1,'t')、(1,'r') → "ee" + "t" + "r" = "eetr"。</p></div>
+      </div>
+    </div></details>
+  </article>
+
+  <!-- 1657 -->
+  <article class="prob">
+    <div class="ph"><span class="num">1657</span><h3><a href="https://leetcode.com/problems/determine-if-two-strings-are-close/" target="_blank" rel="noopener">Determine if Two Strings Are Close</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">C++ · 比較次數分布</span></div>
+    <p>可以做兩種操作任意次：(1) 交換任兩個位置的字元；(2) 把某種字母<b>全部</b>變成另一種已經存在的字母，同時那種字母也全部變回來（兩種字母互換身份）。問 word1 能不能變成 word2。例如 "abc" → "bca" 可以；"cabbba" → "abbccc" 可以；"a" → "aa" 不行。</p>
+    <details><summary>提示 1</summary><div class="in"><p>操作 1 代表「順序不重要」，只看每種字母有幾個。操作 2 代表「哪個字母有幾個也不重要」，只要<b>次數的集合</b>一樣就可以互換。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>兩個條件都要成立：① 兩邊用到的字母種類完全一樣（操作 2 不能生出新字母）；② 把 26 個次數各自排序後完全一樣。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    bool closeStrings(string word1, string word2) {
+        if (word1.size() != word2.size()) return false;
+        vector&lt;int&gt; a(26, 0), b(26, 0);
+        for (char c : word1) a[c - 'a']++;
+        for (char c : word2) b[c - 'a']++;
+        for (int i = 0; i &lt; 26; i++)
+            if ((a[i] == 0) != (b[i] == 0)) return false;
+        sort(a.begin(), a.end());
+        sort(b.begin(), b.end());
+        return a == b;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>vector&lt;int&gt; a(26, 0), b(26, 0);</code><p>用 vector 而不是 int[26]，因為後面要排序和用 == 比較。</p></div>
+        <div class="ln"><code>if ((a[i] == 0) != (b[i] == 0)) return false;</code><p>對每個字母問：「word1 沒有它」和「word2 沒有它」是不是一樣？一邊有、一邊沒有，就違反條件 ①。</p></div>
+        <div class="ln"><code>sort(a); sort(b); return a == b;</code><p>手算 "cabbba"：a=2、b=3、c=1 → 排序後 [1, 2, 3]；"abbccc"：a=1、b=2、c=3 → [1, 2, 3]。一樣，所以可以。</p></div>
+      </div>
+    </div></details>
+  </article>
+
+  <!-- 2131 -->
+  <article class="prob">
+    <div class="ph"><span class="num">2131</span><h3><a href="https://leetcode.com/problems/longest-palindrome-by-concatenating-two-letter-words/" target="_blank" rel="noopener">Longest Palindrome by Concatenating Two Letter Words</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">C++ · 配對計數</span></div>
+    <p>每個單字都是兩個字母。挑一些單字接起來，組成最長的回文（正著讀和反著讀一樣），回傳長度。例如 ["lc","cl","gg"] → 6（"lc"+"gg"+"cl" = "lcggcl"）。</p>
+    <details><summary>提示 1</summary><div class="in"><p>"lc" 必須和它的反轉 "cl" 配成一對，一個放左邊、一個放右邊，貢獻 4 個字母。這就是 Two Sum 的「先查再放」：走到 w 時，查之前有沒有剩下的反轉字。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>像 "gg" 這種兩個字母一樣的字，自己反轉還是自己。成對的照樣配對；如果最後還剩一個沒配到，可以放在<b>正中間</b>，再多 2 個字母（只能放一個）。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    int longestPalindrome(vector&lt;string&gt;&amp; words) {
+        unordered_map&lt;string, int&gt; cnt;
+        int ans = 0;
+        for (string&amp; w : words) {
+            string r = {w[1], w[0]};
+            if (cnt[r] &gt; 0) {
+                ans += 4;
+                cnt[r]--;
+            } else {
+                cnt[w]++;
+            }
+        }
+        for (auto&amp; [w, n] : cnt) {
+            if (w[0] == w[1] &amp;&amp; n &gt; 0) {
+                ans += 2;
+                break;
+            }
+        }
+        return ans;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>unordered_map&lt;string, int&gt; cnt;</code><p>記錄「還沒配到對象」的單字各有幾個。</p></div>
+        <div class="ln"><code>string r = {w[1], w[0]};</code><p>w 的反轉。"lc" → "cl"。</p></div>
+        <div class="ln"><code>if (cnt[r] &gt; 0) { ans += 4; cnt[r]--; }</code><p><b>先查</b>：有剩下的反轉字，就配成一對，長度 +4，並用掉一個。</p></div>
+        <div class="ln"><code>else { cnt[w]++; }</code><p><b>再放</b>：沒有對象，就把自己留下來等後面的人。</p></div>
+        <div class="ln"><code>if (w[0] == w[1] &amp;&amp; n &gt; 0) { ans += 2; break; }</code><p>最後找有沒有剩下的「兩個字母一樣」的字（像 "gg"），有的話放正中間 +2。<code>break</code> 跳出迴圈，因為中間只能放一個。</p></div>
+      </div>
+      <p>手算 ["lc","cl","gg"]：lc → 沒有 "cl"，留下 {lc:1}；cl → 有 "lc"，+4，{lc:0}；gg → 沒有 "gg"，留下 {gg:1}。最後 gg 剩 1 個，放中間 +2。總共 6。</p>
+    </div></details>
+  </article>
+</section>
+
+<!-- ============ PART 5 ============ -->
+<section class="part" id="wrap">
+  <div class="parthead ok"><span class="eyebrow ok">收尾 · 10 分鐘</span><h2>五、今天的檢核</h2></div>
+  <div class="sec">
+    <ul class="check" id="checklist">
+      <li><label><input type="checkbox" id="ck1">能說出四個編譯步驟、各自的指令和產生的檔案</label></li>
+      <li><label><input type="checkbox" id="ck2">在 hello.s 裡找到 puts、imull，並在 -O2 版本找到 49</label></li>
+      <li><label><input type="checkbox" id="ck3">知道巨集為什麼要加括號，BAD_SQUARE(1 + 2) 為什麼是 5</label></li>
+      <li><label><input type="checkbox" id="ck4">看到 undefined reference 知道是連結錯誤，會用 nm 找 U 和 T</label></li>
+      <li><label><input type="checkbox" id="ck5">warn.c 修到 -Wall -Wextra -O2 完全沒有警告</label></li>
+      <li><label><input type="checkbox" id="ck6">day02_basics.cpp 四個練習都正確</label></li>
+      <li><label><input type="checkbox" id="ck7">Python 4 題（1189、205、49、347）全部 Accepted</label></li>
+      <li><label><input type="checkbox" id="ck8">C++ 4 題（1636、451、1657、2131）全部 Accepted</label></li>
+      <li><label><input type="checkbox" id="ck9">把模式 4、5 寫進 notes/patterns.md，卡住的題目加進 LeetCode「重寫」清單</label></li>
+    </ul>
+    <p class="muted" style="font-size:13px">勾選只存在這個瀏覽器。全部做完跟我說「Day 2 寫完了」，我幫你 commit 推到 GitHub。</p>
+  </div>
+  <div class="callout ai">
+    <b class="lab">明天 Day 3 預告</b>
+    <p>AI 課程「向量化與矩陣運算」：<code>np.dot</code>、<code>@</code>、<code>np.einsum</code> 的差別，用 broadcasting 一次算出兩群點之間的距離矩陣。演算法是「陣列技巧：前後綴與原地標記」，例如 Product of Array Except Self。</p>
+  </div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+document.querySelectorAll(".math").forEach(el=>{
+  const tex=el.dataset.tex;
+  try{ if(window.katex){katex.render(tex,el,{output:"mathml",displayMode:true,throwOnError:false})} else el.textContent=tex }
+  catch(e){ el.textContent=tex }
+});
+document.querySelectorAll(".code").forEach(box=>{
+  const pre=box.querySelector("pre"); if(!pre)return;
+  const b=document.createElement("button"); b.type="button"; b.className="copy"; b.textContent="複製";
+  b.addEventListener("click",()=>{
+    const txt=pre.innerText;
+    const done=()=>{b.textContent="已複製";setTimeout(()=>b.textContent="複製",1500)};
+    try{ navigator.clipboard.writeText(txt).then(done,()=>sel(pre)) }catch(e){ sel(pre) }
+  });
+  box.appendChild(b);
+});
+function sel(el){const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r)}
+const KEY="day02.checks";
+let st={}; try{st=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+document.querySelectorAll("#checklist input").forEach(i=>{
+  i.checked=!!st[i.id];
+  i.addEventListener("change",()=>{st[i.id]=i.checked;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}});
+});
+</script>
+</body>
+</html>
