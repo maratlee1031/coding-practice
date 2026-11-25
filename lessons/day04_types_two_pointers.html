@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 4 整數陷阱與雙指標</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: 單欄講義（約 68ch）。每段程式碼後面接「逐行解釋」與「自己試試看」，三段課程以色帶標示軌道 */
+:root{
+  --bg:#f4f5f8; --surface:#ffffff; --sunk:#eceef3; --fg:#171c28; --muted:#586174; --line:#dadfe7;
+  --algo:#4338ca; --ai:#b4420c; --c:#0b6e66; --accent:#1d4ed8; --ok:#15803d; --warn:#a16207;
+  --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1218; --surface:#171b23; --sunk:#1e232d; --fg:#e5e8ee; --muted:#9aa3b3; --line:#2a303c;
+  --algo:#a5b4fc; --ai:#fb923c; --c:#5eead4; --accent:#8fb0ff; --ok:#4ade80; --warn:#facc15; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1218; --surface:#171b23; --sunk:#1e232d; --fg:#e5e8ee; --muted:#9aa3b3; --line:#2a303c;
+  --algo:#a5b4fc; --ai:#fb923c; --c:#5eead4; --accent:#8fb0ff; --ok:#4ade80; --warn:#facc15; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.8;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:780px;margin:0 auto;padding-block:40px 96px;display:flex;flex-direction:column;gap:64px}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.35}
+h1{font-size:clamp(28px,5vw,38px);font-weight:900}
+h2{font-size:24px;font-weight:900}
+h3{font-size:19px;font-weight:700;margin-top:8px}
+h4{font-size:16px;font-weight:700;margin-top:6px}
+p{margin:0}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.muted{color:var(--muted)}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.part{display:flex;flex-direction:column;gap:32px}
+.parthead{display:flex;flex-direction:column;gap:6px;padding-left:14px;border-left:4px solid var(--line)}
+.parthead.ai{border-color:var(--ai)} .parthead.algo{border-color:var(--algo)} .parthead.ok{border-color:var(--ok)} .parthead.c{border-color:var(--c)}
+.parthead .eyebrow.ai{color:var(--ai)} .parthead .eyebrow.algo{color:var(--algo)} .parthead .eyebrow.ok{color:var(--ok)} .parthead .eyebrow.c{color:var(--c)}
+.sec{display:flex;flex-direction:column;gap:14px}
+.sec>p,.sec>ul,.sec>ol{max-width:68ch}
+ul,ol{margin:0;padding-left:22px}
+li+li{margin-top:4px}
+
+.sched{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.sched div{border-top:3px solid var(--line);padding-top:8px;font-size:14px;min-width:0}
+.sched .t{font-family:var(--mono);font-size:13px;color:var(--muted);display:block}
+.sched .ai{border-color:var(--ai)} .sched .algo{border-color:var(--algo)} .sched .ok{border-color:var(--ok)} .sched .c{border-color:var(--c)}
+
+.code{position:relative;min-width:0}
+pre{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;
+  font-family:var(--mono);font-size:13.5px;line-height:1.6;tab-size:4}
+pre .c{color:var(--muted)}
+.copy{position:absolute;top:6px;right:6px;font:12px var(--sans);padding:3px 9px;border-radius:5px;border:1px solid var(--line);
+  background:var(--surface);color:var(--muted);cursor:pointer}
+.copy:hover{color:var(--fg);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* 逐行解釋 */
+.lines{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.lines>.lh{font-size:12px;letter-spacing:.08em;font-weight:700;color:var(--muted);padding:8px 14px;background:var(--sunk)}
+.ln{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-top:1px solid var(--line);font-size:15px}
+.ln>code{background:none;padding:0;font-size:13.5px;font-weight:600;white-space:pre-wrap;color:var(--fg)}
+.ln ul{margin-top:2px}
+
+.callout{border-radius:8px;padding:12px 16px;font-size:15px;background:var(--sunk);display:flex;flex-direction:column;gap:8px}
+.callout b.lab{font-size:12px;letter-spacing:.08em}
+.callout.c b.lab{color:var(--c)} .callout.warn b.lab{color:var(--warn)} .callout.ai b.lab{color:var(--ai)}
+.callout.try{background:transparent;border:1px dashed var(--accent)} .callout.try b.lab{color:var(--accent)}
+.callout.new{background:transparent;border-left:4px solid var(--algo);border-radius:0 8px 8px 0} .callout.new b.lab{color:var(--algo)}
+.callout.do{background:transparent;border:1px solid var(--ok)} .callout.do b.lab{color:var(--ok)}
+.math{overflow-x:auto;padding:6px 0;font-size:1.1em}
+.math math{font-size:1.15em}
+
+table{border-collapse:collapse;font-size:14px;width:100%}
+.tbl{overflow-x:auto}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;font-size:13px;color:var(--muted)}
+td.mono,th.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.y{color:var(--ok);font-weight:700} .n{color:var(--warn);font-weight:700}
+
+details{border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+details>summary{cursor:pointer;padding:10px 14px;font-weight:500;font-size:15px;list-style:none;display:flex;gap:8px;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details>.in{padding:0 14px 14px;display:flex;flex-direction:column;gap:12px}
+details.sol>summary{color:var(--ok)}
+
+.quiz{display:flex;flex-direction:column;gap:8px}
+.q{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;font-size:15px}
+.q .k{font-family:var(--mono);color:var(--muted);font-size:13px}
+.q code{white-space:normal;overflow-wrap:anywhere}
+
+.prob{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 18px;display:flex;flex-direction:column;gap:12px}
+.prob .ph{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.prob .num{font-family:var(--mono);font-weight:600;color:var(--algo)}
+.prob .lvl{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--ok);color:var(--ok)}
+.prob .meta{font-size:13px;color:var(--muted);font-family:var(--mono)}
+.prob p{font-size:15px}
+.prob .lines{background:var(--bg)}
+
+.grid{font-family:var(--mono);font-size:13px;border-collapse:separate;border-spacing:3px;width:auto}
+.grid td{border:1px solid var(--line);text-align:center;min-width:34px;padding:4px 6px;background:var(--surface)}
+.grid td.h{background:color-mix(in srgb,var(--ai) 18%,var(--surface));font-weight:600}
+.grid td.lab{border:none;background:none;color:var(--muted);font-family:var(--sans);font-size:12px;text-align:right}
+
+.steps{counter-reset:s;list-style:none;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:baseline}
+.steps>li::before{content:counter(s);font-family:var(--mono);font-weight:600;color:var(--surface);background:var(--accent);
+  border-radius:999px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.steps>li+li{margin-top:0}
+
+.check{list-style:none;padding:0;display:flex;flex-direction:column;gap:6px}
+.check label{display:flex;gap:10px;align-items:baseline;cursor:pointer}
+.check input{accent-color:var(--ok);transform:translateY(2px)}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px}
+nav.toc a{font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px;color:var(--fg);background:var(--surface)}
+nav.toc a:hover{border-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){details>summary::before{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header style="display:flex;flex-direction:column;gap:14px">
+  <span class="eyebrow">第 1 週 · 陣列・雜湊・雙指標 · D4 · 11/26（四）</span>
+  <h1>Day 4：C 的型別與整數陷阱 ＋ 雙指標</h1>
+  <p class="muted" style="max-width:68ch">今天的目標：知道每種整數型別佔幾個 byte、能放多大的數，看到 C 的整數運算時能預測結果；演算法學雙指標的兩種走法，左右夾擠與快慢指標。</p>
+  <div class="sched">
+    <div class="c"><span class="t">0:00–1:10</span>C 課：型別與整數陷阱</div>
+    <div class="algo"><span class="t">1:10–1:30</span>演算法小課：雙指標</div>
+    <div class="algo"><span class="t">1:30–3:00</span>Python 4 題（LeetCode）</div>
+    <div class="c"><span class="t">3:00–4:30</span>C++ 語法 + 另外 4 題</div>
+    <div class="ok"><span class="t">4:30–4:40</span>打勾 + commit</div>
+  </div>
+  <nav class="toc" aria-label="目錄">
+    <a href="#types">一、型別與陷阱</a><a href="#algo">二、雙指標</a><a href="#problems">三、Python 4 題</a><a href="#cpp">四、C++ 4 題</a><a href="#wrap">五、收尾</a>
+  </nav>
+</header>
+
+<!-- ============ PART 1 ============ -->
+<section class="part" id="types">
+  <div class="parthead c"><span class="eyebrow c">C 課程 · 約 70 分鐘</span><h2>一、C 的型別與整數陷阱</h2></div>
+
+  <div class="sec">
+    <h3>0. 準備</h3>
+<div class="code"><pre>cd C:\Users\user\Desktop\coding-practice\embedded\day04_types</pre></div>
+    <p>今天有三個檔案：<code>sizes.c</code>（看大小）、<code>traps.c</code>（先猜再跑）、<code>fix.c</code>（主練習，修 6 個 bug）。</p>
+    <div class="callout warn">
+      <b class="lab">為什麼 Python 不用學這個</b>
+      <p>Python 的 int 可以無限大，<code>2 ** 1000</code> 也算得出來。C 的整數有<b>固定大小</b>，裝不下就會出錯，而且<b>不會告訴你</b>。1996 年亞利安 5 號火箭升空約 40 秒後爆炸，原因就是把一個 64 位元浮點數轉成 16 位元整數時裝不下。</p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>1. 型別有多大</h3>
+    <p><b>byte</b> 是記憶體的基本單位，1 byte = 8 bit（8 個 0 或 1）。n 個 bit 有 2ⁿ 種組合，所以能表示的範圍是：</p>
+    <div class="math" data-tex="\text{unsigned}:\; 0 \;\sim\; 2^{n}-1 \qquad\quad \text{signed}:\; -2^{n-1} \;\sim\; 2^{n-1}-1"></div>
+    <p><b>unsigned</b>（無號）只有 0 和正數；<b>signed</b>（有號）要分一半給負數，所以最大值小一半。</p>
+    <p>打開 <code>sizes.c</code>，編譯執行：</p>
+<div class="code"><pre>gcc -std=c17 -Wall -Wextra sizes.c -o sizes; if ($?) { ./sizes }</pre></div>
+<div class="code"><pre>char      1
+short     2
+int       4
+long      4
+long long 8
+void *    8
+INT_MAX    2147483647
+UINT8_MAX  255
+INT8_MIN   -128
+UINT32_MAX 4294967295</pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>sizeof(int)</code><p><code>sizeof</code> 是 C 的運算子，告訴你某個型別佔幾個 byte。它是編譯時就算好的，不是執行時才量。</p></div>
+      <div class="ln"><code>printf("int       %zu\n", sizeof(int));</code><p><code>sizeof</code> 的結果型別是 <code>size_t</code>（無號），要用 <code>%zu</code> 印。用 <code>%d</code> 會有警告。</p></div>
+      <div class="ln"><code>INT_MAX</code><p>int 的最大值，定義在 <code>&lt;limits.h&gt;</code>。2147483647 = 2³¹ − 1，大約 21 億。</p></div>
+      <div class="ln"><code>UINT8_MAX、INT8_MIN、UINT32_MAX</code><p>固定大小型別的極限值，定義在 <code>&lt;stdint.h&gt;</code>。</p></div>
+      <div class="ln"><code>"UINT32_MAX %" PRIu32 "\n"</code><p><code>PRIu32</code> 來自 <code>&lt;inttypes.h&gt;</code>，是「印 uint32_t 要用的格式」，會被換成像 <code>"u"</code> 這樣的字串。C 會把相鄰的字串自動接起來。在不同晶片上 uint32_t 可能是 int 或 long，用 PRIu32 就不用煩惱。</p></div>
+    </div>
+
+    <h4>為什麼韌體一律用 uint8_t、int32_t</h4>
+    <p>C 標準只保證 int <b>至少 16 位元</b>，實際大小由平台決定：</p>
+    <div class="tbl"><table>
+      <thead><tr><th>平台</th><th class="mono">int</th><th class="mono">long</th></tr></thead>
+      <tbody>
+        <tr><td>你的電腦（64 位元 Windows）</td><td class="mono">4</td><td class="mono">4</td></tr>
+        <tr><td>64 位元 Linux</td><td class="mono">4</td><td class="mono">8</td></tr>
+        <tr><td>ARM Cortex-M（STM32）</td><td class="mono">4</td><td class="mono">4</td></tr>
+        <tr><td>AVR（Arduino Uno）</td><td class="mono">2</td><td class="mono">4</td></tr>
+      </tbody>
+    </table></div>
+    <p>同一段 <code>int x = 40000;</code> 在電腦上沒事，在 Arduino Uno 上就裝不下（最大 32767）。所以韌體用 <code>&lt;stdint.h&gt;</code> 裡<b>名字就寫明大小</b>的型別：</p>
+    <div class="tbl"><table>
+      <thead><tr><th class="mono">型別</th><th class="mono">byte</th><th>範圍</th><th>常見用途</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">uint8_t</td><td class="mono">1</td><td class="mono">0 ~ 255</td><td>UART / CAN 的一個 byte、8 位元暫存器</td></tr>
+        <tr><td class="mono">int8_t</td><td class="mono">1</td><td class="mono">-128 ~ 127</td><td>量化後的 AI 權重（第 11 週）</td></tr>
+        <tr><td class="mono">uint16_t</td><td class="mono">2</td><td class="mono">0 ~ 65535</td><td>ADC 讀值、Modbus 暫存器</td></tr>
+        <tr><td class="mono">int16_t</td><td class="mono">2</td><td class="mono">-32768 ~ 32767</td><td>溫度、加速度計、音訊取樣</td></tr>
+        <tr><td class="mono">uint32_t</td><td class="mono">4</td><td class="mono">0 ~ 約 43 億</td><td>毫秒計時器、32 位元暫存器</td></tr>
+        <tr><td class="mono">int32_t</td><td class="mono">4</td><td class="mono">約 ±21 億</td><td>一般計算</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted" style="font-size:14px">名字的讀法：<code>u</code> = unsigned，<code>int8</code> = 8 bit 整數，<code>_t</code> = type。</p>
+    <div class="callout do"><b class="lab">動手練習 · sizes.c</b><p>把 TODO 補上：印出 uint8_t、int16_t、int32_t、int64_t 的大小，應該是 1、2、4、8。</p></div>
+  </div>
+
+  <div class="sec">
+    <h3>2. 先猜再跑：traps.c 的 7 個陷阱</h3>
+    <p>打開 <code>traps.c</code>，在每個 <code>My prediction:</code> 後面<b>先寫下你的答案</b>，再執行：</p>
+<div class="code"><pre>gcc -std=c17 -Wall -Wextra traps.c -o traps; if ($?) { ./traps }</pre></div>
+    <p>會出現兩個警告（B 和 E），這是正常的，它們指的就是真的陷阱。跑完再往下看解釋。</p>
+  </div>
+
+  <div class="sec">
+    <h3>陷阱 A：整數提升（integer promotion）</h3>
+<div class="code"><pre>uint8_t a = 200;
+uint8_t b = 100;
+int sum = a + b;
+uint8_t narrow = a + b;
+printf("A %d %d\n", sum, narrow);     <span class="c">// A 300 44</span></pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>a + b</code><p>規則：<b>比 int 小的型別（uint8_t、int16_t、char…）在運算前，會先自動變成 int</b>。所以這裡是 int 的 200 + 100 = 300，沒有溢位。</p></div>
+      <div class="ln"><code>int sum = a + b;</code><p>用 int 接，300 放得下。</p></div>
+      <div class="ln"><code>uint8_t narrow = a + b;</code><p>把 300 塞回只能放 0~255 的 uint8_t，多出來的部分被切掉：300 − 256 = <b>44</b>。溢位不是發生在「加」的時候，是發生在「存回去」的時候。</p></div>
+    </div>
+    <p>用二進位看：300 = <code>1 0010 1100</code>（9 個 bit），只留最後 8 個 bit <code>0010 1100</code> = 44。</p>
+    <p>預設的 <code>-Wall -Wextra</code> <b>不會</b>警告這種縮小。加 <code>-Wconversion</code> 才會開始檢查把大型別存進小型別的情況，例如把 int 變數存進 uint8_t。</p>
+  </div>
+
+  <div class="sec">
+    <h3>陷阱 B：有號和無號比較</h3>
+<div class="code"><pre>printf("B %d\n", -1 &lt; 1u);            <span class="c">// B 0，也就是 false！</span></pre></div>
+    <ul>
+      <li><code>1u</code> 的 <code>u</code> 表示這是 unsigned int。</li>
+      <li>規則：<b>int 和 unsigned int 一起運算或比較時，int 會被轉成 unsigned</b>。</li>
+      <li>−1 變成無號數就是 <b>4294967295</b>（所有 bit 都是 1）。4294967295 &lt; 1 當然是 false。</li>
+    </ul>
+    <p>Day 2 的 <code>i &lt; n</code> 和 Day 3 的 <code>size_t</code> 倒數迴圈，都是這個規則造成的。<code>v.size()</code> 是無號的，所以我們一直寫 <code>(int)v.size()</code>。</p>
+    <p><code>(int)x</code> 叫<b>強制轉型</b>（cast）：把 x 的值轉成 int 再用，x 本身不會變。</p>
+  </div>
+
+  <div class="sec">
+    <h3>陷阱 C：同樣的 bit，不同的意思</h3>
+<div class="code"><pre>printf("C %d\n", (int8_t)0x80);       <span class="c">// C -128</span></pre></div>
+    <p><code>0x</code> 開頭是<b>十六進位</b>，0x80 = 二進位 <code>1000 0000</code>。當成 uint8_t 是 128，當成 int8_t 是 −128。bit 完全沒變，只是<b>解讀方式</b>不同。</p>
+    <p>負數在電腦裡用<b>二補數</b>（two's complement）存：最高位的權重是<b>負的</b>。8 位元的值是：</p>
+    <div class="math" data-tex="-b_7\cdot 2^{7} + b_6\cdot 2^{6} + \cdots + b_1\cdot 2^{1} + b_0\cdot 2^{0}"></div>
+    <div class="tbl"><table>
+      <thead><tr><th class="mono">bit</th><th class="mono">hex</th><th class="mono">uint8_t</th><th class="mono">int8_t</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">0000 0001</td><td class="mono">0x01</td><td class="mono">1</td><td class="mono">1</td></tr>
+        <tr><td class="mono">0111 1111</td><td class="mono">0x7F</td><td class="mono">127</td><td class="mono">127</td></tr>
+        <tr><td class="mono">1000 0000</td><td class="mono">0x80</td><td class="mono">128</td><td class="mono">-128</td></tr>
+        <tr><td class="mono">1111 1111</td><td class="mono">0xFF</td><td class="mono">255</td><td class="mono">-1</td></tr>
+      </tbody>
+    </table></div>
+    <p>例如 0xFF 當 int8_t：−128 + 64 + 32 + 16 + 8 + 4 + 2 + 1 = −1。</p>
+    <div class="callout c"><b class="lab">韌體連結</b><p>感測器從 I2C 傳來兩個 byte，要組成 int16_t 還是 uint16_t？選錯的話，−1°C 就會變成 65535。看資料手冊（datasheet）時，一定要找 "two's complement" 這個詞。</p></div>
+  </div>
+
+  <div class="sec">
+    <h3>陷阱 D：溢位，無號和有號不一樣</h3>
+<div class="code"><pre>uint32_t z = 0;
+z--;
+printf("D %" PRIu32 "\n", z);         <span class="c">// D 4294967295</span></pre></div>
+    <div class="tbl"><table>
+      <thead><tr><th></th><th>超出範圍時</th><th>可以依賴嗎</th></tr></thead>
+      <tbody>
+        <tr><td>unsigned</td><td>繞回（wrap around），像時鐘一樣，0 − 1 變成最大值</td><td class="y">可以，C 標準保證</td></tr>
+        <tr><td>signed</td><td><b>未定義行為</b>（undefined behavior，UB）：編譯器可以做任何事</td><td class="n">不行</td></tr>
+      </tbody>
+    </table></div>
+    <p>有號溢位有多奇怪？我實際試了這段，x 是 INT_MAX：</p>
+<div class="code"><pre>int grows(int x) { return x + 1 &gt; x; }
+printf("%d %d\n", x + 1, grows(x));   <span class="c">// -2147483648 1</span></pre></div>
+    <p>x + 1 印出來是 −2147483648（比 x 小），但 <code>x + 1 &gt; x</code> 卻是 1（true）。因為編譯器假設「有號數不會溢位」，所以直接把 <code>x + 1 &gt; x</code> 當成永遠成立，根本沒有算。</p>
+    <p>結論：<b>有號數要在運算之前檢查會不會溢位</b>，不能算完再看結果對不對。</p>
+  </div>
+
+  <div class="sec">
+    <h3>陷阱 E：~ 也會提升成 int</h3>
+<div class="code"><pre>uint8_t m = 0x0F;
+printf("E %d %d\n", ~m == 0xF0, (uint8_t)~m == 0xF0);   <span class="c">// E 0 1</span></pre></div>
+    <p><code>~</code> 是把每個 bit 反過來（0 變 1、1 變 0）。直覺上 ~0x0F 應該是 0xF0，但 m 先被提升成 32 位元的 int <code>0x0000000F</code>，反過來是 <code>0xFFFFFFF0</code>，不等於 <code>0xF0</code>。轉回 uint8_t 切掉前面的部分，才會是 0xF0。</p>
+  </div>
+
+  <div class="sec">
+    <h3>陷阱 F：整數除法與運算順序</h3>
+<div class="code"><pre>int raw = 2000;
+printf("F %d %d\n", raw / 4095 * 3300, raw * 3300 / 4095);   <span class="c">// F 0 1611</span></pre></div>
+    <p>這是把 12 位元 ADC 讀值（0~4095）換成毫伏（0~3300 mV）。<code>/</code> 和 <code>*</code> 從左到右算：</p>
+    <ul>
+      <li><code>raw / 4095</code>：2000 / 4095，整數除法直接變 <b>0</b>，再乘 3300 還是 0。</li>
+      <li><code>raw * 3300</code>：先乘得 6600000，再除 4095 = 1611。<b>先乘後除</b>，精度才不會不見。</li>
+    </ul>
+    <p>但先乘會讓中間值變大，要確認放得下：6600000 用 32 位元沒問題，如果 int 只有 16 位元（Arduino Uno）就溢位了，要寫 <code>(int32_t)raw * 3300 / 4095</code>。</p>
+  </div>
+
+  <div class="sec">
+    <h3>陷阱 G：計時器繞回</h3>
+    <p>MCU 通常有一個每毫秒加 1 的 uint32_t 計數器，大約 49.7 天會從最大值繞回 0。判斷「有沒有超時」的寫法，決定你的產品會不會在第 50 天當掉：</p>
+<div class="code"><pre>uint32_t start = 0xFFFFFFF0u;         <span class="c">// just before the wrap</span>
+uint32_t now   = 0xFFFFFFF5u;         <span class="c">// only 5 ticks later</span>
+now &gt;= start + 20u                    <span class="c">// 1  WRONG: says 20 ticks already passed</span>
+now - start &gt;= 20u                    <span class="c">// 0  correct: only 5 ticks passed</span></pre></div>
+    <ul>
+      <li><code>start + 20</code> 會繞回變成很小的數（0x00000004），now 當然比它大，於是<b>馬上誤判超時</b>。</li>
+      <li><code>now - start</code> 用無號減法，就算中間繞回也會得到正確的經過時間。陷阱 D 說無號繞回是標準保證的，這裡就是<b>利用</b>它。</li>
+    </ul>
+    <div class="callout c"><b class="lab">面試常考</b><p>「計時器溢位時，這段程式會不會出錯？」正確寫法就是 <code>now - start &gt;= timeout</code>，而且三個變數都要是同樣大小的無號型別。</p></div>
+  </div>
+
+  <div class="sec">
+    <h3>3. 主練習：fix.c</h3>
+    <p>6 個函式各有一個今天學到的 bug。<code>main</code> 會自動測試並印出 PASS / FAIL，一開始全部是 FAIL。</p>
+    <div class="callout new">
+      <b class="lab">檔案裡的新語法</b>
+      <ul>
+        <li><code>const uint8_t data[]</code>：參數是一個 uint8_t 陣列，<code>const</code> 表示函式不會改它。C 的陣列傳進函式後<b>不知道自己多長</b>，所以要另外傳 <code>int n</code>。第 6 天的指標課會說明原因。</li>
+        <li><code>const char *name</code>：一個字串。<code>%s</code> 用來印它。</li>
+        <li><code>ok ? "PASS" : "FAIL"</code>：Day 3 學過的條件運算式。</li>
+        <li><code>0xFFFFFFF5u</code>：十六進位、無號。</li>
+      </ul>
+    </div>
+    <details><summary>提示</summary><div class="in">
+      <ol>
+        <li>陷阱 F。</li>
+        <li>陷阱 B。先單獨處理 a 是負數的情況，再把 a 轉成 unsigned 比。</li>
+        <li>陷阱 A。先用 int 存總和，檢查有沒有超過 255。</li>
+        <li>陷阱 G。</li>
+        <li>陷阱 A。total 的型別太小，600 放不進去。</li>
+        <li>陷阱 E。</li>
+      </ol>
+    </div></details>
+    <details class="sol"><summary>看解答（先自己修完再點）</summary><div class="in">
+<div class="code"><pre>int adc_to_mv(int raw) {
+    return raw * 3300 / 4095;
+}
+
+int is_less(int a, unsigned int b) {
+    if (a &lt; 0) return 1;
+    return (unsigned int)a &lt; b;
+}
+
+uint8_t add_saturate(uint8_t a, uint8_t b) {
+    int sum = a + b;
+    if (sum &gt; 255) return 255;
+    return (uint8_t)sum;
+}
+
+int timed_out(uint32_t now, uint32_t start, uint32_t timeout) {
+    return now - start &gt;= timeout;
+}
+
+int average(const uint8_t data[], int n) {
+    int total = 0;
+    for (int i = 0; i &lt; n; i++) total += data[i];
+    return total / n;
+}
+
+int is_inverse(uint8_t a, uint8_t b) {
+    return (uint8_t)~a == b;
+}</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>if (a &lt; 0) return 1;</code><p>負數一定比任何無號數小，先處理掉。走到下一行時 a 一定 ≥ 0，轉成 unsigned 就安全了。</p></div>
+        <div class="ln"><code>int sum = a + b; if (sum &gt; 255) return 255;</code><p>這叫<b>飽和加法</b>（saturating add）：超過就停在最大值，不繞回。音訊和影像處理很常用，不然太亮的像素會突然變黑。</p></div>
+        <div class="ln"><code>return (uint8_t)sum;</code><p>明確寫出轉型，告訴讀的人「我知道在縮小，而且已經檢查過了」。</p></div>
+        <div class="ln"><code>int total = 0;</code><p>原本 uint8_t 只能到 255，200 + 100 就繞回了。累加的變數要選放得下<b>最大總和</b>的型別。</p></div>
+      </div>
+      <p>這份解答加 <code>-Wconversion</code> 也沒有警告。</p>
+    </div></details>
+    <div class="callout do"><b class="lab">動手練習 · fix.c</b><p>修到 6 個 PASS，而且編譯沒有任何警告。</p>
+<div class="code"><pre>gcc -std=c17 -Wall -Wextra fix.c -o fix; if ($?) { ./fix }</pre></div></div>
+    <div class="callout c">
+      <b class="lab">今天的四條規則</b>
+      <ol>
+        <li>韌體用 <code>uint8_t</code>、<code>int32_t</code> 這類固定大小的型別。</li>
+        <li>有號和無號不要混著比，先轉成同一種。</li>
+        <li>先乘後除，並確認中間值放得下。</li>
+        <li>超時一律寫 <code>now - start &gt;= timeout</code>。</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section class="part" id="algo">
+  <div class="parthead algo"><span class="eyebrow algo">演算法小課 · 約 20 分鐘</span><h2>二、雙指標</h2></div>
+  <div class="sec">
+    <p>這裡的「指標」不是 C 的指標，只是<b>兩個記錄位置的整數變數</b>。用兩個位置一起走，常常可以把 O(n²) 變成 O(n)，而且不用額外空間。</p>
+    <h3>走法 1：左右夾擠</h3>
+    <p>left 從最左邊、right 從最右邊，往中間走，直到碰頭。適合：<b>已排序</b>的陣列找配對、反轉、檢查回文。</p>
+<div class="code"><pre>left, right = 0, len(a) - 1
+while left &lt; right:
+    # look at a[left] and a[right], then move one or both
+    ...</pre></div>
+    <p>例子：已排序的 [2, 7, 11, 15]，找和為 9 的兩個數。</p>
+    <div class="tbl"><table>
+      <thead><tr><th class="mono">left</th><th class="mono">right</th><th>和</th><th>決定</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">0（2）</td><td class="mono">3（15）</td><td class="mono">17</td><td>太大，right 往左</td></tr>
+        <tr><td class="mono">0（2）</td><td class="mono">2（11）</td><td class="mono">13</td><td>太大，right 往左</td></tr>
+        <tr><td class="mono">0（2）</td><td class="mono">1（7）</td><td class="mono">9</td><td>找到</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>為什麼可以放心丟掉 15？</b>15 和目前最小的 2 加起來都太大了，和其他更大的數加只會更大，所以 15 不可能是答案。每一步都能安全地排除一個數，所以最多走 n 步，O(n)。<b>沒有排序就不能這樣推論</b>，要用 Day 1 的 dict。</p>
+
+    <h3>走法 2：快慢指標</h3>
+    <p>兩個都從左邊出發。<b>fast 負責看每個元素，slow 指著「下一個要放的位置」</b>。適合：原地刪除、原地搬移、去重複。</p>
+<div class="code"><pre>slow = 0
+for fast in range(len(a)):
+    if keep(a[fast]):        # keep() is the rule of the problem
+        a[slow] = a[fast]
+        slow += 1
+# a[0:slow] is the result</pre></div>
+    <p>例子：[3, 2, 2, 3, 4] 刪掉所有 3。</p>
+    <div class="tbl"><table>
+      <thead><tr><th class="mono">fast 看到</th><th>要留嗎</th><th class="mono">a</th><th class="mono">slow</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">3</td><td>不留</td><td class="mono">[3, 2, 2, 3, 4]</td><td class="mono">0</td></tr>
+        <tr><td class="mono">2</td><td>留，放到位置 0</td><td class="mono">[2, 2, 2, 3, 4]</td><td class="mono">1</td></tr>
+        <tr><td class="mono">2</td><td>留，放到位置 1</td><td class="mono">[2, 2, 2, 3, 4]</td><td class="mono">2</td></tr>
+        <tr><td class="mono">3</td><td>不留</td><td class="mono">[2, 2, 2, 3, 4]</td><td class="mono">2</td></tr>
+        <tr><td class="mono">4</td><td>留，放到位置 2</td><td class="mono">[2, 2, 4, 3, 4]</td><td class="mono">3</td></tr>
+      </tbody>
+    </table></div>
+    <p>結果是前 slow = 3 個：[2, 2, 4]。後面剩什麼不重要。因為 slow 永遠不會超過 fast，所以不會蓋掉還沒看的資料。</p>
+    <div class="callout new">
+      <b class="lab">新語法：一行交換兩個變數</b>
+<div class="code"><pre>a, b = b, a                              # Python swaps without a temp variable
+nums[i], nums[j] = nums[j], nums[i]      # works for list elements too</pre></div>
+      <p>右邊會先全部算好，再一起放進左邊，所以不會互相蓋掉。C++ 用 <code>swap(x, y)</code>。</p>
+    </div>
+    <div class="callout ai">
+      <b class="lab">寫進 notes/patterns.md</b>
+<div class="code"><pre>Pattern 8  two ends   : sorted pair sum, reverse, palindrome
+           left = 0, right = n - 1, while left &lt; right
+Pattern 9  slow/fast  : in-place remove / move / dedupe
+           fast reads every item, slow = next place to write</pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section class="part" id="problems">
+  <div class="parthead algo"><span class="eyebrow algo">LeetCode · Python · 約 1.5 小時</span><h2>三、Python 4 題</h2></div>
+  <p class="muted" style="max-width:68ch">每題限時 25 分鐘。寫完先自己分析時間和空間複雜度，再點開解答。</p>
+
+  <article class="prob">
+    <div class="ph"><span class="num">917</span><h3><a href="https://leetcode.com/problems/reverse-only-letters/" target="_blank" rel="noopener">Reverse Only Letters</a></h3><span class="lvl">Easy</span><span class="meta">模式 8 左右夾擠</span></div>
+    <p>只反轉字串裡的英文字母，其他字元留在原位。例如 "a-bC-dEf-ghIj" → "j-Ih-gfE-dCba"。</p>
+    <details><summary>提示</summary><div class="in"><p>左右夾擠。左邊不是字母就 left 往右跳過，右邊不是字母就 right 往左跳過，兩邊都是字母才交換。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋 + C++）</summary><div class="in">
+      <div class="callout new"><b class="lab">新語法：字串不能改，要先變成 list</b><p>Python 的字串是<b>不可修改</b>的，<code>s[0] = "x"</code> 會出錯。先用 <code>list(s)</code> 變成字元的 list，改完再用 <code>"".join(...)</code> 接回來（Day 2 學過）。<code>ch.isalpha()</code> 判斷是不是字母。</p></div>
+<div class="code"><pre>class Solution:
+    def reverseOnlyLetters(self, s: str) -&gt; str:
+        chars = list(s)
+        left, right = 0, len(chars) - 1
+        while left &lt; right:
+            if not chars[left].isalpha():
+                left += 1
+            elif not chars[right].isalpha():
+                right -= 1
+            else:
+                chars[left], chars[right] = chars[right], chars[left]
+                left += 1
+                right -= 1
+        return "".join(chars)</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>if not chars[left].isalpha(): left += 1</code><p>左邊不是字母，跳過它。這一輪只移動 left。</p></div>
+        <div class="ln"><code>elif not chars[right].isalpha(): right -= 1</code><p>左邊是字母了，但右邊還不是，跳過右邊。</p></div>
+        <div class="ln"><code>else: 交換，兩邊都移動</code><p>兩邊都是字母才交換。交換完兩個位置都處理好了，所以一起往中間走。</p></div>
+      </div>
+      <p>每一輪至少有一個指標往中間走一步，所以 O(n)。</p>
+<div class="code"><pre>class Solution {
+public:
+    string reverseOnlyLetters(string s) {
+        int left = 0, right = (int)s.size() - 1;
+        while (left &lt; right) {
+            if (!isalpha((unsigned char)s[left])) left++;
+            else if (!isalpha((unsigned char)s[right])) right--;
+            else {
+                swap(s[left], s[right]);
+                left++;
+                right--;
+            }
+        }
+        return s;
+    }
+};</pre></div>
+      <p>C++ 的 string <b>可以</b>直接修改。<code>isalpha</code> 的參數要先轉成 <code>unsigned char</code>：char 可能是有號的，負數傳進去是未定義行為，這就是今天 C 課的內容。</p>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">905</span><h3><a href="https://leetcode.com/problems/sort-array-by-parity/" target="_blank" rel="noopener">Sort Array By Parity</a></h3><span class="lvl">Easy</span><span class="meta">模式 9 快慢指標</span></div>
+    <p>把所有偶數移到前面、奇數移到後面，各自的順序不限。例如 [3, 1, 2, 4] → [2, 4, 3, 1]。請用原地的做法。</p>
+    <details><summary>提示</summary><div class="in"><p>slow 指著「下一個偶數要放的位置」。fast 看到偶數，就和 slow 的位置<b>交換</b>（不是覆蓋，因為奇數也要留著）。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋 + C++）</summary><div class="in">
+<div class="code"><pre>class Solution:
+    def sortArrayByParity(self, nums: list[int]) -&gt; list[int]:
+        slow = 0
+        for fast in range(len(nums)):
+            if nums[fast] % 2 == 0:
+                nums[slow], nums[fast] = nums[fast], nums[slow]
+                slow += 1
+        return nums</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>if nums[fast] % 2 == 0</code><p>除以 2 的餘數是 0，就是偶數。</p></div>
+        <div class="ln"><code>nums[slow], nums[fast] = ...</code><p>把偶數換到 slow 的位置，原本在 slow 的奇數被換到後面。</p></div>
+        <div class="ln"><code>slow += 1</code><p>nums[0] 到 nums[slow − 1] 永遠都是偶數，這個性質從頭到尾都成立。</p></div>
+      </div>
+<div class="code"><pre>class Solution {
+public:
+    vector&lt;int&gt; sortArrayByParity(vector&lt;int&gt;&amp; nums) {
+        int slow = 0;
+        for (int fast = 0; fast &lt; (int)nums.size(); fast++) {
+            if (nums[fast] % 2 == 0) {
+                swap(nums[slow], nums[fast]);
+                slow++;
+            }
+        }
+        return nums;
+    }
+};</pre></div>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">167</span><h3><a href="https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/" target="_blank" rel="noopener">Two Sum II - Input Array Is Sorted</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">模式 8 左右夾擠</span></div>
+    <p>陣列已經由小到大排好，找出和為 target 的兩個數，回傳位置（<b>從 1 開始數</b>）。只能用 O(1) 額外空間。例如 [2, 7, 11, 15]、9 → [1, 2]。</p>
+    <details><summary>提示</summary><div class="in"><p>第二部分走法 1 的例子就是這題。和太大就 right 往左，太小就 left 往右。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋 + C++）</summary><div class="in">
+<div class="code"><pre>class Solution:
+    def twoSum(self, numbers: list[int], target: int) -&gt; list[int]:
+        left, right = 0, len(numbers) - 1
+        while left &lt; right:
+            total = numbers[left] + numbers[right]
+            if total == target:
+                return [left + 1, right + 1]
+            if total &lt; target:
+                left += 1
+            else:
+                right -= 1
+        return []</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>return [left + 1, right + 1]</code><p>題目的位置從 1 開始，所以各加 1。</p></div>
+        <div class="ln"><code>if total &lt; target: left += 1</code><p>太小了。numbers[left] 已經和目前最大的數配過還不夠，它不可能是答案，丟掉。</p></div>
+        <div class="ln"><code>else: right -= 1</code><p>太大了，同理丟掉 numbers[right]。</p></div>
+      </div>
+      <p>和 Day 1 的 Two Sum 比：那題沒排序，用 dict，O(n) 空間；這題排好了，用雙指標，O(1) 空間。</p>
+<div class="code"><pre>class Solution {
+public:
+    vector&lt;int&gt; twoSum(vector&lt;int&gt;&amp; numbers, int target) {
+        int left = 0, right = (int)numbers.size() - 1;
+        while (left &lt; right) {
+            int total = numbers[left] + numbers[right];
+            if (total == target) return {left + 1, right + 1};
+            if (total &lt; target) left++;
+            else right--;
+        }
+        return {};
+    }
+};</pre></div>
+      <p>題目的數字在 ±1000 之間，兩個相加不會溢位。如果數字可能接近 21 億，就要用 <code>long long</code>。</p>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">80</span><h3><a href="https://leetcode.com/problems/remove-duplicates-from-sorted-array-ii/" target="_blank" rel="noopener">Remove Duplicates from Sorted Array II</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">模式 9 快慢指標</span></div>
+    <p>陣列已排序，原地刪除多餘的數字，讓每個數字<b>最多出現兩次</b>。回傳留下的個數 k，前 k 格要是結果。例如 [1,1,1,2,2,3] → 5，前 5 格是 [1,1,2,2,3]。</p>
+    <details><summary>提示 1</summary><div class="in"><p>slow 指著下一個要寫的位置。什麼情況下 x 不能留？已經留了兩個 x。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>因為排好序，只要看<b>已留下的倒數第二個</b> <code>nums[slow - 2]</code>：如果它等於 x，代表已經有兩個 x 了。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋 + C++）</summary><div class="in">
+<div class="code"><pre>class Solution:
+    def removeDuplicates(self, nums: list[int]) -&gt; int:
+        slow = 0
+        for x in nums:
+            if slow &lt; 2 or x != nums[slow - 2]:
+                nums[slow] = x
+                slow += 1
+        return slow</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>slow &lt; 2</code><p>前兩個一定可以留。也避免 slow − 2 變成負數。</p></div>
+        <div class="ln"><code>or x != nums[slow - 2]</code><p><code>or</code> 左邊成立就不會看右邊。x 和倒數第二個不同，代表 x 最多只留了一個，可以再留。</p></div>
+        <div class="ln"><code>nums[slow] = x; slow += 1</code><p>寫進去，往後一格。</p></div>
+      </div>
+      <p>把 2 換成 k，就是「每個數字最多出現 k 次」的通用解。面試官很喜歡這樣追問。</p>
+<div class="code"><pre>class Solution {
+public:
+    int removeDuplicates(vector&lt;int&gt;&amp; nums) {
+        int slow = 0;
+        for (int x : nums) {
+            if (slow &lt; 2 || x != nums[slow - 2]) {
+                nums[slow] = x;
+                slow++;
+            }
+        }
+        return slow;
+    }
+};</pre></div>
+    </div></details>
+  </article>
+</section>
+
+<!-- ============ PART 4 ============ -->
+<section class="part" id="cpp">
+  <div class="parthead c"><span class="eyebrow c">LeetCode · C++ · 約 1.5 小時</span><h2>四、C++ 新語法 ＋ 另外 4 題</h2></div>
+  <div class="sec">
+    <h3>1. 今天會用到的語法</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>C++</th><th>意思</th><th>Python 對照</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">swap(a, b);</td><td>交換兩個變數</td><td class="mono">a, b = b, a</td></tr>
+        <tr><td class="mono">while (cond) { }</td><td>條件成立就一直做</td><td class="mono">while cond:</td></tr>
+        <tr><td class="mono">s[i] = 'x';</td><td>改字串的一個字元（C++ 可以）</td><td>字串不能改</td></tr>
+        <tr><td class="mono">tolower((unsigned char)c)</td><td>變小寫，回傳 int</td><td class="mono">c.lower()</td></tr>
+        <tr><td class="mono">break;</td><td>跳出迴圈</td><td class="mono">break</td></tr>
+        <tr><td class="mono">else if</td><td>否則如果</td><td class="mono">elif</td></tr>
+        <tr><td class="mono">while (true)</td><td>無限迴圈，靠 return / break 離開</td><td class="mono">while True:</td></tr>
+      </tbody>
+    </table></div>
+    <h3>2. 輔助函式（helper）</h3>
+    <p>把一段常用的判斷寫成另一個函式，主程式會好讀很多。在 LeetCode 裡，helper 寫在 <code>class Solution</code> 裡面、主函式的上面：</p>
+<div class="code"><pre>class Solution {
+public:
+    bool isVowel(char c) {
+        c = (char)tolower((unsigned char)c);
+        return c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u';
+    }
+    string reverseVowels(string s) {
+        <span class="c">// can call isVowel(s[left]) here</span>
+    }
+};</pre></div>
+    <ul>
+      <li><code>||</code> 是「或」，任何一個成立就是 true。不能寫成 <code>c == 'a' || 'e'</code>：<code>'e'</code> 不是 0，會永遠是 true。</li>
+      <li>參數 <code>char c</code> 是複製進來的，在函式裡改它不會影響外面。</li>
+    </ul>
+    <h3>3. 傳值和傳參考</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>參數寫法</th><th>會複製嗎</th><th>改了會影響外面嗎</th><th>什麼時候用</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">string s</td><td>會</td><td>不會</td><td>要在函式裡改，又不想動到原本的</td></tr>
+        <tr><td class="mono">string&amp; s</td><td>不會</td><td class="n">會</td><td>就是要改原本的</td></tr>
+        <tr><td class="mono">const string&amp; s</td><td>不會</td><td>不能改</td><td>只讀，最常用</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout do">
+      <b class="lab">動手練習 · cpp/day04_basics.cpp</b>
+      <ol>
+        <li><code>reverseRange</code>：左右夾擠 + swap。</li>
+        <li><code>countVowels</code>：在上面寫一個 <code>isVowel</code> helper。</li>
+        <li><code>removeValue</code>：快慢指標，就是第二部分走法 2 的例子。</li>
+      </ol>
+<div class="code"><pre>cd C:\Users\user\Desktop\coding-practice\cpp
+g++ -std=c++17 -Wall -Wextra -g day04_basics.cpp -o day04; if ($?) { ./day04 }</pre></div>
+    </div>
+    <h3>今天的 C++ 4 題</h3>
+    <p>和 Python 不同的 4 題，都是雙指標。每題限時 20 分鐘。</p>
+  </div>
+
+  <article class="prob">
+    <div class="ph"><span class="num">2108</span><h3><a href="https://leetcode.com/problems/find-first-palindromic-string-in-the-array/" target="_blank" rel="noopener">Find First Palindromic String in the Array</a></h3><span class="lvl">Easy</span><span class="meta">C++ · 模式 8 + helper</span></div>
+    <p>回傳陣列裡第一個回文字串（正著讀反著讀一樣），沒有就回傳空字串。例如 ["abc","car","ada","racecar","cool"] → "ada"。</p>
+    <details><summary>提示</summary><div class="in"><p>寫一個 helper <code>isPalin(const string&amp; s)</code>，左右夾擠比較，一不同就 return false。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    bool isPalin(const string&amp; s) {
+        int left = 0, right = (int)s.size() - 1;
+        while (left &lt; right) {
+            if (s[left] != s[right]) return false;
+            left++;
+            right--;
+        }
+        return true;
+    }
+    string firstPalindrome(vector&lt;string&gt;&amp; words) {
+        for (const string&amp; w : words)
+            if (isPalin(w)) return w;
+        return "";
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>const string&amp; s</code><p>只讀、不複製。</p></div>
+        <div class="ln"><code>(int)s.size() - 1</code><p>先轉成 int 再減 1。如果 s 是空字串，<code>s.size() - 1</code> 會變成超大的無號數，這就是陷阱 D。</p></div>
+        <div class="ln"><code>while (left &lt; right)</code><p>碰頭就停。奇數長度時正中間的字元不用比。</p></div>
+      </div>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">345</span><h3><a href="https://leetcode.com/problems/reverse-vowels-of-a-string/" target="_blank" rel="noopener">Reverse Vowels of a String</a></h3><span class="lvl">Easy</span><span class="meta">C++ · 模式 8</span></div>
+    <p>只反轉母音（a e i o u，大小寫都算），其他不動。例如 "IceCreAm" → "AceCreIm"。</p>
+    <details><summary>提示</summary><div class="in"><p>和 917 一模一樣，只是「是不是字母」換成「是不是母音」。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    bool isVowel(char c) {
+        c = (char)tolower((unsigned char)c);
+        return c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u';
+    }
+    string reverseVowels(string s) {
+        int left = 0, right = (int)s.size() - 1;
+        while (left &lt; right) {
+            if (!isVowel(s[left])) left++;
+            else if (!isVowel(s[right])) right--;
+            else {
+                swap(s[left], s[right]);
+                left++;
+                right--;
+            }
+        }
+        return s;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>tolower((unsigned char)c)</code><p>先變小寫，只要比 5 個字母而不是 10 個。tolower 回傳 int，所以再轉回 char。</p></div>
+        <div class="ln"><code>if / else if / else</code><p>三選一：跳過左邊、跳過右邊、交換。</p></div>
+        <div class="ln"><code>string reverseVowels(string s)</code><p>s 是傳值（複製），所以可以放心改，最後回傳。</p></div>
+      </div>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">557</span><h3><a href="https://leetcode.com/problems/reverse-words-in-a-string-iii/" target="_blank" rel="noopener">Reverse Words in a String III</a></h3><span class="lvl">Easy</span><span class="meta">C++ · 模式 8</span></div>
+    <p>把句子裡每個單字的字母各自反轉，單字順序不變。例如 "Let's take LeetCode contest" → "s'teL ekat edoCteeL tsetnoc"。</p>
+    <details><summary>提示</summary><div class="in"><p>記住目前單字的開頭 start。遇到空白或字串結尾，就把 start 到 i − 1 反轉，然後 start 移到 i + 1。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    string reverseWords(string s) {
+        int n = s.size();
+        int start = 0;
+        for (int i = 0; i &lt;= n; i++) {
+            if (i == n || s[i] == ' ') {
+                int left = start, right = i - 1;
+                while (left &lt; right) {
+                    swap(s[left], s[right]);
+                    left++;
+                    right--;
+                }
+                start = i + 1;
+            }
+        }
+        return s;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>for (int i = 0; i &lt;= n; i++)</code><p>故意多走一步到 n，這樣<b>最後一個單字</b>（後面沒有空白）也會被處理。</p></div>
+        <div class="ln"><code>if (i == n || s[i] == ' ')</code><p>順序很重要：i == n 時左邊已經成立，<code>||</code> 就不會去讀 s[n]。</p></div>
+        <div class="ln"><code>start = i + 1;</code><p>下一個單字從空白的後面開始。</p></div>
+      </div>
+      <p>看起來兩層迴圈，但每個字元只會被 for 看一次、被交換一次，所以還是 O(n)（Day 3 128 題講過的均攤）。</p>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">844</span><h3><a href="https://leetcode.com/problems/backspace-string-compare/" target="_blank" rel="noopener">Backspace String Compare</a></h3><span class="lvl">Easy</span><span class="meta">C++ · 兩個字串各一個指標</span></div>
+    <p>字串裡的 '#' 代表按一次 backspace。判斷兩個字串打出來的結果是否一樣。例如 "ab#c" 和 "ad#c" → true（都是 "ac"）。進階：O(1) 空間。</p>
+    <details><summary>提示 1：先求會寫</summary><div class="in"><p>用一個新字串當結果：遇到字母就 <code>push_back</code>，遇到 # 就 <code>pop_back</code>（先檢查不是空的）。兩個結果比較是否相等。這是 O(n) 空間，先寫這個版本也可以通過。</p></div></details>
+    <details><summary>提示 2：O(1) 空間</summary><div class="in"><p><b>從後面往前走</b>。遇到 # 就記一次「要跳過」，遇到字母時如果有要跳過的，就跳過它。這樣兩邊各找到下一個「真正會留下的字元」，直接比。</p></div></details>
+    <details class="sol"><summary>解答（兩種寫法，逐行解釋）</summary><div class="in">
+<div class="code"><pre><span class="c">// Version 1: build the typed text, O(n) space</span>
+class Solution {
+public:
+    string build(const string&amp; s) {
+        string out;
+        for (char c : s) {
+            if (c != '#') out.push_back(c);
+            else if (!out.empty()) out.pop_back();
+        }
+        return out;
+    }
+    bool backspaceCompare(string s, string t) {
+        return build(s) == build(t);
+    }
+};</pre></div>
+      <p><code>push_back</code> 在字串尾巴加一個字元，<code>pop_back</code> 刪掉最後一個。空字串呼叫 pop_back 是未定義行為，所以要先用 <code>empty()</code> 檢查。C++ 的 string 可以直接用 <code>==</code> 比內容。</p>
+<div class="code"><pre><span class="c">// Version 2: walk backwards, O(1) space</span>
+class Solution {
+public:
+    int nextValid(const string&amp; s, int i) {
+        int skip = 0;
+        while (i &gt;= 0) {
+            if (s[i] == '#') skip++;
+            else if (skip &gt; 0) skip--;
+            else break;
+            i--;
+        }
+        return i;
+    }
+    bool backspaceCompare(string s, string t) {
+        int i = (int)s.size() - 1, j = (int)t.size() - 1;
+        while (true) {
+            i = nextValid(s, i);
+            j = nextValid(t, j);
+            if (i &lt; 0 || j &lt; 0) return i &lt; 0 &amp;&amp; j &lt; 0;
+            if (s[i] != t[j]) return false;
+            i--;
+            j--;
+        }
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋（Version 2）</div>
+        <div class="ln"><code>if (s[i] == '#') skip++;</code><p>看到 #，前面會有一個字元被刪掉。</p></div>
+        <div class="ln"><code>else if (skip &gt; 0) skip--;</code><p>是字母，但它被刪掉了，跳過。</p></div>
+        <div class="ln"><code>else break;</code><p>是會留下來的字母，停在這裡。</p></div>
+        <div class="ln"><code>if (i &lt; 0 || j &lt; 0) return i &lt; 0 &amp;&amp; j &lt; 0;</code><p>有一邊走完了：兩邊都走完才是一樣。</p></div>
+        <div class="ln"><code>int i</code><p>i 會變成 −1，所以一定要用有號的 int。用 size_t 的話 <code>i &gt;= 0</code> 永遠成立（Day 3 的警告）。</p></div>
+      </div>
+    </div></details>
+  </article>
+</section>
+
+<!-- ============ PART 5 ============ -->
+<section class="part" id="wrap">
+  <div class="parthead ok"><span class="eyebrow ok">收尾 · 10 分鐘</span><h2>五、今天的檢核</h2></div>
+  <div class="sec">
+    <ul class="check" id="checklist">
+      <li><label><input type="checkbox" id="ck1">能說出 uint8_t、int8_t、uint16_t、int32_t 的大小和範圍</label></li>
+      <li><label><input type="checkbox" id="ck2">traps.c 的 7 題都先猜過，並能解釋為什麼 -1 &lt; 1u 是 0</label></li>
+      <li><label><input type="checkbox" id="ck3">知道無號溢位會繞回、有號溢位是未定義行為</label></li>
+      <li><label><input type="checkbox" id="ck4">能說出為什麼超時要寫 now - start &gt;= timeout</label></li>
+      <li><label><input type="checkbox" id="ck5">fix.c 6 個 PASS，沒有警告</label></li>
+      <li><label><input type="checkbox" id="ck6">day04_basics.cpp 三個練習都正確</label></li>
+      <li><label><input type="checkbox" id="ck7">Python 4 題（917、905、167、80）全部 Accepted</label></li>
+      <li><label><input type="checkbox" id="ck8">C++ 4 題（2108、345、557、844）全部 Accepted</label></li>
+      <li><label><input type="checkbox" id="ck9">模式 8、9 寫進 notes/patterns.md</label></li>
+    </ul>
+    <p class="muted" style="font-size:13px">勾選只存在這個瀏覽器。每個檔案記得按 Ctrl+S 存檔，再跟我說「Day 4 寫完了」。</p>
+  </div>
+  <div class="callout ai">
+    <b class="lab">明天 Day 5 預告</b>
+    <p>AI 課程「Matplotlib 資料視覺化」：折線圖、散佈圖、直方圖、顯示圖片。演算法是 3Sum 類：排序、固定一個數，剩下的用今天的左右夾擠。</p>
+  </div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+document.querySelectorAll(".math").forEach(el=>{
+  const tex=el.dataset.tex;
+  try{ if(window.katex){katex.render(tex,el,{output:"mathml",displayMode:true,throwOnError:false})} else el.textContent=tex }
+  catch(e){ el.textContent=tex }
+});
+document.querySelectorAll(".code").forEach(box=>{
+  const pre=box.querySelector("pre"); if(!pre)return;
+  const b=document.createElement("button"); b.type="button"; b.className="copy"; b.textContent="複製";
+  b.addEventListener("click",()=>{
+    const txt=pre.innerText;
+    const done=()=>{b.textContent="已複製";setTimeout(()=>b.textContent="複製",1500)};
+    try{ navigator.clipboard.writeText(txt).then(done,()=>sel(pre)) }catch(e){ sel(pre) }
+  });
+  box.appendChild(b);
+});
+function sel(el){const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r)}
+const KEY="day04.checks";
+let st={}; try{st=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+document.querySelectorAll("#checklist input").forEach(i=>{
+  i.checked=!!st[i.id];
+  i.addEventListener("change",()=>{st[i.id]=i.checked;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}});
+});
+</script>
+
+</body>
+</html>
