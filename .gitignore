@@ -11,4 +11,4 @@ __pycache__/
 .ipynb_checkpoints/
 
 # Machine-specific editor settings
-.vscode/settings.json
+**/.vscode/settings.json

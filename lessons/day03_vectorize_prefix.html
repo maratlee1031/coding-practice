@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 3 矩陣與前後綴</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: 單欄講義（約 68ch）。每段程式碼後面接「逐行解釋」與「自己試試看」，三段課程以色帶標示軌道 */
+:root{
+  --bg:#f4f5f8; --surface:#ffffff; --sunk:#eceef3; --fg:#171c28; --muted:#586174; --line:#dadfe7;
+  --algo:#4338ca; --ai:#b4420c; --c:#0b6e66; --accent:#1d4ed8; --ok:#15803d; --warn:#a16207;
+  --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1218; --surface:#171b23; --sunk:#1e232d; --fg:#e5e8ee; --muted:#9aa3b3; --line:#2a303c;
+  --algo:#a5b4fc; --ai:#fb923c; --c:#5eead4; --accent:#8fb0ff; --ok:#4ade80; --warn:#facc15; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1218; --surface:#171b23; --sunk:#1e232d; --fg:#e5e8ee; --muted:#9aa3b3; --line:#2a303c;
+  --algo:#a5b4fc; --ai:#fb923c; --c:#5eead4; --accent:#8fb0ff; --ok:#4ade80; --warn:#facc15; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.8;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:780px;margin:0 auto;padding-block:40px 96px;display:flex;flex-direction:column;gap:64px}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.35}
+h1{font-size:clamp(28px,5vw,38px);font-weight:900}
+h2{font-size:24px;font-weight:900}
+h3{font-size:19px;font-weight:700;margin-top:8px}
+h4{font-size:16px;font-weight:700;margin-top:6px}
+p{margin:0}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.muted{color:var(--muted)}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.part{display:flex;flex-direction:column;gap:32px}
+.parthead{display:flex;flex-direction:column;gap:6px;padding-left:14px;border-left:4px solid var(--line)}
+.parthead.ai{border-color:var(--ai)} .parthead.algo{border-color:var(--algo)} .parthead.ok{border-color:var(--ok)} .parthead.c{border-color:var(--c)}
+.parthead .eyebrow.ai{color:var(--ai)} .parthead .eyebrow.algo{color:var(--algo)} .parthead .eyebrow.ok{color:var(--ok)} .parthead .eyebrow.c{color:var(--c)}
+.sec{display:flex;flex-direction:column;gap:14px}
+.sec>p,.sec>ul,.sec>ol{max-width:68ch}
+ul,ol{margin:0;padding-left:22px}
+li+li{margin-top:4px}
+
+.sched{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.sched div{border-top:3px solid var(--line);padding-top:8px;font-size:14px;min-width:0}
+.sched .t{font-family:var(--mono);font-size:13px;color:var(--muted);display:block}
+.sched .ai{border-color:var(--ai)} .sched .algo{border-color:var(--algo)} .sched .ok{border-color:var(--ok)} .sched .c{border-color:var(--c)}
+
+.code{position:relative;min-width:0}
+pre{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;
+  font-family:var(--mono);font-size:13.5px;line-height:1.6;tab-size:4}
+pre .c{color:var(--muted)}
+.copy{position:absolute;top:6px;right:6px;font:12px var(--sans);padding:3px 9px;border-radius:5px;border:1px solid var(--line);
+  background:var(--surface);color:var(--muted);cursor:pointer}
+.copy:hover{color:var(--fg);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* 逐行解釋 */
+.lines{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.lines>.lh{font-size:12px;letter-spacing:.08em;font-weight:700;color:var(--muted);padding:8px 14px;background:var(--sunk)}
+.ln{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-top:1px solid var(--line);font-size:15px}
+.ln>code{background:none;padding:0;font-size:13.5px;font-weight:600;white-space:pre-wrap;color:var(--fg)}
+.ln ul{margin-top:2px}
+
+.callout{border-radius:8px;padding:12px 16px;font-size:15px;background:var(--sunk);display:flex;flex-direction:column;gap:8px}
+.callout b.lab{font-size:12px;letter-spacing:.08em}
+.callout.c b.lab{color:var(--c)} .callout.warn b.lab{color:var(--warn)} .callout.ai b.lab{color:var(--ai)}
+.callout.try{background:transparent;border:1px dashed var(--accent)} .callout.try b.lab{color:var(--accent)}
+.callout.new{background:transparent;border-left:4px solid var(--algo);border-radius:0 8px 8px 0} .callout.new b.lab{color:var(--algo)}
+.callout.do{background:transparent;border:1px solid var(--ok)} .callout.do b.lab{color:var(--ok)}
+.math{overflow-x:auto;padding:6px 0;font-size:1.1em}
+.math math{font-size:1.15em}
+
+table{border-collapse:collapse;font-size:14px;width:100%}
+.tbl{overflow-x:auto}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;font-size:13px;color:var(--muted)}
+td.mono,th.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.y{color:var(--ok);font-weight:700} .n{color:var(--warn);font-weight:700}
+
+details{border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+details>summary{cursor:pointer;padding:10px 14px;font-weight:500;font-size:15px;list-style:none;display:flex;gap:8px;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details>.in{padding:0 14px 14px;display:flex;flex-direction:column;gap:12px}
+details.sol>summary{color:var(--ok)}
+
+.quiz{display:flex;flex-direction:column;gap:8px}
+.q{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;font-size:15px}
+.q .k{font-family:var(--mono);color:var(--muted);font-size:13px}
+.q code{white-space:normal;overflow-wrap:anywhere}
+
+.prob{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 18px;display:flex;flex-direction:column;gap:12px}
+.prob .ph{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.prob .num{font-family:var(--mono);font-weight:600;color:var(--algo)}
+.prob .lvl{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--ok);color:var(--ok)}
+.prob .meta{font-size:13px;color:var(--muted);font-family:var(--mono)}
+.prob p{font-size:15px}
+.prob .lines{background:var(--bg)}
+
+.grid{font-family:var(--mono);font-size:13px;border-collapse:separate;border-spacing:3px;width:auto}
+.grid td{border:1px solid var(--line);text-align:center;min-width:34px;padding:4px 6px;background:var(--surface)}
+.grid td.h{background:color-mix(in srgb,var(--ai) 18%,var(--surface));font-weight:600}
+.grid td.lab{border:none;background:none;color:var(--muted);font-family:var(--sans);font-size:12px;text-align:right}
+
+.steps{counter-reset:s;list-style:none;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:baseline}
+.steps>li::before{content:counter(s);font-family:var(--mono);font-weight:600;color:var(--surface);background:var(--accent);
+  border-radius:999px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.steps>li+li{margin-top:0}
+
+.check{list-style:none;padding:0;display:flex;flex-direction:column;gap:6px}
+.check label{display:flex;gap:10px;align-items:baseline;cursor:pointer}
+.check input{accent-color:var(--ok);transform:translateY(2px)}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px}
+nav.toc a{font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px;color:var(--fg);background:var(--surface)}
+nav.toc a:hover{border-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){details>summary::before{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<header style="display:flex;flex-direction:column;gap:14px">
+  <span class="eyebrow">第 1 週 · 陣列・雜湊・雙指標 · D3 · 11/25（三）</span>
+  <h1>Day 3：向量化與矩陣運算 ＋ 前後綴與原地標記</h1>
+  <p class="muted" style="max-width:68ch">今天的目標：看懂矩陣乘法在算什麼、shape 怎麼對，並知道神經網路的每一層其實就是一次矩陣乘法；演算法學兩個「不用額外空間」的陣列技巧：前綴 / 後綴，以及把數值當索引做標記。</p>
+  <div class="sched">
+    <div class="ai"><span class="t">0:00–1:10</span>AI 課：向量化與矩陣運算</div>
+    <div class="algo"><span class="t">1:10–1:30</span>演算法小課：前後綴與原地標記</div>
+    <div class="algo"><span class="t">1:30–3:00</span>Python 4 題（LeetCode）</div>
+    <div class="c"><span class="t">3:00–4:30</span>C++ 語法 + 另外 4 題</div>
+    <div class="ok"><span class="t">4:30–4:40</span>打勾 + commit</div>
+  </div>
+  <nav class="toc" aria-label="目錄">
+    <a href="#numpy">一、矩陣運算</a><a href="#algo">二、前後綴與標記</a><a href="#problems">三、Python 4 題</a><a href="#cpp">四、C++ 4 題</a><a href="#wrap">五、收尾</a>
+  </nav>
+</header>
+
+<!-- ============ PART 1 ============ -->
+<section class="part" id="numpy">
+  <div class="parthead ai"><span class="eyebrow ai">AI 課程 · 約 70 分鐘</span><h2>一、向量化與矩陣運算</h2></div>
+
+  <div class="sec">
+    <h3>0. 為什麼 AI 一定要懂矩陣乘法</h3>
+    <p>打開 <code>ai/w01/day03_vectorize.py</code>，先跑最上面的 import 那格。</p>
+    <p>神經網路聽起來很複雜，但每一層做的事幾乎都是同一個公式：</p>
+    <div class="math" data-tex="Y = X W + b"></div>
+    <p>X 是輸入資料，W 是權重（模型學到的東西），b 是偏差，<b>XW 就是矩陣乘法</b>。一個大型模型跑一次，九成以上的時間都花在矩陣乘法上。GPU、手機和車用晶片裡的 NPU（神經網路加速器），本質上就是「很會做矩陣乘法的硬體」。所以今天這堂課，是整個 AI 軌道的地基。</p>
+  </div>
+
+  <!-- 1 -->
+  <div class="sec">
+    <h3>1. 內積（dot product）：先逐元素乘，再全部加起來</h3>
+    <p>兩個一樣長的向量 a、b，內積的定義是：</p>
+    <div class="math" data-tex="a \cdot b = \sum_{i} a_i b_i = a_1 b_1 + a_2 b_2 + \cdots + a_n b_n"></div>
+    <p>例如 a = [1, 2, 3]、b = [4, 5, 6]：1×4 + 2×5 + 3×6 = 4 + 10 + 18 = <b>32</b>。結果是<b>一個數字</b>，不是向量。</p>
+<div class="code"><pre>a = np.array([1, 2, 3])
+b = np.array([4, 5, 6])
+print(a * b)            <span class="c"># [ 4 10 18]   Day 1 學的：逐元素相乘</span>
+print((a * b).sum())    <span class="c"># 32           再加起來 = 內積</span>
+print(np.dot(a, b))     <span class="c"># 32           NumPy 的內積函式</span>
+print(a @ b)            <span class="c"># 32           @ 是矩陣乘法運算子，用在兩個向量上就是內積</span></pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>a * b</code><p>Day 1 學過：<code>*</code> 是逐元素相乘，結果還是一個向量。</p></div>
+      <div class="ln"><code>(a * b).sum()</code><p>把逐元素相乘的結果加總，就是內積的定義，直接照公式寫。</p></div>
+      <div class="ln"><code>np.dot(a, b)</code> / <code>a @ b</code><p>NumPy 內建的寫法，結果一樣，但直接交給最佳化過的底層函式庫算，比較快。<code>@</code> 是 Python 3.5 加入的運算子，專門給矩陣乘法用，現在大家都寫 <code>@</code>。</p></div>
+    </div>
+    <div class="callout ai">
+      <b class="lab">內積在 AI 裡代表什麼</b>
+      <p><b>加權總和</b>：如果 a 是一筆資料的特徵（溫度、壓力、轉速），b 是每個特徵的重要程度（權重），a · b 就是「把特徵依重要程度加起來」的分數。一個神經元做的事就是這個。</p>
+      <p><b>相似度</b>：兩個向量方向越接近，內積越大。第 2 週會用它做 cosine similarity（推薦系統、搜尋引擎找相似文件都用這個）。</p>
+    </div>
+    <div class="callout do"><b class="lab">動手練習 · 儲存格 1</b><p>把四個 print 打進去，確認 [4 10 18] 和三個 32。</p></div>
+  </div>
+
+  <!-- 2 -->
+  <div class="sec">
+    <h3>2. 矩陣乘法與 shape 規則</h3>
+    <p>矩陣乘法 C = A @ B 就是<b>做很多次內積</b>：C 的第 i 列第 j 欄，等於「A 的第 i 列」和「B 的第 j 欄」的內積。</p>
+    <div class="math" data-tex="C_{ij} = \sum_{t} A_{it} \, B_{tj}"></div>
+    <p>實際算一次：</p>
+    <div class="math" data-tex="\begin{bmatrix}1 & 2\\ 3 & 4\end{bmatrix} \begin{bmatrix}5 & 6\\ 7 & 8\end{bmatrix} = \begin{bmatrix}1\cdot5+2\cdot7 & 1\cdot6+2\cdot8\\ 3\cdot5+4\cdot7 & 3\cdot6+4\cdot8\end{bmatrix} = \begin{bmatrix}19 & 22\\ 43 & 50\end{bmatrix}"></div>
+    <ul>
+      <li>左上角 19：A 第 0 列 [1, 2] 和 B 第 0 欄 [5, 7] 的內積 = 1×5 + 2×7。</li>
+      <li>右上角 22：A 第 0 列 [1, 2] 和 B 第 1 欄 [6, 8] 的內積 = 1×6 + 2×8。</li>
+      <li>下面一列同理，用 A 的第 1 列 [3, 4]。</li>
+    </ul>
+    <p>口訣：<b>左邊拿列（橫的），右邊拿欄（直的）</b>。</p>
+
+    <h4>shape 規則：中間要一樣，留下兩邊</h4>
+    <div class="math" data-tex="(m \times \color{#d97706}{n}) \;\text{@}\; (\color{#d97706}{n} \times p) \;\rightarrow\; (m \times p)"></div>
+    <p>因為要拿 A 的一列（長度 n）和 B 的一欄（長度 n）做內積，兩個長度必須一樣。A 有 m 列、B 有 p 欄，所以結果是 m × p。</p>
+    <div class="tbl"><table>
+      <thead><tr><th class="mono">A</th><th class="mono">B</th><th>A @ B</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">(2, 3)</td><td class="mono">(3, 4)</td><td class="mono y">(2, 4)</td></tr>
+        <tr><td class="mono">(1000, 3)</td><td class="mono">(3, 2)</td><td class="mono y">(1000, 2)</td></tr>
+        <tr><td class="mono">(2, 3)</td><td class="mono">(2, 3)</td><td class="n">錯誤：中間是 3 和 2</td></tr>
+        <tr><td class="mono">(2, 3)</td><td class="mono">(3, 2)，即 X.T</td><td class="mono y">(2, 2)</td></tr>
+      </tbody>
+    </table></div>
+<div class="code"><pre>A = np.array([[1, 2], [3, 4]])
+B = np.array([[5, 6], [7, 8]])
+print(A @ B)     <span class="c"># [[19 22] [43 50]]   矩陣乘法</span>
+print(A * B)     <span class="c"># [[ 5 12] [21 32]]   逐元素相乘，完全不一樣！</span>
+
+print((np.ones((2, 3)) @ np.ones((3, 4))).shape)   <span class="c"># (2, 4)</span>
+np.ones((2, 3)) @ np.ones((2, 3))                  <span class="c"># ValueError</span></pre></div>
+    <p>錯誤訊息會長這樣：</p>
+<div class="code"><pre>ValueError: matmul: Input operand 1 has a mismatch in its core dimension 0,
+with gufunc signature (n?,k),(k,m?)-&gt;(n?,m?) (size 2 is different from 3)</pre></div>
+    <p>看起來很嚇人，其實只要看兩個地方：<code>(n?,k),(k,m?)</code> 就是「中間的 k 要一樣」的規則；<code>size 2 is different from 3</code> 告訴你哪兩個數字對不上。修法通常是把其中一個轉置：<code>X @ X.T</code>，(2, 3) @ (3, 2) → (2, 2)。<code>.T</code> 是 Day 1 小測驗出現過的轉置。</p>
+    <div class="callout warn">
+      <b class="lab">最常見的錯：* 和 @ 搞混</b>
+      <p>兩個 shape 一樣的方陣，<code>*</code> 和 <code>@</code> <b>都不會報錯</b>，但結果完全不同。寫 AI 程式時，模型「能跑但結果很爛」，常常就是這個原因。記住：<b>* 是逐格相乘，@ 是矩陣乘法</b>。</p>
+    </div>
+    <div class="callout do"><b class="lab">動手練習 · 儲存格 2</b><p>印出 A @ B 和 A * B，自己手算一次 43 是怎麼來的。再預測 (2, 3) @ (3, 4) 的 shape，最後故意製造一次錯誤，讀懂錯誤訊息。</p></div>
+  </div>
+
+  <!-- 3 -->
+  <div class="sec">
+    <h3>3. 神經網路的一層：Y = X @ W + b</h3>
+<div class="code"><pre>rng = np.random.default_rng(0)
+X = rng.normal(size=(4, 3))    <span class="c"># 4 筆資料，每筆 3 個特徵</span>
+W = rng.normal(size=(3, 2))    <span class="c"># 3 個輸入 → 2 個輸出</span>
+bias = np.array([0.5, -1.0])   <span class="c"># 每個輸出一個偏差</span>
+Y = X @ W + bias
+print(Y.shape)                 <span class="c"># (4, 2)</span></pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>X</code> shape (4, 3)<p>機器學習的慣例（Day 1 講過）：每一列是一筆樣本，每一欄是一個特徵。</p></div>
+      <div class="ln"><code>W</code> shape (3, 2)<p>權重矩陣。第 j 欄是「算第 j 個輸出時，3 個特徵各乘多少」。訓練模型，其實就是在找最好的 W 和 b。</p></div>
+      <div class="ln"><code>X @ W</code><p>(4, 3) @ (3, 2) → (4, 2)。Y[i, j] = 第 i 筆資料的 3 個特徵和 W 第 j 欄的內積 = 「第 i 筆資料的第 j 個輸出」。<b>一行就把 4 筆資料、2 個輸出全部算完</b>，資料有 100 萬筆也是同一行。</p></div>
+      <div class="ln"><code>+ bias</code><p>(4, 2) + (2,) → Day 1 的 broadcasting：每一列都加上同一組偏差。</p></div>
+    </div>
+    <div class="callout ai">
+      <b class="lab">預告</b>
+      <p>第 6 週學 PyTorch 時，<code>nn.Linear(3, 2)</code> 做的就是這一行。第 13 週自己用 C 寫推論引擎時，要親手用三層迴圈寫出這個矩陣乘法，在 MCU 上跑。</p>
+    </div>
+    <div class="callout do"><b class="lab">動手練習 · 儲存格 3</b><p>算出 Y 並印出 shape。再試試看把 W 改成 shape (3, 5)，先猜 Y 的 shape 會變成多少。</p></div>
+  </div>
+
+  <!-- 4 -->
+  <div class="sec">
+    <h3>4. np.dot、@、einsum 的差別</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>寫法</th><th>什麼時候用</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">a @ b</td><td><b>首選</b>。向量是內積，矩陣是矩陣乘法，清楚又快。</td></tr>
+        <tr><td class="mono">np.dot(a, b)</td><td>2 維以內和 @ 一樣。超過 2 維時規則不同，容易搞錯，舊程式碼比較常見。</td></tr>
+        <tr><td class="mono">np.einsum(...)</td><td>用「索引字母」描述要怎麼乘、怎麼加。複雜的多維運算（例如 Transformer 的注意力機制）用它最清楚。</td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="callout new">
+      <b class="lab">新語法：einsum 的規則</b>
+      <p><code>np.einsum("輸入的索引->輸出的索引", 陣列們)</code>，只有兩條規則：</p>
+      <ol>
+        <li>每個陣列的每一維用一個字母代表。</li>
+        <li><b>出現在左邊、但沒出現在箭頭右邊的字母，就沿著那個字母加總</b>。</li>
+      </ol>
+    </div>
+<div class="code"><pre>print(np.einsum("i,i->", a, b))          <span class="c"># 32          內積</span>
+print(np.einsum("ij,jk->ik", A, B))      <span class="c"># [[19 22] [43 50]]  矩陣乘法</span>
+print(np.einsum("ij->ji", A))            <span class="c"># [[1 3] [2 4]]      轉置</span>
+print(np.einsum("ij->i", A))             <span class="c"># [3 7]              每一列加總</span></pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>"i,i-&gt;"</code><p>兩個向量都用 i，右邊什麼都沒有，所以沿著 i 加總：Σ a[i]·b[i]，就是內積的公式。</p></div>
+      <div class="ln"><code>"ij,jk-&gt;ik"</code><p>A 的維度叫 i、j，B 叫 j、k。j 沒出現在右邊，所以沿著 j 加總：C[i,k] = Σ<sub>j</sub> A[i,j]·B[j,k]，和第 2 節的公式一模一樣。</p></div>
+      <div class="ln"><code>"ij-&gt;ji"</code><p>沒有字母消失，所以不加總，只是把順序換過來 → 轉置。</p></div>
+      <div class="ln"><code>"ij-&gt;i"</code><p>j 消失 → 沿著 j 加總 → 每一列的總和，等於 <code>A.sum(axis=1)</code>。</p></div>
+    </div>
+    <div class="callout do"><b class="lab">動手練習 · 儲存格 4</b><p>打三個 einsum，和前面的結果比對。再自己寫一個「每一欄加總」的 einsum（答案應該等於 <code>A.sum(axis=0)</code>，也就是 [4 6]）。</p></div>
+  </div>
+
+  <!-- 5 -->
+  <div class="sec">
+    <h3>5. 迴圈 vs 向量化：差多少？</h3>
+    <p>照第 2 節的公式，用三層迴圈寫矩陣乘法：</p>
+<div class="code"><pre>def matmul_loop(A, B):
+    n, k = A.shape
+    k2, m = B.shape
+    C = np.zeros((n, m))
+    for i in range(n):              <span class="c"># C 的每一列</span>
+        for j in range(m):          <span class="c"># C 的每一欄</span>
+            s = 0.0
+            for t in range(k):      <span class="c"># 內積：沿著中間那一維加總</span>
+                s += A[i, t] * B[t, j]
+            C[i, j] = s
+    return C</pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>n, k = A.shape</code><p>shape 是一個 tuple，可以一次拆給兩個變數：n 是 A 的列數，k 是 A 的欄數。</p></div>
+      <div class="ln"><code>k2, m = B.shape</code><p>k2 應該要等於 k（shape 規則），這裡沒檢查，只是取出 m。</p></div>
+      <div class="ln"><code>for i / for j / for t</code><p>外面兩層決定「要算 C 的哪一格」，最裡面一層就是算一次內積。總共要乘 n × m × k 次。</p></div>
+    </div>
+    <p>在我的電腦上，100×100 的矩陣：三層迴圈約 <b>200 ms</b>，<code>P @ Q</code> 約 <b>0.2 ms</b>，<b>快了大約 1000 倍</b>，而且 <code>np.allclose</code> 確認答案一樣。（你的數字會不一樣，但倍數應該差不多。）</p>
+    <p>為什麼差這麼多？<code>@</code> 背後是一個叫 <b>BLAS</b> 的函式庫，用 C 和組合語言寫成，而且：</p>
+    <ul>
+      <li>不用每次都經過 Python 檢查型別（Day 1 學過）。</li>
+      <li>用 CPU 的 <b>SIMD</b> 指令，一個指令同時算 4 到 16 個乘法。</li>
+      <li>把資料切成小塊，讓它們留在 CPU 的快取（cache）裡，不用一直到記憶體拿。</li>
+      <li>多核心同時算。</li>
+    </ul>
+    <div class="callout c">
+      <b class="lab">韌體連結</b>
+      <p>在 MCU 上沒有 NumPy，但 ARM 有 <b>CMSIS-DSP</b> 和 <b>CMSIS-NN</b> 函式庫，裡面的矩陣乘法也用了 SIMD 指令。第 13 週寫 C 推論引擎時，你會親手體驗「同樣的三層迴圈，寫法不同，速度差好幾倍」。</p>
+    </div>
+    <div class="callout try">
+      <b class="lab">小技巧：%timeit</b>
+      <p>在 Interactive 視窗<b>下方的輸入框</b>打 <code>%timeit P @ Q</code>，它會自動跑很多次，算出平均時間，比自己用 perf_counter 準。注意 <code>%timeit</code> 是 Jupyter 專用的語法，<b>不能寫在 .py 檔裡</b>，不然 <code>python 檔名.py</code> 會出現語法錯誤。</p>
+    </div>
+    <div class="callout do"><b class="lab">動手練習 · 儲存格 5</b><p>把 matmul_loop 的三層迴圈寫完，用 time.perf_counter 計時兩種寫法（Day 1 儲存格 1 的寫法），印出兩個時間（ms）、快了幾倍，以及 <code>np.allclose</code> 的結果。</p></div>
+  </div>
+
+  <!-- 6 -->
+  <div class="sec">
+    <h3>6. 主練習：兩群點之間的距離矩陣</h3>
+    <p>有 N = 500 個點 A 和 M = 400 個點 B，每個點是 (x, y)。要算出一個 N × M 的表 D，D[i, j] = A 第 i 個點到 B 第 j 個點的距離：</p>
+    <div class="math" data-tex="D_{ij} = \sqrt{(x_i - x_j)^2 + (y_i - y_j)^2}"></div>
+    <p><b>為什麼 AI 需要這個？</b>k-NN（找最近的 k 個鄰居來分類）、k-means 分群、推薦系統找相似的東西，第一步都是算距離矩陣。</p>
+    <p>檔案裡已經有迴圈版 <code>dist_loop</code>，你要寫出<b>不用迴圈</b>的版本。</p>
+
+    <h4>關鍵：用 broadcasting 做出「每一對」的差</h4>
+    <p>Day 1 做乘法表時，(3, 1) × (1, 3) → (3, 3)，得到了「每一對」的乘積。今天一樣，只是每個點有 2 個座標，所以多一維：</p>
+<div class="code"><pre>A[:, None, :]    shape (500,   1, 2)   <span class="c"># 每個 A 點變成「直的一排」</span>
+B[None, :, :]    shape (  1, 400, 2)   <span class="c"># 每個 B 點變成「橫的一排」</span>
+相減             shape (500, 400, 2)   <span class="c"># 每一對 (i, j) 的 (dx, dy)</span></pre></div>
+    <p>用 Day 1 的規則靠右對齊檢查：2 對 2 相等、1 對 400 可以、500 對 1 可以 → 結果 (500, 400, 2)。</p>
+    <p>先用很小的例子手算，確定你懂了：</p>
+<div class="code"><pre>small_A = np.array([[0, 0], [1, 1]])            <span class="c"># 2 個點</span>
+small_B = np.array([[3, 4], [0, 1], [1, 1]])    <span class="c"># 3 個點</span>
+d = small_A[:, None, :] - small_B[None, :, :]
+print(d.shape)                                  <span class="c"># (2, 3, 2)</span>
+print(np.sqrt((d ** 2).sum(axis=2)).round(3))
+<span class="c"># [[5.    1.    1.414]
+#  [3.606 1.    0.   ]]</span></pre></div>
+    <ul>
+      <li>(0, 0) 到 (3, 4) 的距離是 5（3-4-5 直角三角形）。</li>
+      <li>(1, 1) 到 (1, 1) 是同一個點，距離 0。</li>
+      <li><code>(d ** 2).sum(axis=2)</code>：<code>**</code> 是次方，先把 dx、dy 平方，再沿著最後一維（axis=2，也就是 dx 和 dy 那一維）加起來。</li>
+      <li><code>.round(3)</code>：四捨五入到小數點後 3 位，方便看。</li>
+    </ul>
+
+    <details><summary>提示：兩行就能寫完</summary><div class="in">
+      <p>第一行用上面的 broadcasting 算出 diff，第二行平方、沿 axis=2 加總、再開根號（<code>np.sqrt</code>）。</p>
+    </div></details>
+    <details class="sol"><summary>看解答（先自己寫完再點）</summary><div class="in">
+<div class="code"><pre>diff = pts_a[:, None, :] - pts_b[None, :, :]    <span class="c"># (500, 400, 2)</span>
+D = np.sqrt((diff ** 2).sum(axis=2))            <span class="c"># (500, 400)</span>
+print(diff.shape, D.shape, np.allclose(D, D_loop))   <span class="c"># (500, 400, 2) (500, 400) True</span>
+
+<span class="c"># (d) 最近的一對點</span>
+k = D.argmin()                          <span class="c"># 攤平後最小值的位置（一個整數）</span>
+i, j = np.unravel_index(k, D.shape)     <span class="c"># 換回 (列, 欄)</span>
+print(i, j, D[i, j])</pre></div>
+      <ul>
+        <li><code>D.argmin()</code> 沒給 axis，會把整個 D 攤平成一維再找最小值的位置，得到一個整數（例如 199085）。</li>
+        <li><code>np.unravel_index(k, D.shape)</code> 把這個整數換回二維座標：199085 = 497 × 400 + 285 → (497, 285)。這跟 Day 1「從 C 的角度看」講的二維陣列位址算法是同一件事。</li>
+        <li>在我的電腦上，迴圈版約 110 ms，向量化約 4.5 ms。</li>
+      </ul>
+      <div class="callout c">
+        <b class="lab">進階：記憶體的取捨</b>
+        <p>diff 是 500 × 400 × 2 個 float64 = 3.2 MB。如果 N、M 都是 10 萬，就要 160 GB，記憶體會爆掉。實務上會用另一個公式，把它變成矩陣乘法，不用存 diff：</p>
+        <div class="math" data-tex="\|a - b\|^2 = \|a\|^2 + \|b\|^2 - 2\, a \cdot b"></div>
+<div class="code"><pre>sq = (pts_a**2).sum(1)[:, None] + (pts_b**2).sum(1)[None, :] - 2 * pts_a @ pts_b.T
+D2 = np.sqrt(np.maximum(sq, 0))     <span class="c"># maximum 防止浮點誤差產生極小的負數</span></pre></div>
+        <p>這又是「時間 / 空間取捨」：在記憶體很小的邊緣裝置上，這種改寫非常重要。</p>
+      </div>
+    </div></details>
+    <div class="callout do">
+      <b class="lab">動手練習 · 儲存格 6</b>
+      <p>把 <code>diff = None</code> 和 <code>D = None</code> 換成你的答案，取消 (c) 那行的註解，印出 <code>(500, 400, 2) (500, 400) True</code> 就完成了。有時間再做 (d)、(e)。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section class="part" id="algo">
+  <div class="parthead algo"><span class="eyebrow algo">演算法小課 · 約 20 分鐘</span><h2>二、陣列技巧：前後綴與原地標記</h2></div>
+
+  <div class="sec">
+    <h3>技巧 1：前綴 / 後綴</h3>
+    <p>問題：對每個位置 i，算出「除了自己以外，所有其他元素」的某種結果（乘積、最大值……）。暴力做法是每個 i 都重新掃一遍，O(n²)。</p>
+    <p>關鍵想法：「除了 i 以外」= 「i <b>左邊</b>的全部」+「i <b>右邊</b>的全部」。</p>
+    <ul>
+      <li><b>前綴</b> left[i]：i 左邊所有元素的結果，從左往右走一次就能全部算好。</li>
+      <li><b>後綴</b> right[i]：i 右邊所有元素的結果，從右往左走一次。</li>
+      <li>答案[i] = left[i] 和 right[i] 合起來。兩次 O(n)，總共 O(n)。</li>
+    </ul>
+    <p>用乘積當例子，nums = [1, 2, 3, 4]：</p>
+    <div class="tbl"><table>
+      <thead><tr><th>i</th><th class="mono">0</th><th class="mono">1</th><th class="mono">2</th><th class="mono">3</th></tr></thead>
+      <tbody>
+        <tr><td>nums</td><td class="mono">1</td><td class="mono">2</td><td class="mono">3</td><td class="mono">4</td></tr>
+        <tr><td>left（左邊全部的乘積）</td><td class="mono">1</td><td class="mono">1</td><td class="mono">1×2=2</td><td class="mono">1×2×3=6</td></tr>
+        <tr><td>right（右邊全部的乘積）</td><td class="mono">2×3×4=24</td><td class="mono">3×4=12</td><td class="mono">4</td><td class="mono">1</td></tr>
+        <tr><td><b>left × right</b></td><td class="mono"><b>24</b></td><td class="mono"><b>12</b></td><td class="mono"><b>8</b></td><td class="mono"><b>6</b></td></tr>
+      </tbody>
+    </table></div>
+    <p>最左邊沒有左邊，所以 left[0] = 1（乘法的「什麼都沒有」是 1，加法是 0）。這就是今天 238 題的解法。</p>
+
+    <div class="callout new">
+      <b class="lab">新語法：倒著跑的迴圈</b>
+<div class="code"><pre>for i in range(3, -1, -1):    <span class="c"># 3 2 1 0</span>
+    print(i, end=" ")</pre></div>
+      <p><code>range(開始, 結束, 間隔)</code>：從 n − 1 開始，每次 −1，到 −1 <b>之前</b>停（所以最後是 0）。寫成 <code>range(n - 1, -1, -1)</code> 就是從最後一個倒著走到第一個。<code>print(..., end=" ")</code> 讓 print 結尾印空白而不是換行。</p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>技巧 2：原地標記（把數值當索引）</h3>
+    <p>題目常常說：「陣列長度 n，每個數字都在 1 到 n 之間」。這句話是一個<b>暗號</b>：每個數字 v 都剛好可以對應到一個位置 v − 1。所以可以<b>用陣列自己當作「看過了沒」的紀錄表</b>，不用另外開 set。</p>
+    <p>做法：看到數字 v，就把 <code>nums[v - 1]</code> 變成<b>負數</b>，代表「v 出現過」。因為原本的值只是變號，用 <code>abs()</code> 還能拿回來。</p>
+    <p>例子：nums = [4, 3, 2, 7, 8, 2, 3, 1]，找出 1~8 裡沒出現的數字：</p>
+    <div class="tbl"><table>
+      <thead><tr><th>看到</th><th>標記位置</th><th class="mono">標記後的 nums</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">4</td><td class="mono">3</td><td class="mono">[4, 3, 2, -7, 8, 2, 3, 1]</td></tr>
+        <tr><td class="mono">3</td><td class="mono">2</td><td class="mono">[4, 3, -2, -7, 8, 2, 3, 1]</td></tr>
+        <tr><td class="mono">2（-2 取 abs）</td><td class="mono">1</td><td class="mono">[4, -3, -2, -7, 8, 2, 3, 1]</td></tr>
+        <tr><td class="mono">7（-7 取 abs）</td><td class="mono">6</td><td class="mono">[4, -3, -2, -7, 8, 2, -3, 1]</td></tr>
+        <tr><td class="mono">8</td><td class="mono">7</td><td class="mono">[4, -3, -2, -7, 8, 2, -3, -1]</td></tr>
+        <tr><td class="mono">2、3、1</td><td class="mono">1、2、0</td><td class="mono">[-4, -3, -2, -7, 8, 2, -3, -1]</td></tr>
+      </tbody>
+    </table></div>
+    <p>最後還是<b>正數</b>的位置是 4 和 5 → 代表 5 和 6 從沒出現過。這就是 C++ 448 題。如果標記時發現那格<b>已經是負的</b>，代表這個數字出現第二次了，就是 C++ 442 題。</p>
+    <div class="callout c">
+      <b class="lab">為什麼韌體工程師喜歡這招</b>
+      <p>額外空間 O(1)：不用 malloc、不用 set。在 RAM 只有幾 KB 的 MCU 上，能不開新陣列就不開。代價是<b>會改到原本的資料</b>，需要的話最後要再全部變回正數。</p>
+    </div>
+    <div class="callout ai">
+      <b class="lab">寫進 notes/patterns.md</b>
+<div class="code"><pre>模式 6 前後綴：答案[i] 需要「除了 i 以外」→ 左邊走一次存前綴、右邊走一次存後綴，合起來
+          可以只用答案陣列 + 一個變數，做到 O(1) 額外空間
+模式 7 原地標記：數值範圍是 1..n → 用 nums[v-1] 變負號代表「v 看過了」，讀值時用 abs()</pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section class="part" id="problems">
+  <div class="parthead algo"><span class="eyebrow algo">LeetCode · Python · 約 1.5 小時</span><h2>三、Python 4 題</h2></div>
+  <p class="muted" style="max-width:68ch">由簡單到難。每題限時 25 分鐘。寫完先自己分析時間和空間複雜度，再點開解答對照。</p>
+
+  <!-- 169 -->
+  <article class="prob">
+    <div class="ph"><span class="num">169</span><h3><a href="https://leetcode.com/problems/majority-element/" target="_blank" rel="noopener">Majority Element</a></h3><span class="lvl">Easy</span><span class="meta">計數 / 投票法</span></div>
+    <p>找出出現次數<b>超過一半</b>的數字（題目保證一定有）。例如 [2,2,1,1,1,2,2] → 2。進階：能不能只用 O(1) 額外空間？</p>
+    <details><summary>提示 1</summary><div class="in"><p>Counter 計數，找次數最多的。這是 O(n) 空間。</p></div></details>
+    <details><summary>提示 2：O(1) 空間</summary><div class="in"><p>想像一場投票：不同的數字兩兩「互相抵銷」。因為多數元素比其他全部加起來還多，抵銷到最後剩下的一定是它。</p></div></details>
+    <details class="sol"><summary>解答（兩種寫法 + C++，逐行解釋）</summary><div class="in">
+<div class="code"><pre><span class="c"># 寫法 1：計數</span>
+from collections import Counter
+
+class Solution:
+    def majorityElement(self, nums: list[int]) -&gt; int:
+        return Counter(nums).most_common(1)[0][0]</pre></div>
+      <p><code>most_common(1)</code> 回傳 <code>[(2, 4)]</code>，一個只有一組的 list；<code>[0]</code> 取出那一組 <code>(2, 4)</code>；再 <code>[0]</code> 取出數字 2。</p>
+<div class="code"><pre><span class="c"># 寫法 2：Boyer-Moore 投票法，O(1) 空間</span>
+class Solution:
+    def majorityElement(self, nums: list[int]) -&gt; int:
+        cand, count = None, 0
+        for x in nums:
+            if count == 0:
+                cand = x
+            count += 1 if x == cand else -1
+        return cand</pre></div>
+      <div class="callout new">
+        <b class="lab">新語法：條件運算式 <code>A if 條件 else B</code></b>
+        <p>條件成立就是 A，否則是 B，寫在一行裡。<code>count += 1 if x == cand else -1</code> 等同：</p>
+<div class="code"><pre>if x == cand:
+    count += 1
+else:
+    count -= 1</pre></div>
+      </div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>cand, count = None, 0</code><p>cand 是目前的「候選人」，count 是它目前的「淨票數」。<code>None</code> 是 Python 的「沒有值」。</p></div>
+        <div class="ln"><code>if count == 0: cand = x</code><p>票數歸零時，換現在這個數字當候選人。</p></div>
+        <div class="ln"><code>count += 1 if x == cand else -1</code><p>跟候選人一樣就 +1，不一樣就 −1（互相抵銷一票）。</p></div>
+      </div>
+      <p>手算 [2,2,1,1,1,2,2]：cand=2,count=1 → 2 → 1 → 0 → 換 cand=1,count=1 → 0 → 換 cand=2,count=1 → 2。剩下 2。</p>
+<div class="code"><pre><span class="c">// C++</span>
+class Solution {
+public:
+    int majorityElement(vector&lt;int&gt;&amp; nums) {
+        int cand = 0, count = 0;
+        for (int x : nums) {
+            if (count == 0) cand = x;
+            count += (x == cand) ? 1 : -1;
+        }
+        return cand;
+    }
+};</pre></div>
+      <p>C++ 的條件運算式寫成 <code>條件 ? A : B</code>，跟 Python 的順序不一樣。</p>
+    </div></details>
+  </article>
+
+  <!-- 36 -->
+  <article class="prob">
+    <div class="ph"><span class="num">36</span><h3><a href="https://leetcode.com/problems/valid-sudoku/" target="_blank" rel="noopener">Valid Sudoku</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">set · 二維索引</span></div>
+    <p>檢查一個填了一部分的 9×9 數獨盤面是否合法：每一列、每一欄、每個 3×3 小方塊裡，1~9 都不能重複。空格用 "." 表示。不需要檢查能不能解出來。</p>
+    <details><summary>提示 1</summary><div class="in"><p>就是「出現過嗎？」（模式 1）做 27 次：9 列、9 欄、9 個方塊，各一個 set。</p></div></details>
+    <details><summary>提示 2：格子 (r, c) 屬於第幾個方塊？</summary><div class="in">
+      <p><code>r // 3</code> 是第幾「排」方塊（0~2），<code>c // 3</code> 是第幾「行」方塊（0~2）。編號 = <code>(r // 3) * 3 + c // 3</code>，就是 Day 1 講過的「二維換一維」。</p>
+      <div class="tbl"><table class="grid" aria-label="方塊編號">
+        <tr><td>0</td><td>1</td><td>2</td></tr>
+        <tr><td>3</td><td class="h">4</td><td>5</td></tr>
+        <tr><td>6</td><td>7</td><td>8</td></tr>
+      </table></div>
+      <p>例如 (4, 5)：4 // 3 = 1、5 // 3 = 1 → 1 × 3 + 1 = 4，正中間那塊。</p>
+    </div></details>
+    <details class="sol"><summary>解答（逐行解釋 + C++）</summary><div class="in">
+<div class="code"><pre>class Solution:
+    def isValidSudoku(self, board: list[list[str]]) -&gt; bool:
+        rows = [set() for _ in range(9)]
+        cols = [set() for _ in range(9)]
+        boxes = [set() for _ in range(9)]
+        for r in range(9):
+            for c in range(9):
+                v = board[r][c]
+                if v == ".":
+                    continue
+                b = (r // 3) * 3 + c // 3
+                if v in rows[r] or v in cols[c] or v in boxes[b]:
+                    return False
+                rows[r].add(v)
+                cols[c].add(v)
+                boxes[b].add(v)
+        return True</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>rows = [set() for _ in range(9)]</code><p>9 個<b>各自獨立</b>的 set，rows[r] 記錄第 r 列出現過哪些數字。（又是不能寫 <code>[set()] * 9</code> 的坑。）</p></div>
+        <div class="ln"><code>if v == ".": continue</code><p><code>continue</code> 是「跳過這一輪剩下的程式，直接進入下一輪」。空格不用檢查。</p></div>
+        <div class="ln"><code>if v in rows[r] or v in cols[c] or v in boxes[b]</code><p>這一列、這一欄、這一塊，只要有一個已經有 v，就重複了。</p></div>
+      </div>
+      <p>盤面固定 9×9，所以時間和空間都是 O(1)（81 格）。</p>
+<div class="code"><pre><span class="c">// C++：用 bool 陣列代替 set，更快</span>
+class Solution {
+public:
+    bool isValidSudoku(vector&lt;vector&lt;char&gt;&gt;&amp; board) {
+        bool row[9][9] = {}, col[9][9] = {}, box[9][9] = {};
+        for (int r = 0; r &lt; 9; r++) {
+            for (int c = 0; c &lt; 9; c++) {
+                if (board[r][c] == '.') continue;
+                int d = board[r][c] - '1';
+                int b = (r / 3) * 3 + c / 3;
+                if (row[r][d] || col[c][d] || box[b][d]) return false;
+                row[r][d] = col[c][d] = box[b][d] = true;
+            }
+        }
+        return true;
+    }
+};</pre></div>
+      <ul>
+        <li><code>bool row[9][9] = {};</code>：二維 bool 陣列，<code>= {}</code> 全部初始化成 false。row[r][d] 代表「第 r 列有沒有數字 d+1」。</li>
+        <li><code>board[r][c] - '1'</code>：字元 '1'~'9' 換成 0~8，跟 Day 1 的 <code>c - 'a'</code> 同一招。</li>
+        <li><code>row[r][d] = col[c][d] = box[b][d] = true;</code>：連續賦值，三個都設成 true。</li>
+      </ul>
+    </div></details>
+  </article>
+
+  <!-- 238 -->
+  <article class="prob">
+    <div class="ph"><span class="num">238</span><h3><a href="https://leetcode.com/problems/product-of-array-except-self/" target="_blank" rel="noopener">Product of Array Except Self</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">模式 6 前後綴 · O(n)</span></div>
+    <p>回傳一個陣列，第 i 格是「除了 nums[i] 以外所有元素的乘積」。<b>不能用除法</b>，要 O(n)。例如 [1,2,3,4] → [24,12,8,6]。進階：除了答案陣列，只用 O(1) 額外空間。</p>
+    <details><summary>提示</summary><div class="in"><p>第二部分技巧 1 的表格就是這題。進階版：先把前綴乘積直接存進答案陣列，第二次從右往左走時，用一個變數記住「右邊的乘積」，邊走邊乘上去。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋 + C++）</summary><div class="in">
+<div class="code"><pre>class Solution:
+    def productExceptSelf(self, nums: list[int]) -&gt; list[int]:
+        n = len(nums)
+        ans = [1] * n
+        left = 1
+        for i in range(n):
+            ans[i] = left
+            left *= nums[i]
+        right = 1
+        for i in range(n - 1, -1, -1):
+            ans[i] *= right
+            right *= nums[i]
+        return ans</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>ans[i] = left; left *= nums[i]</code><p>left 永遠是「i 左邊全部的乘積」。<b>先存、再乘上自己</b>，順序很重要：存的時候還不包含 nums[i]。跑完後 ans = [1, 1, 2, 6]，就是前綴表格那一列。</p></div>
+        <div class="ln"><code>for i in range(n - 1, -1, -1)</code><p>從最後一個倒著走回第一個。</p></div>
+        <div class="ln"><code>ans[i] *= right; right *= nums[i]</code><p>right 是「i 右邊全部的乘積」。一樣先用、再乘上自己。ans[i] 本來是左邊的乘積，乘上右邊的乘積，就是答案。</p></div>
+      </div>
+      <p>為什麼不能用除法？「全部乘起來 ÷ 自己」看起來比較簡單，但只要陣列裡有 0 就會除以零。試試 [-1,1,0,-3,3] → 答案是 [0,0,9,0,0]。</p>
+<div class="code"><pre><span class="c">// C++</span>
+class Solution {
+public:
+    vector&lt;int&gt; productExceptSelf(vector&lt;int&gt;&amp; nums) {
+        int n = nums.size();
+        vector&lt;int&gt; ans(n, 1);
+        int left = 1;
+        for (int i = 0; i &lt; n; i++) {
+            ans[i] = left;
+            left *= nums[i];
+        }
+        int right = 1;
+        for (int i = n - 1; i &gt;= 0; i--) {
+            ans[i] *= right;
+            right *= nums[i];
+        }
+        return ans;
+    }
+};</pre></div>
+      <p><code>int n = nums.size();</code> 先把長度轉成 int 存起來。倒著跑的迴圈 <code>i &gt;= 0</code> 一定要用 int，原因見第四部分的警告。</p>
+    </div></details>
+  </article>
+
+  <!-- 128 -->
+  <article class="prob">
+    <div class="ph"><span class="num">128</span><h3><a href="https://leetcode.com/problems/longest-consecutive-sequence/" target="_blank" rel="noopener">Longest Consecutive Sequence</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">set · O(n)</span></div>
+    <p>陣列沒有排序，找出「數值連續」的最長序列長度，要 O(n)。例如 [100,4,200,1,3,2] → 4（1, 2, 3, 4）。</p>
+    <details><summary>提示 1</summary><div class="in"><p>排序後再找是 O(n log n)，不符合要求。把所有數字放進 set，查「x + 1 在不在」只要 O(1)。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>如果每個數字都往右數，[1,2,3,4] 會被數 4 + 3 + 2 + 1 次，變成 O(n²)。只從「序列的起點」開始數：x − 1 不在 set 裡，x 才是起點。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋 + C++）</summary><div class="in">
+<div class="code"><pre>class Solution:
+    def longestConsecutive(self, nums: list[int]) -&gt; int:
+        s = set(nums)
+        best = 0
+        for x in s:
+            if x - 1 not in s:
+                y = x
+                while y + 1 in s:
+                    y += 1
+                best = max(best, y - x + 1)
+        return best</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>for x in s</code><p>走 set 而不是 nums，重複的數字只會處理一次。</p></div>
+        <div class="ln"><code>if x - 1 not in s</code><p>x 前面沒有數字了，x 才是一段連續序列的<b>起點</b>。不是起點就跳過。</p></div>
+        <div class="ln"><code>while y + 1 in s: y += 1</code><p>從起點一直往右數，數到斷掉為止。</p></div>
+        <div class="ln"><code>best = max(best, y - x + 1)</code><p>這段序列的長度是 y − x + 1（例如 1 到 4 是 4 個）。</p></div>
+      </div>
+      <p><b>為什麼是 O(n)？</b>看起來有兩層迴圈，但 while 只會從起點開始跑，每個數字在 while 裡最多被走過一次。所以全部加起來是 O(n)。這種分析叫「均攤」，看的是總共走了幾步，不是迴圈有幾層。</p>
+<div class="code"><pre><span class="c">// C++</span>
+class Solution {
+public:
+    int longestConsecutive(vector&lt;int&gt;&amp; nums) {
+        unordered_set&lt;int&gt; s(nums.begin(), nums.end());
+        int best = 0;
+        for (int x : s) {
+            if (s.count(x - 1)) continue;
+            int y = x;
+            while (s.count(y + 1)) y++;
+            best = max(best, y - x + 1);
+        }
+        return best;
+    }
+};</pre></div>
+    </div></details>
+  </article>
+</section>
+
+<!-- ============ PART 4 ============ -->
+<section class="part" id="cpp">
+  <div class="parthead c"><span class="eyebrow c">LeetCode · C++ · 約 1.5 小時</span><h2>四、C++ 新語法 ＋ 另外 4 題</h2></div>
+  <div class="sec">
+    <h3>1. 今天會用到的語法</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>C++</th><th>意思</th><th>Python 對照</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">vector&lt;int&gt; out(n, 0);</td><td>n 個 0</td><td class="mono">[0] * n</td></tr>
+        <tr><td class="mono">for (int i = n - 1; i &gt;= 0; i--)</td><td>倒著走</td><td class="mono">range(n-1, -1, -1)</td></tr>
+        <tr><td class="mono">abs(x)</td><td>絕對值（<code>#include &lt;cstdlib&gt;</code>）</td><td class="mono">abs(x)</td></tr>
+        <tr><td class="mono">cond ? a : b</td><td>條件運算式</td><td class="mono">a if cond else b</td></tr>
+        <tr><td class="mono">continue;</td><td>跳到下一輪</td><td class="mono">continue</td></tr>
+        <tr><td class="mono">bool seen[9][9] = {};</td><td>二維陣列，全部 false</td><td class="mono">[[False]*9 for _ in range(9)]</td></tr>
+        <tr><td class="mono">max(a, b)</td><td>兩個裡較大的</td><td class="mono">max(a, b)</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout warn">
+      <b class="lab">倒著跑的迴圈：千萬不要用 size_t / unsigned</b>
+<div class="code"><pre>for (size_t i = v.size() - 1; i &gt;= 0; i--)   <span class="c">// ❌ 無窮迴圈！</span>
+for (int i = (int)v.size() - 1; i &gt;= 0; i--) <span class="c">// ✅</span></pre></div>
+      <p>size_t 是無號整數，永遠 ≥ 0，所以 <code>i &gt;= 0</code> 永遠成立。i 從 0 再減 1，不會變成 −1，而是繞回一個超大的數（18446744073709551615），接著用它當索引就會當機。加上 <code>-Wall -Wextra</code> 的話，編譯器會警告 <code>comparison of unsigned expression in '&gt;= 0' is always true</code>。這就是 Day 2 warn.c 那個有號 / 無號問題的親戚，明天的 C 課會專門講。</p>
+    </div>
+
+    <div class="callout do">
+      <b class="lab">動手練習 · cpp/day03_basics.cpp</b>
+      <ol>
+        <li><code>prefixSums</code>：用一個變數 run 累加，每一步存進 out[i]。</li>
+        <li><code>suffixMax</code>：從右往左走，out[i] = max(nums[i], out[i + 1])，最右邊那格就是自己。</li>
+        <li><code>isPermutation</code>：用原地標記。看到 x，位置是 <code>abs(x) - 1</code>；如果那格已經是負的，代表重複了，回傳 false；否則把它變負。全部走完就是 true。</li>
+      </ol>
+      <p>Ctrl+Shift+B 執行，三行都和 expected 一樣，就去 LeetCode。</p>
+    </div>
+
+    <h3>今天的 C++ 4 題</h3>
+    <p>和 Python 不同的 4 題，用的是第二部分的兩個技巧。每題限時 20 分鐘。</p>
+  </div>
+
+  <!-- 448 -->
+  <article class="prob">
+    <div class="ph"><span class="num">448</span><h3><a href="https://leetcode.com/problems/find-all-numbers-disappeared-in-an-array/" target="_blank" rel="noopener">Find All Numbers Disappeared in an Array</a></h3><span class="lvl">Easy</span><span class="meta">C++ · 模式 7 原地標記</span></div>
+    <p>長度 n，每個數字都在 1~n 之間，找出 1~n 裡沒出現的數字。進階：不用額外空間（回傳的答案不算）。例如 [4,3,2,7,8,2,3,1] → [5,6]。</p>
+    <details><summary>提示</summary><div class="in"><p>第二部分技巧 2 的表格就是這題。第一次走：把 nums[abs(x) − 1] 變負。第二次走：還是正數的位置 i，代表 i + 1 沒出現。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    vector&lt;int&gt; findDisappearedNumbers(vector&lt;int&gt;&amp; nums) {
+        for (int x : nums) {
+            int i = abs(x) - 1;
+            if (nums[i] &gt; 0) nums[i] = -nums[i];
+        }
+        vector&lt;int&gt; ans;
+        for (int i = 0; i &lt; (int)nums.size(); i++)
+            if (nums[i] &gt; 0) ans.push_back(i + 1);
+        return ans;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>for (int x : nums)</code><p>x 是複製出來的值，不是參考。前面的格子可能已經被改成負的，所以下一行要取 abs。</p></div>
+        <div class="ln"><code>int i = abs(x) - 1;</code><p>數字 v 對應的位置是 v − 1（數字從 1 開始，索引從 0 開始）。</p></div>
+        <div class="ln"><code>if (nums[i] &gt; 0) nums[i] = -nums[i];</code><p>只有還是正的才變號。如果不檢查，同一個數字出現兩次，就會負負得正，把標記抵銷掉。</p></div>
+        <div class="ln"><code>if (nums[i] &gt; 0) ans.push_back(i + 1);</code><p>從沒被標記的位置 i，代表數字 i + 1 沒出現過。</p></div>
+      </div>
+    </div></details>
+  </article>
+
+  <!-- 442 -->
+  <article class="prob">
+    <div class="ph"><span class="num">442</span><h3><a href="https://leetcode.com/problems/find-all-duplicates-in-an-array/" target="_blank" rel="noopener">Find All Duplicates in an Array</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">C++ · 模式 7 原地標記</span></div>
+    <p>長度 n，數字都在 1~n 之間，每個數字出現一次或兩次。找出所有出現兩次的數字，O(n) 時間、O(1) 額外空間。例如 [4,3,2,7,8,2,3,1] → [2,3]。</p>
+    <details><summary>提示</summary><div class="in"><p>跟 448 幾乎一樣，只改一個地方：標記前先看那格，<b>已經是負的</b>就代表這個數字之前出現過。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    vector&lt;int&gt; findDuplicates(vector&lt;int&gt;&amp; nums) {
+        vector&lt;int&gt; ans;
+        for (int x : nums) {
+            int i = abs(x) - 1;
+            if (nums[i] &lt; 0) ans.push_back(abs(x));
+            else nums[i] = -nums[i];
+        }
+        return ans;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>if (nums[i] &lt; 0) ans.push_back(abs(x));</code><p><b>先查</b>：已經被標過了 → 第二次看到，加進答案。注意要放 <code>abs(x)</code>，因為 x 本身可能已經被改成負的。</p></div>
+        <div class="ln"><code>else nums[i] = -nums[i];</code><p><b>再放</b>：第一次看到，做標記。又是 Two Sum 的「先查再放」。</p></div>
+      </div>
+    </div></details>
+  </article>
+
+  <!-- 2483 -->
+  <article class="prob">
+    <div class="ph"><span class="num">2483</span><h3><a href="https://leetcode.com/problems/minimum-penalty-for-a-shop/" target="_blank" rel="noopener">Minimum Penalty for a Shop</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">C++ · 模式 6 前後綴</span></div>
+    <p>字串 customers 的第 i 個字元代表第 i 小時有沒有客人（'Y' 有、'N' 沒有）。商店在第 j 小時關門（j 從 0 到 n）：<b>開著卻沒客人</b>（j 之前的 'N'）罰 1，<b>關了卻有客人</b>（j 之後的 'Y'）罰 1。回傳罰分最少的最早關門時間。例如 "YYNY" → 2。</p>
+    <details><summary>提示 1</summary><div class="in"><p>罰分(j) = 「j 左邊的 N 個數」（前綴）+「j 右邊的 Y 個數」（後綴）。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>不用真的存兩個陣列。j = 0 時罰分就是全部 Y 的個數。每往右移一小時：如果經過的是 'Y'，那個客人從「關了卻來」變成「有服務到」，罰分 −1；如果是 'N'，從「關了沒差」變成「開著沒客人」，罰分 +1。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    int bestClosingTime(string customers) {
+        int penalty = 0;
+        for (char c : customers)
+            if (c == 'Y') penalty++;
+        int best = penalty, bestHour = 0;
+        for (int j = 0; j &lt; (int)customers.size(); j++) {
+            if (customers[j] == 'Y') penalty--;
+            else penalty++;
+            if (penalty &lt; best) {
+                best = penalty;
+                bestHour = j + 1;
+            }
+        }
+        return bestHour;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>for (char c : customers) if (c == 'Y') penalty++;</code><p>第 0 小時就關門：每個 Y 都是罰分。</p></div>
+        <div class="ln"><code>int best = penalty, bestHour = 0;</code><p>目前最好的罰分和對應的關門時間。</p></div>
+        <div class="ln"><code>if (customers[j] == 'Y') penalty--; else penalty++;</code><p>關門時間從 j 移到 j + 1，第 j 小時變成「開著」，依提示 2 更新罰分。</p></div>
+        <div class="ln"><code>if (penalty &lt; best)</code><p>用 <code>&lt;</code> 而不是 <code>&lt;=</code>：罰分一樣時保留比較早的時間，題目要的就是最早的。</p></div>
+      </div>
+      <p>手算 "YYNY"：j=0 罰 3 → 過 Y：2（j=1）→ 過 Y：1（j=2）→ 過 N：2（j=3）→ 過 Y：1（j=4，但不比 1 小）。答案 2。</p>
+    </div></details>
+  </article>
+
+  <!-- 229 -->
+  <article class="prob">
+    <div class="ph"><span class="num">229</span><h3><a href="https://leetcode.com/problems/majority-element-ii/" target="_blank" rel="noopener">Majority Element II</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">C++ · 投票法進階</span></div>
+    <p>找出所有出現次數<b>超過 n/3</b> 的數字。進階：O(n) 時間、O(1) 空間。例如 [3,2,3] → [3]；[1,2] → [1,2]。</p>
+    <details><summary>提示 1</summary><div class="in"><p>超過 n/3 的數字<b>最多只有 2 個</b>（3 個的話加起來就超過 n 了）。所以用 Python 169 題的投票法，但同時保留<b>兩個</b>候選人。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>看到一個數字：是候選人 1 就 +1；是候選人 2 就 +1；有一個候選人票數是 0，就讓它當新候選人；都不是，兩個候選人各 −1（三個不同的數字互相抵銷）。最後要<b>再數一次</b>，確認兩個候選人真的超過 n/3，因為投票法只保證「如果有，就是它們」。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    vector&lt;int&gt; majorityElement(vector&lt;int&gt;&amp; nums) {
+        int c1 = 0, c2 = 1, n1 = 0, n2 = 0;
+        for (int x : nums) {
+            if (x == c1) n1++;
+            else if (x == c2) n2++;
+            else if (n1 == 0) { c1 = x; n1 = 1; }
+            else if (n2 == 0) { c2 = x; n2 = 1; }
+            else { n1--; n2--; }
+        }
+        n1 = n2 = 0;
+        for (int x : nums) {
+            if (x == c1) n1++;
+            else if (x == c2) n2++;
+        }
+        vector&lt;int&gt; ans;
+        int n = nums.size();
+        if (n1 &gt; n / 3) ans.push_back(c1);
+        if (n2 &gt; n / 3) ans.push_back(c2);
+        return ans;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>int c1 = 0, c2 = 1, n1 = 0, n2 = 0;</code><p>兩個候選人一開始故意設成<b>不同</b>的值（0 和 1）。如果都設成 0，同一個數字可能同時被當成兩個候選人，結果就重複了。</p></div>
+        <div class="ln"><code>if (x == c1) ... else if (x == c2) ...</code><p>順序很重要：<b>先比對</b>是不是現有的候選人，<b>再考慮</b>換人。如果先換人，同一個數字可能佔掉兩個候選人位置。</p></div>
+        <div class="ln"><code>else { n1--; n2--; }</code><p>x 和兩個候選人都不一樣：三個不同的數字一起抵銷掉。</p></div>
+        <div class="ln"><code>n1 = n2 = 0; 再數一次</code><p>投票法只能找出「可能」的人選，必須再算一次真實票數。例如 [1,2,3]，最後剩下的候選人其實都只出現一次。</p></div>
+        <div class="ln"><code>if (n1 &gt; n / 3)</code><p>n / 3 是整數除法；「超過」用 <code>&gt;</code>。</p></div>
+      </div>
+    </div></details>
+  </article>
+</section>
+
+<!-- ============ PART 5 ============ -->
+<section class="part" id="wrap">
+  <div class="parthead ok"><span class="eyebrow ok">收尾 · 10 分鐘</span><h2>五、今天的檢核</h2></div>
+  <div class="sec">
+    <ul class="check" id="checklist">
+      <li><label><input type="checkbox" id="ck1">能手算 2×2 矩陣乘法，說出 (m, n) @ (n, p) 的 shape 規則</label></li>
+      <li><label><input type="checkbox" id="ck2">知道 * 和 @ 的差別，看得懂 matmul 的 shape 錯誤訊息</label></li>
+      <li><label><input type="checkbox" id="ck3">能說出 Y = X @ W + b 每個東西的 shape 和意思</label></li>
+      <li><label><input type="checkbox" id="ck4">看懂 "ij,jk-&gt;ik" 為什麼是矩陣乘法</label></li>
+      <li><label><input type="checkbox" id="ck5">儲存格 5 計時完成；儲存格 6 印出 True</label></li>
+      <li><label><input type="checkbox" id="ck6">day03_basics.cpp 三個練習都正確</label></li>
+      <li><label><input type="checkbox" id="ck7">Python 4 題（169、36、238、128）全部 Accepted</label></li>
+      <li><label><input type="checkbox" id="ck8">C++ 4 題（448、442、2483、229）全部 Accepted</label></li>
+      <li><label><input type="checkbox" id="ck9">模式 6、7 寫進 notes/patterns.md</label></li>
+    </ul>
+    <p class="muted" style="font-size:13px">勾選只存在這個瀏覽器。全部做完跟我說「Day 3 寫完了」，我幫你 commit 推到 GitHub。</p>
+  </div>
+  <div class="callout ai">
+    <b class="lab">明天 Day 4 預告</b>
+    <p>C 課程「型別與整數陷阱」：為什麼韌體一律用 <code>uint8_t</code>、<code>int32_t</code>；有號 / 無號比較；為什麼 <code>-1 &lt; 1u</code> 是 false；整數溢位。今天那個 size_t 倒數迴圈的坑，明天會徹底搞懂。演算法是雙指標：左右夾擠與快慢指標。</p>
+  </div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+document.querySelectorAll(".math").forEach(el=>{
+  const tex=el.dataset.tex;
+  try{ if(window.katex){katex.render(tex,el,{output:"mathml",displayMode:true,throwOnError:false})} else el.textContent=tex }
+  catch(e){ el.textContent=tex }
+});
+document.querySelectorAll(".code").forEach(box=>{
+  const pre=box.querySelector("pre"); if(!pre)return;
+  const b=document.createElement("button"); b.type="button"; b.className="copy"; b.textContent="複製";
+  b.addEventListener("click",()=>{
+    const txt=pre.innerText;
+    const done=()=>{b.textContent="已複製";setTimeout(()=>b.textContent="複製",1500)};
+    try{ navigator.clipboard.writeText(txt).then(done,()=>sel(pre)) }catch(e){ sel(pre) }
+  });
+  box.appendChild(b);
+});
+function sel(el){const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r)}
+const KEY="day03.checks";
+let st={}; try{st=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+document.querySelectorAll("#checklist input").forEach(i=>{
+  i.checked=!!st[i.id];
+  i.addEventListener("change",()=>{st[i.id]=i.checked;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}});
+});
+</script>
+</body>
+</html>

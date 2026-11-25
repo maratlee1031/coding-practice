@@ -154,11 +154,11 @@ pre{margin:0;background:var(--sunk);border-radius:8px;padding:12px 14px;overflow
   <div class="routine">
     <div class="slot ai"><span class="t">45–60 分</span><b>今日課程</b><span class="muted">讀重點 → 跟著打一次 → 做練習題。一、三、五是 AI，二、四、六是 C/C++。</span></div>
     <div class="slot algo"><span class="t">15 分</span><b>演算法小課</b><span class="muted">看當天的解題模式與模板，先在紙上寫出模板再開題。</span></div>
-    <div class="slot algo"><span class="t">約 1.5 小時</span><b>Python 4 題</b><span class="muted">在 LeetCode 上直接寫。每題限時 25 分鐘，超時就看解答，理解後關掉自己重寫，並在 LeetCode 把這題加進「重寫」收藏清單。</span></div>
+    <div class="slot algo"><span class="t">約 1.5 小時</span><b>Python 4 題</b><span class="muted">在 LeetCode 上直接寫。每題限時 25 分鐘，超時就看解答，理解後關掉，從空白自己寫一次。</span></div>
     <div class="slot c"><span class="t">約 1 小時</span><b>C++ 4 題</b><span class="muted">LeetCode 語言切到 C++。和 Python 是不同的 4 題，但用同一個解題模式，每題限時 20 分鐘。</span></div>
     <div class="slot ok"><span class="t">10 分</span><b>收尾</b><span class="muted">每題寫一句「看到什麼特徵 → 用什麼方法」，打勾記錄進度。</span></div>
   </div>
-  <p class="note">週日是複習日：重寫本週卡住的題目（不看答案）＋完成週專案。</p>
+  <p class="note">週日是複習日：寫一份依本週題型出的新題（類似 LeetCode）＋完成週專案。</p>
 </section>
 
 <section style="display:flex;flex-direction:column;gap:14px">
@@ -179,7 +179,7 @@ pre{margin:0;background:var(--sunk);border-radius:8px;padding:12px 14px;overflow
     <ol>
       <li><b>先講再寫</b>：開題後先用 2 分鐘寫下思路與時間複雜度，再寫程式。</li>
       <li><b>限時 25 分</b>：卡住不硬撐。看解答後關掉，從空白重寫一次。</li>
-      <li><b>標記卡住的題目</b>：在 LeetCode 題目頁按星號，加進自己建的「重寫」清單（Favorite list）。週日從清單裡重寫，一次過就從清單移除。</li>
+      <li><b>週日複習題</b>：不重寫舊題，改寫一份依本週題型新出的題目（Python 和 C++），附自動測試，寫完直接知道對不對。</li>
       <li><b>C++ 那 4 題</b>：不要對著 Python 版翻譯，關掉 Python 解答，從空白寫。注意 <span class="mono">int</span> 溢位（需要時用 <span class="mono">long long</span>）、<span class="mono">vector</span> 越界，以及函式參數用 <span class="mono">const vector&lt;int&gt;&amp;</span> 傳參考，避免複製。</li>
       <li>前四週題目偏簡單是刻意的：先把模式練熟，第 9 週起難度明顯上升。</li>
     </ol>
@@ -433,8 +433,8 @@ function render(){
   });
   const sid=`w${wk+1}d7`, sIdx=wk*7+6, sdt=new Date(parseD(start).getTime()+sIdx*DAYMS), sT=sIdx===ti, sD=!!done[sid];
   html+=`<article class="day${sT?" today":""}${sD?" done":""}" id="${sid}"><div class="dh"><span class="n">D${sIdx+1}</span><span class="date">${fmt(sdt)}（日）</span>${sT?'<span class="badge-today">今天</span>':""}<span class="sp"></span><label><input type="checkbox" data-k="${sid}" ${sD?"checked":""}> 今天完成</label></div>
-    <div class="review"><span class="lbl algo">複習日</span><h3>卡題重寫 + 週專案</h3>
-    <ul class="pts"><li>LeetCode「重寫」清單裡的題目全部從空白重寫一次，不看答案；一次過就移出清單</li><li>更新 patterns.md：本週學到的每種解題模式寫一段模板</li><li>完成上面的週專案，把程式碼推上 GitHub</li></ul></div></article>`;
+    <div class="review"><span class="lbl algo">複習日</span><h3>本週複習題 + 週專案</h3>
+    <ul class="pts"><li>寫本週複習題：依這週的題型新出的題目（類似 LeetCode，Python 4 題 + C++ 4 題），在 VS Code 寫，附自動測試</li><li>更新 patterns.md：本週學到的每種解題模式寫一段模板</li><li>完成上面的週專案，把程式碼推上 GitHub</li></ul></div></article>`;
   document.getElementById("days").innerHTML=html;
   // progress
   const dayKeys=Object.keys(done).filter(k=>/^w\d+d\d$/.test(k)&&done[k]).length;
