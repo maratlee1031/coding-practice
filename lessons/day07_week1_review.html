@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 7 第 1 週複習</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: 單欄講義（約 68ch）。每段程式碼後面接「逐行解釋」與「自己試試看」，三段課程以色帶標示軌道 */
+:root{
+  --bg:#f4f5f8; --surface:#ffffff; --sunk:#eceef3; --fg:#171c28; --muted:#586174; --line:#dadfe7;
+  --algo:#4338ca; --ai:#b4420c; --c:#0b6e66; --accent:#1d4ed8; --ok:#15803d; --warn:#a16207;
+  --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1218; --surface:#171b23; --sunk:#1e232d; --fg:#e5e8ee; --muted:#9aa3b3; --line:#2a303c;
+  --algo:#a5b4fc; --ai:#fb923c; --c:#5eead4; --accent:#8fb0ff; --ok:#4ade80; --warn:#facc15; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1218; --surface:#171b23; --sunk:#1e232d; --fg:#e5e8ee; --muted:#9aa3b3; --line:#2a303c;
+  --algo:#a5b4fc; --ai:#fb923c; --c:#5eead4; --accent:#8fb0ff; --ok:#4ade80; --warn:#facc15; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.8;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:780px;margin:0 auto;padding-block:40px 96px;display:flex;flex-direction:column;gap:64px}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.35}
+h1{font-size:clamp(28px,5vw,38px);font-weight:900}
+h2{font-size:24px;font-weight:900}
+h3{font-size:19px;font-weight:700;margin-top:8px}
+h4{font-size:16px;font-weight:700;margin-top:6px}
+p{margin:0}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.muted{color:var(--muted)}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.part{display:flex;flex-direction:column;gap:32px}
+.parthead{display:flex;flex-direction:column;gap:6px;padding-left:14px;border-left:4px solid var(--line)}
+.parthead.ai{border-color:var(--ai)} .parthead.algo{border-color:var(--algo)} .parthead.ok{border-color:var(--ok)} .parthead.c{border-color:var(--c)}
+.parthead .eyebrow.ai{color:var(--ai)} .parthead .eyebrow.algo{color:var(--algo)} .parthead .eyebrow.ok{color:var(--ok)} .parthead .eyebrow.c{color:var(--c)}
+.sec{display:flex;flex-direction:column;gap:14px}
+.sec>p,.sec>ul,.sec>ol{max-width:68ch}
+ul,ol{margin:0;padding-left:22px}
+li+li{margin-top:4px}
+
+.sched{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.sched div{border-top:3px solid var(--line);padding-top:8px;font-size:14px;min-width:0}
+.sched .t{font-family:var(--mono);font-size:13px;color:var(--muted);display:block}
+.sched .ai{border-color:var(--ai)} .sched .algo{border-color:var(--algo)} .sched .ok{border-color:var(--ok)} .sched .c{border-color:var(--c)}
+
+.code{position:relative;min-width:0}
+pre{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;
+  font-family:var(--mono);font-size:13.5px;line-height:1.6;tab-size:4}
+pre .c{color:var(--muted)}
+.copy{position:absolute;top:6px;right:6px;font:12px var(--sans);padding:3px 9px;border-radius:5px;border:1px solid var(--line);
+  background:var(--surface);color:var(--muted);cursor:pointer}
+.copy:hover{color:var(--fg);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* 逐行解釋 */
+.lines{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.lines>.lh{font-size:12px;letter-spacing:.08em;font-weight:700;color:var(--muted);padding:8px 14px;background:var(--sunk)}
+.ln{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-top:1px solid var(--line);font-size:15px}
+.ln>code{background:none;padding:0;font-size:13.5px;font-weight:600;white-space:pre-wrap;color:var(--fg)}
+.ln ul{margin-top:2px}
+
+.callout{border-radius:8px;padding:12px 16px;font-size:15px;background:var(--sunk);display:flex;flex-direction:column;gap:8px}
+.callout b.lab{font-size:12px;letter-spacing:.08em}
+.callout.c b.lab{color:var(--c)} .callout.warn b.lab{color:var(--warn)} .callout.ai b.lab{color:var(--ai)}
+.callout.try{background:transparent;border:1px dashed var(--accent)} .callout.try b.lab{color:var(--accent)}
+.callout.new{background:transparent;border-left:4px solid var(--algo);border-radius:0 8px 8px 0} .callout.new b.lab{color:var(--algo)}
+.callout.do{background:transparent;border:1px solid var(--ok)} .callout.do b.lab{color:var(--ok)}
+.math{overflow-x:auto;padding:6px 0;font-size:1.1em}
+.math math{font-size:1.15em}
+
+table{border-collapse:collapse;font-size:14px;width:100%}
+.tbl{overflow-x:auto}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;font-size:13px;color:var(--muted)}
+td.mono,th.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.y{color:var(--ok);font-weight:700} .n{color:var(--warn);font-weight:700}
+
+details{border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+details>summary{cursor:pointer;padding:10px 14px;font-weight:500;font-size:15px;list-style:none;display:flex;gap:8px;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details>.in{padding:0 14px 14px;display:flex;flex-direction:column;gap:12px}
+details.sol>summary{color:var(--ok)}
+
+.quiz{display:flex;flex-direction:column;gap:8px}
+.q{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;font-size:15px}
+.q .k{font-family:var(--mono);color:var(--muted);font-size:13px}
+.q code{white-space:normal;overflow-wrap:anywhere}
+
+.prob{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 18px;display:flex;flex-direction:column;gap:12px}
+.prob .ph{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.prob .num{font-family:var(--mono);font-weight:600;color:var(--algo)}
+.prob .lvl{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--ok);color:var(--ok)}
+.prob .meta{font-size:13px;color:var(--muted);font-family:var(--mono)}
+.prob p{font-size:15px}
+.prob .lines{background:var(--bg)}
+
+.grid{font-family:var(--mono);font-size:13px;border-collapse:separate;border-spacing:3px;width:auto}
+.grid td{border:1px solid var(--line);text-align:center;min-width:34px;padding:4px 6px;background:var(--surface)}
+.grid td.h{background:color-mix(in srgb,var(--ai) 18%,var(--surface));font-weight:600}
+.grid td.lab{border:none;background:none;color:var(--muted);font-family:var(--sans);font-size:12px;text-align:right}
+
+.steps{counter-reset:s;list-style:none;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:baseline}
+.steps>li::before{content:counter(s);font-family:var(--mono);font-weight:600;color:var(--surface);background:var(--accent);
+  border-radius:999px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.steps>li+li{margin-top:0}
+
+.check{list-style:none;padding:0;display:flex;flex-direction:column;gap:6px}
+.check label{display:flex;gap:10px;align-items:baseline;cursor:pointer}
+.check input{accent-color:var(--ok);transform:translateY(2px)}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px}
+nav.toc a{font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px;color:var(--fg);background:var(--surface)}
+nav.toc a:hover{border-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){details>summary::before{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header style="display:flex;flex-direction:column;gap:14px">
+  <span class="eyebrow">第 1 週 · 陣列・雜湊・雙指標 · D7 · 11/29（日）</span>
+  <h1>Day 7：第 1 週複習 ＋ 週專案</h1>
+  <p class="muted" style="max-width:68ch">今天不上新課。先回顧 Day 1~6 每天的重點，再把這週的 13 個模式整理一次，再寫 8 題沒看過的新題目（自動測試會告訴你對不對、夠不夠快），最後做兩個週專案，把 NumPy、Matplotlib 和 C 的型別串起來。</p>
+  <div class="sched">
+    <div class="ok"><span class="t">0:00–0:40</span>每天的重點回顧</div>
+    <div class="algo"><span class="t">0:40–1:00</span>13 個模式總整理</div>
+    <div class="algo"><span class="t">1:00–2:30</span>Python 複習 4 題</div>
+    <div class="c"><span class="t">2:30–3:50</span>C++ 複習 4 題</div>
+    <div class="ai"><span class="t">3:50–5:00</span>週專案：stats.py ＋ types_table.c</div>
+    <div class="ok"><span class="t">5:00–5:10</span>打勾 + commit</div>
+  </div>
+  <nav class="toc" aria-label="目錄">
+    <a href="#recap">一、每天重點</a><a href="#patterns">二、13 個模式</a><a href="#py">三、Python 4 題</a><a href="#cpp">四、C++ 4 題</a><a href="#project">五、週專案</a><a href="#wrap">六、收尾</a>
+  </nav>
+</header>
+
+
+<!-- ============ PART 0: RECAP ============ -->
+<section class="part" id="recap">
+  <div class="parthead ok"><span class="eyebrow ok">回顧 · 約 40 分鐘</span><h2>一、每天的重點回顧</h2></div>
+  <div class="sec">
+    <p>先把 Day 1~6 的重點整理過一次。每一天都分成 AI 或 C 課程、演算法、C++ 語法三塊。看到不熟的地方，就點那天的講義回去複習。每段最後的「自己考自己」先在紙上回答，再打開答案。</p>
+  </div>
+
+  <!-- Day 1 -->
+  <div class="sec">
+    <h3>Day 1：NumPy 基礎 ＋ 雜湊表 <a href="https://claude.ai/artifact/1iiTRknqGV4WogRz9uJt2H" target="_blank" rel="noopener" style="font-size:14px;font-weight:500">講義</a></h3>
+    <h4>AI：NumPy 陣列</h4>
+<div class="code"><pre>np.arange(0, 10, 2)          <span class="c"># [0 2 4 6 8]       end is NOT included</span>
+np.linspace(0, 1, 5)         <span class="c"># [0. .25 .5 .75 1.] end IS included</span>
+a = np.arange(12).reshape(3, 4)
+a.shape, a.dtype             <span class="c"># (3, 4) int64</span>
+np.arange(12).reshape(3, -1) <span class="c"># -1: let NumPy work out the 4</span>
+a[1, 2], a[:, 0], a[a &gt; 5]   <span class="c"># one item, a whole column, boolean indexing</span>
+a.sum(axis=0), a.sum(axis=1) <span class="c"># squash rows (shape (4,)), squash columns (shape (3,))</span></pre></div>
+    <ul>
+      <li><b>向量化</b>：整個陣列一起算（<code>arr * arr</code>），不用 for 迴圈，速度差幾十到上百倍。</li>
+      <li><b>axis=k</b>：把第 k 維壓扁。axis=0 是上下相加，axis=1 是左右相加。</li>
+    </ul>
+    <h4>演算法：雜湊表（模式 1~3）</h4>
+    <div class="tbl"><table>
+      <thead><tr><th>模式</th><th>寫法</th><th>題目</th></tr></thead>
+      <tbody>
+        <tr><td>1 出現過嗎</td><td class="mono">seen = set(); if x in seen: ...</td><td class="mono">349、2351</td></tr>
+        <tr><td>2 先查再放</td><td class="mono">if key in d: ... ; d[key] = value</td><td class="mono">290、205</td></tr>
+        <tr><td>3 計數</td><td class="mono">Counter(s)、[0] * 26</td><td class="mono">1189、1207</td></tr>
+      </tbody>
+    </table></div>
+    <h4>C++</h4>
+    <p><code>vector&lt;int&gt;</code>（Python 的 list）、<code>unordered_map&lt;int, int&gt;</code>（dict）、<code>unordered_set</code>（set）、<code>for (int x : v)</code>。<code>m[key]</code> 在 key 不存在時會自動建立 0；只想查不想建立就用 <code>m.count(key)</code>。</p>
+    <details><summary>自己考自己</summary><div class="in">
+      <p><b>Q：</b><code>np.arange(12).reshape(3, 4).sum(axis=0)</code> 的 shape？<br><b>A：</b>(4,)。axis=0 被壓扁，剩下 4 欄。</p>
+      <p><b>Q：</b>判斷兩個字串的字母個數一樣，用哪個模式？<br><b>A：</b>模式 3，Counter 或長度 26 的陣列。</p>
+    </div></details>
+  </div>
+
+  <!-- Day 2 -->
+  <div class="sec">
+    <h3>Day 2：C 編譯流程 ＋ 分組與計數 <a href="https://claude.ai/artifact/CNYxFq7vToYkEC77LpzjSP" target="_blank" rel="noopener" style="font-size:14px;font-weight:500">講義</a></h3>
+    <h4>C：從 .c 到 .exe</h4>
+    <div class="tbl"><table>
+      <thead><tr><th>步驟</th><th class="mono">指令</th><th>產生</th><th>做什麼</th></tr></thead>
+      <tbody>
+        <tr><td>1 前處理</td><td class="mono">gcc -E hello.c -o hello.i</td><td class="mono">.i</td><td>展開 #include、#define</td></tr>
+        <tr><td>2 編譯</td><td class="mono">gcc -S hello.c</td><td class="mono">.s</td><td>C 變成組合語言</td></tr>
+        <tr><td>3 組譯</td><td class="mono">gcc -c hello.c</td><td class="mono">.o</td><td>變成機器碼（目的檔）</td></tr>
+        <tr><td>4 連結</td><td class="mono">gcc main.o mathx.o -o app</td><td class="mono">.exe</td><td>把多個 .o 接起來</td></tr>
+      </tbody>
+    </table></div>
+    <ul>
+      <li><b>.h 只放宣告</b>（「有這個函式」），<b>.c 放實作</b>。main.c 只 include mathx.h 也能用 mathx.c，是因為<b>連結器</b>把兩個 .o 接起來了。</li>
+      <li>巨集 <code>#define SQUARE(x) ((x) * (x))</code>：每個 x 和整個式子都要加括號。</li>
+      <li>編譯一定加 <code>-Wall -Wextra</code>。警告通常就是 bug，例如函式忘了 return。</li>
+    </ul>
+    <h4>演算法：分組與前 k 名（模式 4~5）</h4>
+    <div class="tbl"><table>
+      <thead><tr><th>模式</th><th>想法</th><th>題目</th></tr></thead>
+      <tbody>
+        <tr><td>4 分組</td><td>把同一組的東西變成同一個 key，例如排序後的字串 <code>"".join(sorted(w))</code></td><td class="mono">49</td></tr>
+        <tr><td>5 計數 + 前 k 名</td><td>Counter 計數後依次數排序，或用 bucket（索引 = 次數）</td><td class="mono">347、451、1636</td></tr>
+      </tbody>
+    </table></div>
+    <h4>C++</h4>
+<div class="code"><pre>sort(v.begin(), v.end());                                      <span class="c">// small to large</span>
+sort(v.begin(), v.end(), [](int a, int b) { return a &gt; b; });  <span class="c">// large to small</span>
+pair&lt;int, char&gt; p = {3, 'a'};  p.first; p.second;               <span class="c">// pairs sort by first, then second</span></pre></div>
+    <details><summary>自己考自己</summary><div class="in">
+      <p><b>Q：</b>只有 mathx.h、沒有編譯 mathx.c，會在哪一步出錯？<br><b>A：</b>連結。編譯 main.c 沒問題（有宣告就好），連結時找不到函式的實作，會出現 undefined reference。</p>
+      <p><b>Q：</b>Python 的 <code>nums.sort(key=lambda x: (cnt[x], -x))</code> 是什麼順序？<br><b>A：</b>先依次數由小到大，次數一樣時值由大到小。</p>
+    </div></details>
+  </div>
+
+  <!-- Day 3 -->
+  <div class="sec">
+    <h3>Day 3：矩陣與向量化 ＋ 前綴後綴 <a href="https://claude.ai/artifact/GnwxJXSrWm51j38hc24FhB" target="_blank" rel="noopener" style="font-size:14px;font-weight:500">講義</a></h3>
+    <h4>AI：矩陣運算</h4>
+<div class="code"><pre>a * b              <span class="c"># element-wise:      [4 10 18]</span>
+a @ b              <span class="c"># dot product:       32</span>
+A @ B              <span class="c"># matrix multiply:   (m, n) @ (n, p) -&gt; (m, p)</span>
+Y = X @ W + b      <span class="c"># one neural-network layer: (4, 3) @ (3, 5) + (5,) -&gt; (4, 5)</span>
+np.einsum("ij,jk-&gt;ik", A, B)   <span class="c"># same as A @ B: write the index rule</span></pre></div>
+    <div class="math" data-tex="(m\times n)\,@\,(n\times p)\;\rightarrow\;(m\times p)"></div>
+    <ul>
+      <li><code>*</code> 和 <code>@</code> 完全不同。中間的 n 對不上就會出現 ValueError。</li>
+      <li><b>Broadcasting</b>：shape 從右邊對齊，長度是 1 或缺少的那一維會自動複製。<code>(4, 5) + (5,)</code> 會把 b 加到每一列。</li>
+      <li>用 <code>np.allclose</code> 比較浮點數，不要用 <code>==</code>。</li>
+    </ul>
+    <h4>演算法：前綴後綴與原地標記（模式 6~7）</h4>
+    <div class="tbl"><table>
+      <thead><tr><th>模式</th><th>想法</th><th>題目</th></tr></thead>
+      <tbody>
+        <tr><td>6 前綴 / 後綴</td><td>先從左算一次、再從右算一次，每格就有「左邊全部」和「右邊全部」的資訊</td><td class="mono">238</td></tr>
+        <tr><td>7 原地標記</td><td>值的範圍是 1..n，看到 v 就把 nums[v-1] 變成負的，代表「v 出現過」，不用額外空間</td><td class="mono">448、442</td></tr>
+      </tbody>
+    </table></div>
+    <h4>C++</h4>
+<div class="code"><pre>for (int i = n - 1; i &gt;= 0; i--)    <span class="c">// counting down: must be int, not size_t</span></pre></div>
+    <p>用 size_t 的話 <code>i &gt;= 0</code> 永遠成立，0 減 1 會變成超大的數（Day 4 陷阱 D 的原因）。</p>
+    <details><summary>自己考自己</summary><div class="in">
+      <p><b>Q：</b><code>np.ones((2, 3)) @ np.ones((3, 4))</code> 的 shape？<br><b>A：</b>(2, 4)。</p>
+      <p><b>Q：</b>238 為什麼不能用除法？用什麼取代？<br><b>A：</b>題目不准，而且有 0 時會出問題。改成前綴乘積 × 後綴乘積。</p>
+    </div></details>
+  </div>
+
+  <!-- Day 4 -->
+  <div class="sec">
+    <h3>Day 4：C 型別與整數陷阱 ＋ 雙指標 <a href="https://claude.ai/artifact/2CaWAZfEvhwGVmGdUt5sb8" target="_blank" rel="noopener" style="font-size:14px;font-weight:500">講義</a></h3>
+    <h4>C：型別大小與 7 個陷阱</h4>
+    <div class="math" data-tex="\text{unsigned}:\; 0 \sim 2^{n}-1 \qquad \text{signed}:\; -2^{n-1} \sim 2^{n-1}-1"></div>
+    <p>int 的大小由平台決定（Arduino Uno 只有 2 byte），所以韌體一律用 <code>&lt;stdint.h&gt;</code> 的 <code>uint8_t</code>、<code>int16_t</code>、<code>uint32_t</code>，名字就寫明了大小。</p>
+    <div class="tbl"><table>
+      <thead><tr><th>陷阱</th><th>例子</th><th>記住這句</th></tr></thead>
+      <tbody>
+        <tr><td>A 整數提升</td><td class="mono">uint8_t 200 + 100</td><td>小型別先變 int 再算（300）；存回 uint8_t 才被切掉（44）</td></tr>
+        <tr><td>B 有號 vs 無號</td><td class="mono">-1 &lt; 1u → 0</td><td>int 遇到 unsigned 會被轉成 unsigned，-1 變 4294967295</td></tr>
+        <tr><td>C 二補數</td><td class="mono">(int8_t)0x80 → -128</td><td>bit 一樣，解讀不同；最高位的權重是負的</td></tr>
+        <tr><td>D 溢位</td><td class="mono">uint32_t 0 - 1</td><td>無號繞回，可以依賴；有號溢位是未定義行為</td></tr>
+        <tr><td>E ~ 也提升</td><td class="mono">~(uint8_t)0x0F</td><td>變成 0xFFFFFFF0，要轉回 (uint8_t) 才是 0xF0</td></tr>
+        <tr><td>F 整數除法</td><td class="mono">raw * 3300 / 4095</td><td>先乘後除，但要確認中間值放得下</td></tr>
+        <tr><td>G 計時器繞回</td><td class="mono">now - start &gt;= timeout</td><td>用相減比較，計數器繞回 0 也正確</td></tr>
+      </tbody>
+    </table></div>
+    <p>轉型原則：<b>轉那個保證放得下的</b>。例如 <code>(int)v.size()</code> 可以，因為長度一定遠小於 21 億。</p>
+    <h4>演算法：雙指標（模式 8~9）</h4>
+<div class="code"><pre><span class="c"># Pattern 8: two ends (sorted pair sum, reverse, palindrome)</span>
+left, right = 0, n - 1
+while left &lt; right: ...
+
+<span class="c"># Pattern 9: slow / fast (remove, move, dedupe in place)</span>
+slow = 0
+for x in nums:            <span class="c"># fast reads every item</span>
+    if keep(x):
+        nums[slow] = x     <span class="c"># slow = next place to write</span>
+        slow += 1</pre></div>
+    <p>題目：167、917（夾擠），80、905（快慢）。C++ 新語法：<code>swap(a, b)</code>、傳值 / 傳參考 / const 參考、helper 函式。</p>
+    <details><summary>自己考自己</summary><div class="in">
+      <p><b>Q：</b>4 位元有號整數的範圍？<br><b>A：</b>-8 ~ 7。</p>
+      <p><b>Q：</b><code>is_less(int a, unsigned b)</code> 在 a ≥ 0 時應該轉 a 還是 b？<br><b>A：</b>轉 a：<code>(unsigned)a &lt; b</code>。a ≥ 0 一定放得進 unsigned，b 卻可能大於 INT_MAX。</p>
+    </div></details>
+  </div>
+
+  <!-- Day 5 -->
+  <div class="sec">
+    <h3>Day 5：Matplotlib ＋ 3Sum <a href="https://claude.ai/artifact/QixkDdmZD4gBXhb9XQKVgd" target="_blank" rel="noopener" style="font-size:14px;font-weight:500">講義</a></h3>
+    <h4>AI：畫圖</h4>
+    <div class="tbl"><table>
+      <thead><tr><th class="mono">函式</th><th>資料</th><th>用途</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">plt.plot(x, y, "o-")</td><td>兩組數字，有順序</td><td>曲線、訓練曲線</td></tr>
+        <tr><td class="mono">plt.scatter(x, y)</td><td>每筆兩個數字</td><td>看兩個特徵的關係、分類</td></tr>
+        <tr><td class="mono">plt.hist(z, bins=50)</td><td>很多個同一種數字</td><td>看分布</td></tr>
+        <tr><td class="mono">plt.imshow(img, cmap="gray")</td><td>二維陣列</td><td>看圖片</td></tr>
+        <tr><td class="mono">fig, axes = plt.subplots(1, 3)</td><td></td><td>多張並排，用 axes[i].set_title</td></tr>
+      </tbody>
+    </table></div>
+    <ul>
+      <li><code>img[r, c]</code> 的 r 往下、c 往右；scatter 的 x 往右、y 往上。</li>
+      <li>validation loss 先降後升就是<b>過擬合</b>，用 <code>np.argmin</code> 找最好的 epoch。</li>
+      <li><code>plt.savefig</code> 要寫在 <code>plt.show()</code> <b>之前</b>。</li>
+      <li>最近中心分類器：<code>d0 = ((X - c0) ** 2).sum(axis=1)</code>，<code>pred = (d1 &lt; d0).astype(int)</code>，準確率 <code>(pred == y).mean()</code>（True 的比例）。</li>
+    </ul>
+    <h4>演算法：3Sum 類（模式 10~11）</h4>
+<div class="code"><pre>nums.sort()
+for i in range(n - 2):
+    if i &gt; 0 and nums[i] == nums[i - 1]:   <span class="c"># skip duplicates: compare with the PREVIOUS one</span>
+        continue
+    left, right = i + 1, n - 1                <span class="c"># two ends on the rest</span>
+    ...</pre></div>
+    <ul>
+      <li>模式 10：排序 + 固定一個 + 夾擠，O(n²)（15、16）。</li>
+      <li>模式 11：從後面寫，避免蓋掉還沒讀的（977、1089）。</li>
+      <li>一次數一整段：配對成立時 <code>count += right - left</code>（2824）；貪心配對（881）。</li>
+    </ul>
+    <details><summary>自己考自己</summary><div class="in">
+      <p><b>Q：</b>3Sum 跳過重複為什麼不能和後一個（nums[i+1]）比？<br><b>A：</b>會把 [-1, -1, 2] 這種「同一個值用兩次」的答案一起跳掉。</p>
+      <p><b>Q：</b>標準常態分布大約幾 % 落在 ±1 個標準差內？<br><b>A：</b>68%（±2 是 95%）。</p>
+    </div></details>
+  </div>
+
+  <!-- Day 6 -->
+  <div class="sec">
+    <h3>Day 6：C 指標 ＋ 接雨水 <a href="https://claude.ai/artifact/Rbct7S6UmfE46vmkNvJDwK" target="_blank" rel="noopener" style="font-size:14px;font-weight:500">講義</a></h3>
+    <h4>C：指標</h4>
+<div class="code"><pre>int x = 42;
+int *p = &amp;x;        <span class="c">// p holds the ADDRESS of x</span>
+*p = 7;             <span class="c">// go to that address: x is now 7</span>
+int a[4];
+int *q = a;         <span class="c">// array name -&gt; pointer to a[0]</span>
+q[2] == *(q + 2);   <span class="c">// always the same thing</span>
+q + 1;              <span class="c">// moves one ELEMENT: 4 bytes for int*, 1 for char*</span></pre></div>
+    <ul>
+      <li>陣列傳進函式只剩指標，<code>sizeof</code> 變成 8，所以 C 函式一律多傳 n。</li>
+      <li><b>小端序</b>：x86 和 ARM 把最低位的 byte 放在最小的位址，<code>0x12345678</code> 存成 <code>78 56 34 12</code>。</li>
+      <li><b>輸出參數</b>：return 成功或失敗，結果寫進呼叫者給的指標：<code>min_max(a, n, &amp;lo, &amp;hi)</code>。</li>
+      <li>三種危險：NULL（用前檢查）、野指標（宣告就給值）、懸空指標（不要回傳區域變數的位址）。</li>
+      <li>只用指標走陣列：<code>for (const int *p = a; p &lt; a + n; p++)</code>。<code>a + n</code> 可以比較，但不能用 * 讀。</li>
+    </ul>
+    <h4>演算法：接雨水（模式 12~13）</h4>
+    <div class="math" data-tex="\text{water}[i]=\min\big(\text{leftMax}[i],\ \text{rightMax}[i]\big)-\text{height}[i]"></div>
+    <ul>
+      <li>模式 12：瓶頸那一邊。矮的那邊已經決定了答案，就動那一邊（42、11）。</li>
+      <li>模式 13：三指標分三區（75）。和 high 交換後 mid 不動，因為換回來的數還沒看過。</li>
+      <li>4Sum（18）在 C++ 要用 <code>(long long)nums[i] + ...</code>，先轉型再加。</li>
+    </ul>
+    <h4>C++：指標和參考</h4>
+    <p><code>int*</code> 可以是 nullptr、可以改指向別人，呼叫時寫 &amp;x；<code>int&amp;</code> 一定綁著一個變數，呼叫時直接寫 x。C++ 一般函式參數用參考。<code>v.data()</code> 拿到 vector 第 0 個元素的位址。</p>
+    <details><summary>自己考自己</summary><div class="in">
+      <p><b>Q：</b><code>char *c = (char *)a;</code> 之後，<code>c + 1</code> 和 <code>(char *)(a + 1)</code> 差幾個 byte？（a 是 int 陣列）<br><b>A：</b>3。c + 1 走 1 個 byte，a + 1 走 4 個。</p>
+      <p><b>Q：</b>接雨水雙指標版，為什麼 height[left] &lt; height[right] 時可以算 left 這格？<br><b>A：</b>右邊已經有一面更高的牆，left 這格的水位只會被左邊的 left_max 限制。</p>
+    </div></details>
+  </div>
+</section>
+
+<!-- ============ PART 1 ============ -->
+<section class="part" id="patterns">
+  <div class="parthead algo"><span class="eyebrow algo">總整理 · 約 20 分鐘</span><h2>二、這週的 13 個模式</h2></div>
+  <div class="sec">
+    <p>先<b>遮住右邊兩欄</b>，看著模式名稱，自己說出「什麼時候用」和「做過哪一題」，再打開對答案。說不出來的，回去看那天的講義。</p>
+    <div class="tbl"><table>
+      <thead><tr><th class="mono">#</th><th>模式</th><th>看到什麼就想到它</th><th>這週的題目</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">1</td><td>set：出現過嗎</td><td>判斷重複、有沒有看過</td><td class="mono">D1 349、2351</td></tr>
+        <tr><td class="mono">2</td><td>dict：先查再放</td><td>找配對、記住「值 → 對應的東西」</td><td class="mono">D1 290、205（字母對應）</td></tr>
+        <tr><td class="mono">3</td><td>計數</td><td>比較兩邊字母 / 數字的個數</td><td class="mono">D1 1189、D2 1657</td></tr>
+        <tr><td class="mono">4</td><td>分組</td><td>用「排序後的字串」等標準形當 key</td><td class="mono">D2 49</td></tr>
+        <tr><td class="mono">5</td><td>計數 + 前 k 名</td><td>最常出現的 k 個（sort 或 bucket）</td><td class="mono">D2 347、451</td></tr>
+        <tr><td class="mono">6</td><td>前綴 / 後綴</td><td>每一格都要「左邊全部」或「右邊全部」的資訊</td><td class="mono">D3 238、D6 42 解法一</td></tr>
+        <tr><td class="mono">7</td><td>原地標記</td><td>值的範圍是 1..n，用 nums[v-1] 變號當作記號</td><td class="mono">D3 448、442</td></tr>
+        <tr><td class="mono">8</td><td>左右夾擠</td><td>排好序找一對、反轉、回文</td><td class="mono">D4 167、917</td></tr>
+        <tr><td class="mono">9</td><td>快慢指標</td><td>原地刪除、搬移、去重</td><td class="mono">D4 80、905</td></tr>
+        <tr><td class="mono">10</td><td>排序 + 固定一個 + 夾擠</td><td>三個 / 四個數的和</td><td class="mono">D5 15、16，D6 18</td></tr>
+        <tr><td class="mono">11</td><td>從後面寫</td><td>結果寫回陣列，怕蓋掉還沒讀的</td><td class="mono">D5 977、1089</td></tr>
+        <tr><td class="mono">12</td><td>瓶頸那一邊</td><td>由較矮 / 較小的那邊決定答案，就動那邊</td><td class="mono">D5 11、D6 42</td></tr>
+        <tr><td class="mono">13</td><td>三指標分三區</td><td>只有三類（&lt;、=、&gt; 或 0、1、2）</td><td class="mono">D6 75</td></tr>
+      </tbody>
+    </table></div>
+    <p>另外有兩個這週一直出現的小技巧：<b>一次數一整段</b>（2824、611：配對成立時直接加 right − left）和<b>貪心配對</b>（881、948：最重的配最輕的）。</p>
+    <div class="callout new"><b class="lab">看到題目時的三個問題</b>
+      <ol>
+        <li>需要「找有沒有」或「數幾個」嗎？→ 雜湊（模式 1~5）。</li>
+        <li>每一格需要左邊 / 右邊全部的資訊嗎？→ 前綴後綴（模式 6）。</li>
+        <li>可以排序，或已經排好了嗎？要原地改嗎？→ 雙指標（模式 8~13）。</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section class="part" id="py">
+  <div class="parthead algo"><span class="eyebrow algo">複習 · Python · 約 90 分鐘</span><h2>三、Python 4 題（沒有在 LeetCode 上）</h2></div>
+  <div class="sec">
+    <p>這 4 題是我照這週的模式出的新題目。打開 <code>review/w01/review.py</code>，把 4 個函式寫完，在終端機執行：</p>
+<div class="code"><pre>cd C:\Users\user\Desktop\coding-practice\review\w01
+python test_review.py</pre></div>
+    <p>每題會測兩次：</p>
+    <div class="tbl"><table>
+      <thead><tr><th>測試</th><th>測什麼</th><th>結果</th></tr></thead>
+      <tbody>
+        <tr><td>一般測試</td><td>題目的例子 + 300 筆隨機小測資，和暴力解比對</td><td class="mono">[PASS] / [FAIL] 期望值、你的答案</td></tr>
+        <tr><td>速度測試</td><td>20 萬個數字的大測資</td><td class="mono">[PASS] 18 ms / [SLOW] 超過時間</td></tr>
+      </tbody>
+    </table></div>
+    <p>一開始 4 題都是 FAIL（函式回傳 None）。O(n²) 的兩層迴圈可以通過一般測試，但速度測試會 SLOW，<b>目標是 4 題 8 個 PASS</b>。每題先想 15 分鐘，<b>先想是哪一個模式</b>，卡住再看提示。</p>
+    <p class="muted" style="font-size:14px"><code>test_review.py</code> 裡有暴力解（用來比對答案），先不要看。</p>
+  </div>
+
+  <article class="prob">
+    <div class="ph"><span class="num">R1</span><h3>closest_repeat：最近的重複</h3><span class="lvl">Easy</span><span class="meta">目標 O(n)</span></div>
+    <p>回傳兩個相同數字之間最小的距離 j − i，沒有重複就回傳 −1。例如 [7, 1, 3, 7, 1, 1] → 1（最後兩個 1）。</p>
+    <details><summary>提示 1：哪個模式</summary><div class="in"><p>模式 2：dict 存「值 → <b>最後一次</b>出現的索引」，先查再放。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>走到 i 時，如果 x 出現過，距離是 <code>i - last[x]</code>。只要和<b>上一次</b>比，因為更早的那次一定更遠。比完再把 last[x] 更新成 i。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>def closest_repeat(nums):
+    last = {}
+    best = -1
+    for i, x in enumerate(nums):
+        if x in last:
+            gap = i - last[x]
+            if best == -1 or gap &lt; best:
+                best = gap
+        last[x] = i
+    return best</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>for i, x in enumerate(nums):</code><p>同時拿到索引 i 和值 x（Day 1 學過）。</p></div>
+        <div class="ln"><code>if best == -1 or gap &lt; best:</code><p>−1 代表「還沒找到」，第一次找到一定要記。不能只寫 <code>gap &lt; best</code>，因為 gap 永遠大於 −1。</p></div>
+        <div class="ln"><code>last[x] = i</code><p>不管有沒有出現過都要更新，下次才會和最近的這個比。</p></div>
+      </div>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">R2</span><h3>best_split：最平均的切法</h3><span class="lvl">Easy</span><span class="meta">目標 O(n)</span></div>
+    <p>把陣列切成非空的左段 nums[:i] 和右段 nums[i:]，回傳讓兩段總和差最小的 i，一樣好時回傳最小的 i。例如 [3, 1, 2, 4, 3] → 3（6 和 7，差 1）。</p>
+    <details><summary>提示 1：哪個模式</summary><div class="in"><p>模式 6 前綴和。每次都 <code>sum(nums[:i])</code> 會變成 O(n²)。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>先算 total。i 往右走時 left 加上 nums[i − 1]，右段就是 total − left，不用另外算。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>def best_split(nums):
+    total = sum(nums)
+    left = 0
+    best_i = 1
+    best_diff = None
+    for i in range(1, len(nums)):
+        left += nums[i - 1]
+        diff = abs(left - (total - left))
+        if best_diff is None or diff &lt; best_diff:
+            best_diff = diff
+            best_i = i
+    return best_i</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>for i in range(1, len(nums))</code><p>i 從 1 到 n − 1，兩段才都不是空的。</p></div>
+        <div class="ln"><code>left += nums[i - 1]</code><p>左段是 nums[0..i−1]，新加進來的是 nums[i − 1]。</p></div>
+        <div class="ln"><code>best_diff is None</code><p><code>None</code> 表示「還沒有值」，比較時要用 <code>is None</code>。</p></div>
+        <div class="ln"><code>diff &lt; best_diff</code><p>用 &lt; 不用 &lt;=，一樣好時才會保留比較小的 i。</p></div>
+      </div>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">R3</span><h3>count_pairs_in_range：和在範圍內的配對數</h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">目標 O(n log n)</span></div>
+    <p>有幾對 i &lt; j，使 lo ≤ nums[i] + nums[j] ≤ hi？例如 [1, 4, 2, 7, 5]、6~9 → 6。</p>
+    <details><summary>提示 1：哪個模式</summary><div class="in"><p>D5 的 2824「一次數一整段」：排序後，寫一個 helper 數「和 ≤ limit 的配對數」。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>「在 lo~hi 之間」=「≤ hi 的個數」−「≤ lo − 1 的個數」。這種相減的技巧之後很多題都會用到。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>def count_at_most(nums, limit):
+    left = 0
+    right = len(nums) - 1
+    count = 0
+    while left &lt; right:
+        if nums[left] + nums[right] &lt;= limit:
+            count += right - left
+            left += 1
+        else:
+            right -= 1
+    return count
+
+
+def count_pairs_in_range(nums, lo, hi):
+    nums.sort()
+    return count_at_most(nums, hi) - count_at_most(nums, lo - 1)</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>count += right - left</code><p>nums[left] 配最大的 nums[right] 都 ≤ limit，配 left+1 ~ right 的每一個也都會 ≤ limit。</p></div>
+        <div class="ln"><code>count_at_most(nums, lo - 1)</code><p>和 ≤ lo − 1 就是「太小的」。都是整數，所以「&lt; lo」等於「≤ lo − 1」。</p></div>
+        <div class="ln"><code>def count_at_most</code><p>可以寫在 count_pairs_in_range 外面，當成第二個函式。</p></div>
+      </div>
+      <p>排序 O(n log n)，兩次夾擠各 O(n)。</p>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">R4</span><h3>clean_readings：清理感測器資料</h3><span class="lvl">Easy</span><span class="meta">目標 O(n)，不開新 list</span></div>
+    <p>原地刪掉所有 −1（壞掉的讀值），再把<b>連續重複</b>的值只留一個，回傳留下的個數 k。例如 [3, 3, −1, 3, 5, 5, −1, 2] → 3，前 3 格是 [3, 5, 2]。（中間的 3 在刪掉 −1 之後和前面的 3 相鄰，所以也算重複。）</p>
+    <details><summary>提示 1：哪個模式</summary><div class="in"><p>模式 9 快慢指標，和 D4 的 80 題很像。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>slow 是下一個要寫的位置。x 不能留的兩種情況：x 是 −1，或 x 和<b>已經留下的最後一個</b> <code>readings[slow - 1]</code> 一樣。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>def clean_readings(readings):
+    slow = 0
+    for x in readings:
+        if x == -1:
+            continue
+        if slow &gt; 0 and readings[slow - 1] == x:
+            continue
+        readings[slow] = x
+        slow += 1
+    return slow</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>readings[slow - 1] == x</code><p>和「已經留下的最後一個」比，不是和原本陣列的前一個比。原本的前一個可能是 −1。</p></div>
+        <div class="ln"><code>slow &gt; 0 and ...</code><p>還沒留任何東西時，slow − 1 是 −1，Python 會讀到最後一格，所以要先檢查。</p></div>
+      </div>
+      <p><code>for x in readings</code> 一邊讀一邊改同一個 list 安全嗎？安全：slow 永遠 ≤ 現在讀的位置，寫的都是讀過的格子。</p>
+      <div class="callout c"><b class="lab">韌體連結</b><p>這就是感測器資料的前處理：丟掉錯誤碼、去掉沒變化的重複值，再送出去，可以省下通訊頻寬。MCU 的記憶體很小，所以要原地做。</p></div>
+    </div></details>
+  </article>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section class="part" id="cpp">
+  <div class="parthead c"><span class="eyebrow c">複習 · C++ · 約 80 分鐘</span><h2>四、C++ 4 題</h2></div>
+  <div class="sec">
+    <p>打開 <code>review/w01/review.cpp</code>。測試寫在同一個檔案的下半部，<b>不要改</b>。</p>
+<div class="code"><pre>cd C:\Users\user\Desktop\coding-practice\review\w01
+g++ -std=c++17 -O2 -Wall -Wextra review.cpp -o review; if ($?) { ./review }</pre></div>
+    <p><code>-O2</code> 是讓編譯器做最佳化，速度測試才準（Day 2 看過 -O2 的組合語言）。結果的格式和 Python 一樣。</p>
+  </div>
+
+  <article class="prob">
+    <div class="ph"><span class="num">R5</span><h3>largestAnagramGroup：最大的異位詞組</h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">C++ · 模式 4</span></div>
+    <p>回傳最大的一組異位詞有幾個字。例如 {"eat","tea","tan","ate","nat","bat"} → 3。</p>
+    <details><summary>提示</summary><div class="in"><p>D2 的分組：key 是排序後的字串。這題只要數量，所以用 <code>unordered_map&lt;string, int&gt;</code> 計數就好，不用存整組。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>int largestAnagramGroup(const vector&lt;string&gt;&amp; words) {
+    unordered_map&lt;string, int&gt; groups;
+    int best = 0;
+    for (const string&amp; w : words) {
+        string key = w;
+        sort(key.begin(), key.end());
+        groups[key]++;
+        best = max(best, groups[key]);
+    }
+    return best;
+}</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>string key = w;</code><p>先複製一份。w 是 const 參考，不能直接排序它。</p></div>
+        <div class="ln"><code>groups[key]++;</code><p>key 不存在時，<code>[]</code> 會自動建立一個 0，再加 1（D2 講過）。</p></div>
+        <div class="ln"><code>best = max(best, groups[key]);</code><p>邊數邊記最大值，最後不用再走一次 map。</p></div>
+      </div>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">R6</span><h3>topTwo：出現最多的兩個</h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">C++ · 模式 5</span></div>
+    <p>回傳出現次數最多的兩個值（次數多的在前，次數一樣時小的在前），不到兩種就全部回傳。例如 {4,1,4,2,2,4,1} → {4, 1}。</p>
+    <details><summary>提示</summary><div class="in"><p>計數後把 map 轉成 <code>vector&lt;pair&lt;int, int&gt;&gt;</code>，用 D2 的 lambda 排序：次數大的在前，一樣就值小的在前。取前兩個。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>vector&lt;int&gt; topTwo(const vector&lt;int&gt;&amp; nums) {
+    unordered_map&lt;int, int&gt; cnt;
+    for (int x : nums) cnt[x]++;
+    vector&lt;pair&lt;int, int&gt;&gt; items(cnt.begin(), cnt.end());
+    sort(items.begin(), items.end(), [](const pair&lt;int, int&gt;&amp; p, const pair&lt;int, int&gt;&amp; q) {
+        if (p.second != q.second) return p.second &gt; q.second;
+        return p.first &lt; q.first;
+    });
+    vector&lt;int&gt; out;
+    for (int i = 0; i &lt; (int)items.size() &amp;&amp; i &lt; 2; i++) out.push_back(items[i].first);
+    return out;
+}</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>vector&lt;pair&lt;int, int&gt;&gt; items(cnt.begin(), cnt.end());</code><p>用 map 的範圍直接建一個 vector，每個元素是 (值, 次數)。map 不能排序，vector 可以。</p></div>
+        <div class="ln"><code>if (p.second != q.second) return p.second &gt; q.second;</code><p>先比次數，大的排前面。</p></div>
+        <div class="ln"><code>return p.first &lt; q.first;</code><p>次數一樣再比值，小的排前面。</p></div>
+        <div class="ln"><code>i &lt; (int)items.size() &amp;&amp; i &lt; 2</code><p>只有一種值時只回傳一個。</p></div>
+      </div>
+      <p>只要前兩名的話，也可以不排序，走一次記住第一名和第二名，做到 O(n)。有興趣可以試試。</p>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">R7</span><h3>closestPairSum：兩個陣列各挑一個</h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">C++ · 模式 8 的變形</span></div>
+    <p>a、b 都排好序。各挑一個數，回傳 |a[i] + b[j] − target| 的最小值。例如 a = {1,4,9}、b = {2,6,10}、target = 12 → 1。</p>
+    <details><summary>提示 1</summary><div class="in"><p>i 從 a 的<b>最左</b>開始，j 從 b 的<b>最右</b>開始。和 167 題一樣：太小就讓 i 變大，太大就讓 j 變小。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>每一步都用 abs 更新最佳答案（D5 16 題）。剛好等於 target 就可以直接回傳 0。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>int closestPairSum(const vector&lt;int&gt;&amp; a, const vector&lt;int&gt;&amp; b, int target) {
+    int i = 0, j = (int)b.size() - 1;
+    int best = INT_MAX;
+    while (i &lt; (int)a.size() &amp;&amp; j &gt;= 0) {
+        int total = a[i] + b[j];
+        best = min(best, abs(total - target));
+        if (total &lt; target) i++;
+        else if (total &gt; target) j--;
+        else return 0;
+    }
+    return best;
+}</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>int best = INT_MAX;</code><p>先設成 int 的最大值（<code>&lt;climits&gt;</code>，D4 學過），第一次比就會被換掉。</p></div>
+        <div class="ln"><code>while (i &lt; (int)a.size() &amp;&amp; j &gt;= 0)</code><p>任何一邊走完就停。j 會變成 −1，所以一定要用有號的 int。</p></div>
+        <div class="ln"><code>if (total &lt; target) i++;</code><p>太小：b[j] 已經是 b 剩下最大的，只能換更大的 a[i]。a[i] 配其他 b 只會更小，可以丟掉。</p></div>
+      </div>
+      <p>每一步 i 或 j 走一格，最多走 n + m 步。</p>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">R8</span><h3>threeWay：分成小於、等於、大於三區</h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">C++ · 模式 13</span></div>
+    <p>原地、只走一次，把陣列分成 &lt; pivot、== pivot、&gt; pivot 三段，回傳 {lt, gt} 兩個分界。例如 {5,1,5,8,2,9,5}、pivot 5 → 回傳 {2, 5}。</p>
+    <details><summary>提示</summary><div class="in"><p>就是 D6 的 75 題，0 換成「&lt; pivot」，1 換成「== pivot」，2 換成「&gt; pivot」。這次 gt 指的是「大於區的開頭」，所以從 n 開始，交換前先 −1。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>pair&lt;int, int&gt; threeWay(vector&lt;int&gt;&amp; nums, int pivot) {
+    int lt = 0, mid = 0, gt = nums.size();
+    while (mid &lt; gt) {
+        if (nums[mid] &lt; pivot) {
+            swap(nums[lt], nums[mid]);
+            lt++;
+            mid++;
+        } else if (nums[mid] == pivot) {
+            mid++;
+        } else {
+            gt--;
+            swap(nums[mid], nums[gt]);
+        }
+    }
+    return {lt, gt};
+}</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>int gt = nums.size();</code><p>[gt, n) 是大於區，一開始是空的，所以 gt = n。和 75 題的 high = n − 1 差一格，所以這裡是 <code>mid &lt; gt</code>，沒有等號。</p></div>
+        <div class="ln"><code>gt--; swap(nums[mid], nums[gt]);</code><p>先讓大於區往左長一格，再把 nums[mid] 換過去。換回來的還沒看過，mid 不動。</p></div>
+        <div class="ln"><code>return {lt, gt};</code><p><code>{a, b}</code> 會自動變成 <code>pair&lt;int, int&gt;</code>。</p></div>
+      </div>
+      <p>快速排序遇到很多重複值時，就是用這個三區分割，避免變慢。</p>
+    </div></details>
+  </article>
+</section>
+
+<!-- ============ PART 4 ============ -->
+<section class="part" id="project">
+  <div class="parthead ai"><span class="eyebrow ai">週專案 · 約 70 分鐘</span><h2>五、週專案</h2></div>
+
+  <div class="sec">
+    <h3>專案 A：自己寫統計函式（projects/w01/stats.py）</h3>
+    <p>用 NumPy 的基本運算，自己寫出平均、標準差、標準化、相關係數，再和 NumPy 內建的比對，最後畫成一張三格的圖。<b>4 個函式裡只能用 <code>np.sum</code>、<code>np.sqrt</code>、<code>len</code> 和加減乘除、次方。</b></p>
+    <div class="math" data-tex="\mu=\frac{1}{n}\sum_{i=1}^{n}x_i \qquad \sigma=\sqrt{\frac{1}{n}\sum_{i=1}^{n}(x_i-\mu)^2} \qquad z_i=\frac{x_i-\mu}{\sigma}"></div>
+    <div class="math" data-tex="r=\frac{1}{n}\sum_{i=1}^{n} z^{(x)}_i\, z^{(y)}_i"></div>
+    <div class="lines">
+      <div class="lh">每個公式在說什麼</div>
+      <div class="ln"><code>μ（mean）</code><p>全部加起來除以個數。<code>np.sum(x) / len(x)</code>。</p></div>
+      <div class="ln"><code>σ（std）</code><p>每個數離平均多遠（<code>x - m</code>，broadcasting），平方、取平均、開根號。這是「母體標準差」，和 <code>np.std</code> 預設一樣。</p></div>
+      <div class="ln"><code>z（standardize）</code><p>減掉平均、除以標準差。結果的平均是 0、標準差是 1。之後訓練模型前幾乎都要先做這一步，讓每個特徵的大小差不多。</p></div>
+      <div class="ln"><code>r（corrcoef）</code><p>兩組都標準化，逐元素相乘再取平均。兩個一起變大或一起變小，乘積就是正的，r 接近 1；一個大一個小，r 接近 −1；沒關係就接近 0。</p></div>
+    </div>
+    <p>函式寫好後執行 Checks 那格，應該是 4 個 PASS。浮點數會有很小的誤差，所以檢查用 Day 3 的 <code>np.allclose</code>。</p>
+    <p>最後一格畫圖，做完應該長這樣：</p>
+    <figure style="margin:0"><img alt="三張圖：身高直方圖加平均線與正負一個標準差、標準化後的直方圖、身高與體重的散佈圖，標題 r = 0.77" style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px;max-width:100%;height:auto" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA0IAAADqCAYAAACP+fVqAAAAOnRFWHRTb2Z0d2FyZQBNYXRwbG90bGliIHZlcnNpb24zLjEwLjYsIGh0dHBzOi8vbWF0cGxvdGxpYi5vcmcvq6yFwwAAAAlwSFlzAAAJOgAACToB8GSSSgAAezpJREFUeJztnQd4XOWx/t/tTb1axZbce8U2xsaFGgyBQMB0AgkkF1KAGwjh5uZ/SQIECCUNQiCEmARCsUM3BAy4Ymxs417lIlm9a7W9nv8zI+9mvZZkSVZZ7c7vedZn6znfJ60+n/fMzDsqRVEUCIIgCIIgCIIgJBDqgR6AIAiCIAiCIAhCfyNCSBAEQRAEQRCEhEOEkCAIgiAIgiAICYcIIUEQBEEQBEEQEg4RQoIgCIIgCIIgJBwihIQekZSUdMLjpUuX4oc//GGnn3n33Xfx6KOPdvqe1atX4+tf/3q7r/3ud7+D0+nswWgFQeiIhx9+GBMnTsSUKVMwbdo0bNq0qU/+3oqLi9HQ0NDjz0euMX/+85/x97//vc/GFL2+nQpZ2wQhvnjkkUcwatQojB07Fh999FG775k/fz6vmXTLz8/H5Zdfzs8//vjj4ecnTZoEjUaDpqamfp6B0FW0XX6nIJwml112Gd96Cp0s3HjjjTCbzb06LkFIVL744gu8//77+Oqrr2AwGFgUeL3emPh7CwQCfALRHrfffjtiCVnbBCF2oK4wdFOre3atf+/evXjttdewZ88eVFVV4fzzz8fBgwdPWo/WrVsXvn/llVfiG9/4Bt//yU9+wjfivffew29/+1tkZGSc1pyEvkMiQkKvU19fz4vCrFmz+Pb555+fdEX38OHDmDNnDiZPnoyf//znJ1yBtdvtuOqqqzBu3DjccMMNvKD94Q9/4AXpnHPO4ZsgCKdPdXU1srKyWAQRdJ+ubLb393bHHXdg5syZHD164IEHToiq0OMZM2bw3/P+/fv5+cbGRlx44YX8/ttuu43/jkPQldMzzjiDX3v++efDz9M6cM8992Dq1Kks0v72t79hzJgxmD17dngdIX7xi1/giSee4DGGrrzSjU5UysrKOlyDOhtTNP/7v//L46B1qra2lp+TtU0QYpPS0lKO3nzrW9/iKEx5eXmP9/XOO+/g2muv5XVx+PDhHBn68ssvO3x/a2srPvvss3BEKJJXX30V1113XY/HIvQD1FBVELqLWq1Wpk6dGr4NHTpU+cEPfsCvXXfddcq6dev4fllZmTJu3Di+/7e//S38nksuuUT55z//yfefffZZxWKx8P1Vq1YpKSkpSnl5uRIIBJQ5c+aE91VUVKTU19cPyHwFIR6x2Wz89zt69GjljjvuUFavXh1+LfrvrbGxkbd+v19ZuHChsmPHjvD7/vCHP/D9Z555Rrn11lv5/o9+9CPll7/8Jd9///33SXGE9xfal9PpVCZOnKg0NDTwY3rP66+/zverqqp4Xamrq1M8Ho8yd+7c8PrxwAMPKI8//vgJc3n66aeVJUuWdLoGdTamSOj5d999l+//5Cc/UR588MFO9ytrmyAMLEePHlVUKpXyxRdftPv63XfffcI5S+j2yCOPnPRe+lv+xz/+EX78ne98R1m2bFmHx37ppZeUK6+88qTnHQ6Hkp6eHl7vhNhEUuOEHmEymbB9+/bwY7oiumXLFr7/ySefcGg58moJXQmNhK72vv3223z/+uuvx7333ht+ja7+FhYW8n26yktXes4+++w+n5MgJBoUrdi6dSuneKxatQrXXHMN17rccsstJ733jTfe4OiN3+/nSBL9jVNdEfHNb36TtxTlefPNN/n+2rVrw/cvueQSpKenh/dFUZC33nqL79OV25KSEmRmZnJEhyIuBNUqLVq0CNnZ2fyYxkbpKe1BkZm//OUvWL9+fadrUGdjikSv14freWhOK1eu7HS/kcjaJggDQ1FREUdj24PS0/oKivpQhDkaSoubN2+epMXFOCKEhF4nGAxi48aNMBqNPfp8KE2HoBMjOvESBKFvoL8xEhx0o3Sul1566SQhdPToUU5F27x5M4sHet3tdp/0N9uVv1cyDSBBQYKBamLouKF90ZrRUV1QR5Aou/XWW9mwIJSGdrprkE6ng0qlOmlOsrYJQuxisVg6fO2///u/+WJPNJQCd//995/wXEFBwQmpdRUVFfxce1BdJaXNhS7sREJ1RpIWF/tIjZDQ61AO/h//+Mfw48jIUQi6avOvf/0rvFh0heTkZNhstl4cqSAkNgcOHOBoTOTfKl1Vjf57o8gHnWSkpqZyvcyHH354yn0vWLAA//znP/k+vb+5uZnvW61WFlMkgqieiIRFe5x55plYs2YN1/X4fD4sW7bspPfQ80uWLMFjjz3GtUSnWoM6GlNXkbVNEAYnFBGiv9foW7QIIsj4hP52PR4PXwSiNZKiue2xfPlyjh5HXxyhdY7Wr5CBghC7iBASeh1Ke6E0OUqbmTBhAlvdtueS9NRTT/F7Dh06xCdYp+J73/seLrroIikoFoRegtK6br75Zv47pb9FSvsiI4LovzcyDZg+fToX+VO6F6V7nAoyUKBUNDImoHS0YcOG8fO0T4qEjB8/nk9COkplycvL47GcddZZfDx6fzQbNmzgtYaOFTJMIOOBjtagjsbUVWRtE4T4h9aHq6++mv/G6e/ymWeeCUeqL774Yl5jThX1oQgRXTjpLEolxAYqKhQa6EEIiQf1zKA6I0o/oYWEcmzJqUUQBGEwI2ubIAjC4EFqhIQBgQq0yW6WdHhaWhpefPHFgR6SIAjCaSNrmyAIwuBBIkKCIAiCIAiCICQcUiMkCIIgCIIgCELCEfOpcdTDYeTIkQM9jLggEAiwA1OoX0e/4HAAH3xAFYbkbRmfcxSYw4cPc1pQrCNriiAMDmRNEQShr9eUmBdCtLhQIz/h9GlpacHvf/973HXXXZy73i+UlgLDhwPPPAMUF8fnHAWGXHYGA7KmCMLgQNYUQRD6ek2R1DhBEARBEARBEBIOEUKCIAiCIAiCICQcMZ8aJ/Qeer2eGyPSNl7pzhypnogao3m93n4ZWzyRm5uLpKSkgR6GIAiCIAhCjxEhlECYzWZcfvnliGe6M0cSQSkpKV3q/C78B5/Ph8rKShFCgiAIgiAMaiQ1LoGgyMf27dvjOgLSnTnSe0QEdR+dTsfRNEEQBEEQhMGMCKEEwul04p133uFtvJIIcxQEQRAEQUh0/IEgGu0e3vYUSY0TBEEQBEEQBGHQQOLn1S/L0ejwINNiwHWzh0Kr6X58R4SQ0CcU37+Ct4XWWqwHcPZjn6EiNZefK330kgEenSAIg3VNaQ9ZUwRBEHomJqwuH1JNuh6JiIGExk0iKCfZiDqbmx9nJhm6vR8RQoIgCIIgCIKQQPRWRGWgIPFG4yYRRFt63BNECCUQ5PJ18803x7XbV4/n6PcDFRWnP4DCQkDb/p/V6tWr8cgjj7Cz3ZEjR/Czn/0ML774Ipqbm/Hhhx/iueeew0cffQRFUfDMM89g8uTJ+PGPf4ytW7fC5XLh+eefx7Rp07Bo0SLMmDEDW7ZswZQpU/D000+f/rgFQRAEQUgYeiuiMlCQaCPxdroRLRFCCYRWq0VxcTHimR7PkUTQ8OGnP4CjR4FOjh8MBvHWW2+xqHnttddY+Pz+97/HK6+8ggMHDmDNmjVs633HHXew6cNDDz3Ewmnbtm14/PHH+X0EWYQ/9dRTOOuss2C1WsX9ThAEQRCEfo+oDCQkfk5XvIkQSiDsdjuWL1+Oq666Km6jQj2eI0VySMScLrSfTqAIDpGfnx++X1BQgMOHD2PDhg0c7SE0Gg1vSfx88sknYZEXYvr06eHPtrS0iBASBEEQBKHfIyqDHRFCCYTf70dZWRlv45Uez5FERj9Ey1QqVbv3PR4PFi5ciBdeeCHctLSxsRErV67E+vXrOT3unnvuafezlEonCIIgCMLgpz8NDLS9EFEZ7IgQEoQYgNLfRo8ezWJIrVbjggsuwP3334+MjAyOEs2ZM2eghygIgiAIQh8y2A0MBiMihAShnyBBE0p9+/rXv843gtL4Qvz0pz894TPvvvtuu6YLISgNUBAEQRCEwc9gNzAYjIjMTCAo0kC1JLSNVxJhjoIgCIIgJK6BAUWOGu0e3gqnh0SEEoiUlBTcfffdiGcSYY6CIAiCICSmgYGkz/UuvfqTIxvf2bNns1vX7t27+blly5Zh7ty5OO+881BxvE/L/v37sWDBAn7+008/7c0hCJ1A1s3kMEbbeCUR5phIyJoiCIIgJBIhA4OOxE1k+hxt6bEQIxEhKvhesWIFfvKTn/Bjcu6iXifUG2Xz5s148MEHuWkkNZL861//itzcXCxevJhPaIS+p7W1lXvW3HXXXUhLSxuwcRTfv6LD10ofvSQu5ij0DrKmCAO9pgjxTyAQ4EbclZWVGD58OPd5o35vv/3tb2EymfDSSy+h8BStEQShv4iH/j9xGxHS6XTIzs4OPy4pKcH48eOh1+sxb9487Ny5k5+nhpHkkEVpTOSK1dDQ0JvDEAQhTpA1RRCEvoZEDwmgVatWYdy4cXjzzTf5ggsZ0/zqV7/iCy6C0Fucbn1PKH3upjlFJ6XFSe1QjNUINTc384lJ5FUXIjJtiQrbm5qakJWVFX6OUl/oRpSXl/flEAUhYVm6dCmuv/56FhWRPP3005yKdssttyDWkDVFEITehhpaT5s2je/PmDEDjzzyyAkXXO69996BHqIQJ/RWfU97/X+kdqhn9OlPiFKTKFUphEajaTtohKMX1QDQFdxIlixZgjfeeINvQ4cO7cshCkJCCyGv14vBhKwpgiD0NhMmTMBnn33G9z/55BO+sNLeBZdI6MLK1VdfzTe5uCJ0lb6s7+npvv0JHkXqUyFEqSr79u3jk60NGzZgypQp/HxeXh5fgbHZbCdduRX6DqPRyA07aRuvnM4c3W43Gy1E3kKRBjr5jnzebreHa1ZCz9HnO4JSLL72ta/hiiuuwNSpU/H666/zYzICaGxs5Pf8+te/5rFT0f+uXbv4uR//+Mf8HL1v+/bt/Bz1IqLn6X0//OEPuzQ3+nsjI4FzzjkH//Vf/4UvvviC90f1NJQCQv+Rz58/nx/TiUCsImuKIAi9DfV0o/8zzj33XDgcjg4vuEQiF1eEWKvv6cm+/cejSP/YWMZbt9efcKKo11PjLr74Yj7BOnDgAJ9wkZUxnbjRIkMFh8TDDz/MaTd0leWXv/xlbw9B6AD6HYQaesYrpzPHjRs3chF+JCHThRdffJEjDSGKior4O0yuZaHvNQmWzo5Noopy0akQ97XXXsNHH33Exg7vvPMOCx36m6HjU73LHXfcwc8/9NBDbBiwbds2PP7443jllVd4X5dffjkLmLPOOovHRelgnUFC7MYbb8T3v/99HgdFUCgV5P333+c0OBJU/+///T9ceOGFuPbaaxFLyJoiCEJfolKp8OSTT/L9X/ziF9zk+v777+cLLlu2bAlfcBGE/rDH7s99W49HkUg4lTXZ8eLnR+ENKAmVWtfrQuiDDz446blrrrnmpDD0unXrevvQwimgiAWd7M+ZMyduo0KnM0f6TChPPEQoPeI73/nOCXUoWm3bnw45CZFYIk51vNB/pvn5+eH7BQUFKCsrw969eznCERJSoSuQJH5CEZrQMYnp06eHP0/RqJAQomjIN7/5zXDqRshogNI3qOj3hhtu4EjUt771rRPGdujQIZxxxhl8f9asWYglZE0RBKEvqampwXXXXccXiMhxki5qtXfBRRB6g/bqewZq36kmHdJMeny2vxZevwKdFjh/XC4ajqfW9dU4YwlpqJpAkEigiAOd7MezEOrpHOn9HX0mMl88EhInXbXppquO7d1XFIWdiug/3xdeeIGf8/l8nDK3cuVKrF+/Hlu3bsU999zT4edDUG0MRX/aGyeJKmLixIkcHSJHtlDu+6hRozjqdP755/MVUBJLgiAIicCQIUPYMS76Ykv0BRdB6G0oBa0vokNdRatRY/HkXFRbnchPNWH1wXqUNztRmG5JGFtuEUKCEANQhIjqX0gM0VXJCy64gFMzSNjQVUmKVp0O7777LrvBESRy6BiXXXYZR4quvPJK3Hfffewg98QTT3Qo+gRBEARB6B0GyuUtWnxlWgwsfGgcC8fksDCi5xIhLY4QISQI/QCJmVDaGxXm0o2gXPQQP/3pT/kWLWCiiYz4LF++vEvHb+/q5o9+9CO+haDIkyAIgiAIfU+kyxsZHPRHKlpH4uu6PqpbisUoWDQihARBEARBEAShH+H6HLMOZY125KWZ+iUVrSPxpe3DuqVY73U08FJM6Dco5YkK++M59SkR5igIgiAIQhygqMBVvsp/6n4Hq333QPdR6ikSEUogqC6kq4X9g5VEmKMgCIIgCIMbEgEtLi+KM5O6nBp3umll/Z0GF2tCrD1ECCUQ1CCO+uGQFXRvREyK71+BeJ+jIAj9RyyuKYIgCAMhCqJFT3fSyjoTTP2VBheLQqzdMQ30AIT+g/rgUPPNyH448UYizFEQBEEQhMFNZ6KgPdHTVXOFWKzDiRUh1h6x85MRBGFAef7559t9/t577223N5EgCIIgCN2HxEqj3cP3Q2YFp6ql6WpaWSzW4cQyIoQEIU5ZunRptwRMR0JIEARBEITeIRSx+cfGMt7S42jaEz0klpacUYCvT87jbUg8hUSV2+vnrUGjgk6txpEGG9JM+piow4llJDUugdBqtSgqKuJtvHI6c3S73XyLhOqMyICBao8i0+1o/0lJSfD7/bDb7fyc0WjkW3uQIHnkkUdgNptx5MgR/OxnP+NapubmZnz44YfIzMzEr3/9a3z00UdQFAXPPPMMJk+ejB//+MfYunUrXC4XC5Vp06ZxP6IZM2Zgy5Yt3Ig11Ci1O2zcuJHd9Wg81MR16tSpOHDgAO/7e9/7HiZOnIjbbrsNubm58Hq94b5HgiAIgiD03MDgVCluof2R2HF4AyfUCC3bWnlCyhs9t3RDGexuH0qbnBieacbhBgfsHj+CAQW5x6NCvdkg1R9jfYBOl/g9IxZOgk7cb7nlFsQzpzNHEgdr1qw54TkSC+RCR6KFao9CkNii41RUVOCll17i50hQhJqmtgcJqbfeeosFzWuvvcai5/e//z3eeecdzJ49m4UIHb+qqgp33HEHP//QQw+xWNm2bRsef/xxvPLKK7yvyy+/HE899RTOOussHldqamq35rpixQo88MADuPjii3lcJPbGjh0bjiBdeumlePnllzF69GicffbZ3dq3IAiCICQCndXjdCQYOkpx48iOw4MPd9Wym1z0/qIFFN1/66tKrD5Qj1SzDi0OL0ZlW1BrdcNs0ECn1fBrFSSQcpJw45lFpy1c/DFef9QTRAglEBS9oBP3wsLCuI0Knc4c58yZwxGXSELOc+RCFx0RIug4JJaIjqJBISh6Q+Tn54fvFxQUoKysDHv37sWGDRvCQkqj0fCWxM8nn3xywjGJ6dOnhz/f0tJyghD61a9+hc8++ww1NTU8JhJy119/PUd6QvzgBz9gkUXC6oYbbmBBFAl9loQRccYZZ3T5ZygIgiAIiUJH0Z3OBEMoxa2i2YXCdNMJjnAVzQ4crLVj0Zhsvk+fz00xtSugCJcvgJwUI2pbXUgx6xAIKshNNcLpCcDrD6Cu1Q2DVo1jzW4snjQkvK/enu9gJj7PhoV2oRQuil6EohzxyOnMsbPUto6suEmcdPU4KpWq3fuUCjdu3DiOKL3wwgv8nM/nQ2NjI1auXIn169dzetw999zT4ecj+b//+z++UY1QcXFxu1EqEk6UUkdpbyR0SAhF7pNS4kpKSjBq1Ch89dVXuPLKK7s0R0EQBEFIFDqK7nQmGNpLcQu9f2i6GQdqbfh4bx30WhVHh26cM4zFUrTLHJGV1HbOMiEvGTeeOQyegMI1QhUtLvj8Cp5ceZD/b48+T+hp6ltqDPYBOl1ECAlCDEARIkpDIzFEaWoXXHAB7r//fmRkZLCQoWhVb/Lcc8/hzTff5AhaKJXwnHPOwTe+8Q18+9vfxoMPPshRpJycHKSnp/fqsQVBEARhsNGeQIgUJxa9Jvw63Tdq1RypIbESKRjoPfU2N5KMOt5GOsI1ODyYXZyBJqcXRRlJYde3kIiKtp6Ott82RkSi0sw6zB+djVqbC/mp5nAU6XRS37Qx2AfodBEhJAj9AImZUGSGjAdC5gNXXXVV+D0//elP+RbJu+++e9K+Ip3gli9f3uExO6uVuvvuu/kWyW9+85sTHm/evLmTGQmCIAhCYnCqVDcSBS9vKkN1iwu5KUaoVWo4vQGY9dqww1tISFHE5kiDAw02D7KSDSyaogVVZMSIHpMbXFeao0ZHonicanWvGTnEYh+g00WEkCAIgiAIgiD0UCDQa2sONECtAvZUtWLckBSMyE7i95LzG4mHkJAyajXs7ja1MJXd3eh1o/4/p+OdiaJTmRNEp6511y0utYepb4PZSU6EUAJB7mOU+kTbeCUR5igIgiAIQv/RNYFAdTgq6DRqZJj1J7w3UkjVWF2wGLQsgEJpc9ERJ4oiEVa3L/xceZR5QnucTuqavwPb7nh3khMhlEDo9fqTXNESfY5kSqDTDf5iv/6kO0WXgiAIsQ45gpIz6OHDh3l9I9OahoYG3HfffVyz+eyzz3JfNyFxOZXAIAGwcEwOqqxOrse5dlZhWEwQ/mCQm5uSOMpONrLYIJFDz5OAIEJCieqKqDeQ2x/gzyQbtfhsfy2CCrB8awVunTf8hAhSe1GZkHNdRyl10bi9fj6m0+vn8XVHzAx2JzkRQgmE0+nExx9/jAsvvDBuIybdmSM5o1VWViIQCPTb+OIFMVAQBCFe2L59OzweD9atW8c36tFGfd2o35rNZsPtt9+ODz74YKCHKfQhXUntiqyNiX4/3cjd7QTjAr32hGgJmReQwCDRRMLjHxvKsKvSymJ7/uhMFj0kgoJBhRuk5qebWVhcNDGXo0g1Vg/WHWyARqXCLXOLT2q2Gh1R6mpKnZ+bspZyzyGy4ia6I2YGu5OcCKEEgqySd+zYwUX78SqEujNHar5KN0EQBCFxoX5wFAmiW3NzMywWC/dyows+dGtqahroIQp9SHdTuzp6f3smAtHRkkBAwYGaVjy18iD2VrUioCiYkJeK2lY3bj6rGO/uqIbD40NpkxNqtYqjM8WZFmRajNhV0cpCxeHxhyNG0fbboeNQj6LIVLzSBgeKsyztzsvq8oX7EVHfoQl5Kd0SM4PdSU6EkNApxfevGOghCIIQR8iaIsQaWVlZnCJN/dzcbjdHhe68884T+sXRRTZKvQ6xbNkyvhHl5eUDMm6hdzhVz5/oE/zQ+7Ms+pPqdqLfT1uKBJU12pGdZMCvVuzFsQYHqq1u5KebUNHkQqvbx05zGo2KxU1emplF0KVT8sPi5Za5RVyDRILFpNNwCtuQVFN4vNFRGWrUSlsSQeRQ997OKq5Hak/kpZp0J/QjomOdSgi2ZyM+mNLhIhEhJAiCIAhCwkLp1CR2KB1uy5Yt3Ly6tbU1/Dr1W4sUQcSSJUv4Rlx99dX9Pmah9+goteuEtDaTHosn54ZfJ3Hz6f56Fifv76jB16cOQapRF05Ho9cXTxoCC4kWdwCBIFBv92BPhRUGvQYef5CPMSTVgGkFqWy3TZ8PjYOESWQEh9Lsbps/4gQnucjxRjvNUdocpcdRZIhEEAm1zuywr+tiRGewGyO0hwghQRAEQRASFkqJy8zMDEeHqC6IxE9LSwvfp8bWQvzSkRAIRX7ohJ/MCqqtThSmW/i9JHKqWtoala45WIc6mwvpZj33DspJNrBIqmh24lijC60uL4uP6hYnrG4/tF6K+pjww3NGYm+VjSNAFLkh0dKZY1tk1KW98YYiUNG1QiSqTlW/o+1iRGewGyMMiBASN5bYIS0tDQ888ADimUSYY6Ija4ogCL3JBRdcgKVLl2LhwoVsmkBmCSSELr74YqhUKvzpT38a6CEKXSA6Zas7vW3aEwKhSBGlv5Et9tB0MxocnraTf4sBQ9MtJ7xGER9qoFre7ORIUZbFiJ3HrDDpNdh2rBl2jw8GrRY6jQqXTBmCKUPTUGvzdil9rb3xhmy52xNvIaFCoqo90dTTvj+pg9wYYUCEkLixCILQm8iaIghCb0Jpca+//vpJz2/YsGFAxiN0n1DKVoPdzTU0N545DG9tr+5WCld7TnD0OdrHh7trWOjQvg0aVbjfDllg02sNDi+LmPBzu2rRcFyIVFldsHsC0KrVMOs0yE01QqdWY9mWSk65u3jyEN5HZ+lrHc03en4hoULucwatGm6/H6los9M+1WcTwRhhQISQuLHEDhTm//3vf4+77rqLIyfxSCLMMdGRNUUQBEGIhE7MSQQdbXCy8xmlqKlU6LK4iBZSZE9NdTl0ok/7uHbmUHZqI1vr+9/ajZHZlnD05sYzi8LCgCDBQ32EKNXN5Q9gX3UrDlS3wkOFQirg7FGZ8AWUsNlBukXfbvoa9wE63mOI6ociU+Y6SlGj10iM/fXzo9h0tBmbS5u5vxFZe3cUNbJ2M71tMBsjDIgQEjcWQRB6E1lTBEEQhEhIIJCAIRGUlWyA3eNHVpK+yylc0UKKFMtt84eHxQOJEHJ0SzHr0VDWjKmFqSwmQiIi1MA0smfQBRNyUJBmwv5qGzdDJdc4ElXfmJGPtQeaOCWOUulI5ERGWQiK6Ly/sxrrSxqgQIFZp8OoHEu42WlnKWo01laXD1q1ih9Tk9dIsRP52TSzjpu60tjjIboTk0JI3FgEQehNZE0RBEEQImmzmC5GMAh8WdoEhyeAgnQTrjwjj0/62zvJj0yFixRSbb16fCf03gmJh3pbpNAyniBASABVNDuQn2bC6gMNbKaQm2zC7QuG45lVJVCg5voglyeIK6bl4e8by/gzr20p56hSpJii2qM9lTYYtCr4gwoLo2nD0k4QXx2lqJFrHD3nCwa5bxGNITLKdEJa365aPl68OMDFpBASNxZBEHoTWVMEQRCEaCiV7cqZdILvPW5s4OU0tY5EUHSdDAkpigSRCDra6MS7O6rCEZj27KkjBYjb68e/tlTiQI0de6paodOo2VFu1YFalNQZUdrk4n2TicLrW44h3WzAV8eaoYKKnePaokeWcNoaGTEcqLHB6w9Cq1VxJInS8mg84RS8dlLUaF5kre30BLgOaWSWCR6/n58nIud84cQctLi8ceUAF5NCSNxYYge6Sj516tSTrpbHU6NGA3yYpcvEmY+uhgf/uVJT+uglAzo2ofeQNUWIheavsqYIQuzR1kzUwu5unaXEdVQnQ+lwFAkiERTZsDRUfxMSCiS6QpAIembVIY5EkVDJ5VQ5PSpaHBwVIvtsMksYPyQZB+rs2Ftlh0ZFbnMKGh1e7in0zrYqfG/ByHDkicZ2zthcXDAxm8VcdI1QR9BYKWql0ajR6vSiTFGwu7IFTQ4fbpo79IQ5h35edXHkABeTQkjcWGIHs9mMyy+/HPEMiZ/1vuEDPQyhD5E1RRAEQeiuq1l0Klx7IoDeT+lwJGjaMy9oz4aaTBQ2lzbB6Q2yCJmUn4pb5hbhUIMNq/bX4Ui9k80byDRBUQCtSmGhMik/BRuPNqMoUw+XN9BpyltbRCdw0nyjx0TRKrLirrO6cKzZCVUzYPcGUNHkQlmjHXNGZHdYm6RNwLQ4QhqqJhBUQL53715MmDBhUEaFOrs6G0KLAIo1zSgNpMMPTb+MSxCEwUlX1hRBEGKPzvrghCI37Lpm94SFTHQqXGcigNLGiFB9UUeW0/R5p9ePHHKna3XhjOIMXDptCL9GDVYDQYVNFigpjo6jVoKot3tRnG3Bd84uxsE6OxrsnrCIaa9HUEhs0XEiU/XaGxNFjcjRblS2BcGSetQ7KPJF6XxaNNi9mFWcig2Hm+Dy+TmF7rrZQxMyHS4SEUIJhNPpxDvvvIPi4uJBKYS6glHlx3x9KWrcybArIoQEQRAEIZ7oSh+c6PeQsKH7WRY9GxHQfaq7ie6vwz2DdtVy7Qx9jkwF6Llmh5dd5aLtuEmokDghxg5JglGr5f5A9NmFYzKRadZzWppaFURQUeDyKVBpgiitd6KqxQNfgMwNdGzu0Oj0wOgNsCAikcLucyY9nF4f1h5sYBMHInTskDlDZKNXGg+ZOFBkKp3npoLbG4DL60eL08/78UZYd1uP76unDVbjARFCgiAIgiAIwoDSlZNxeg/V8LQnSiL3QZbQ9J4kA0VC2uphyCr60/31XJtDYieyt05IOJGwOFhrx7njcvlzf1l7FBuPNkKjViHJ2HbKHO0WF4oeEbQPqsGpbnHitS8r0OLyQwkGkWnR4ewxmVh7sBE6rZrrgmweEkiU7q3m8VKdkNtHKXAK/H4FaUkGVFB6mwosgsjRbkJeSjhKRHOgsR6sdWDh2Kzwzy0U6aLGr+RMt/ZgPY41uTA2L4mPazHoTkj7859Gg9V4QISQIOkhgiD0KrKmCILQV1EeinZQHUy0KIncR4pRi5I6O5rsXra7pnqYxZOGsHkBObLRe+jGRgTH09BqrS4YtWpOZ6OoUZpJxyKCIjd6rQqzR2TwPkblJLebmkaW2OTUdrjehtJGJxptHjQ7vVwPRCU+ZQ0ueH1B2N1u5KUaMTY3iZudUp+fVCPVCflR1uRCLfX9cft5XNRsdWJ+Co9rQl4y1x7RsSnlj6JWJNhorDSu0M8r0tThyjMKOSKVlWxEg80DS6GW9xEyXiBIWNLPNDpKlCiIEBIEQRAEQRAGjI5c3Np7D52wE5dOyQ/3+YneBxkD5KeaMG1oOttO04k/iZWQCKLoUGQK3KVTcrH6YD1anF6kmLS4ZMooJBl1ePOrKji8PjQ4Aiitd2DjkWYWQqHIFNUFpZh0vKXoy+ayJrjIupr6BfkCfGwSQhqVCofr7Eg26hCEApNWg79/UY7vzR8OT0Dh6M3z647wftIsBm7AOrkgDQdrbWh2+DiydeOZw8JudZF9jTLMbUKvPeg9RZkWmPWasIkD7YNuISHXYP+PsIy0504URAglEElJSbj55pt5G6+4FB0+9IzhrSAIgiAIsU9HLm4dvYdO2CNFUOTr1HyU7hu0Wk4/C53cR6aNuf1+vLShLCyMDtU5kGTQoCA9FQdqWrFsSxV/Ji/NgAyLFhXNLpw1IpOFU63Nhfe218Dm8mJNSQMsBg2LpiHJBu4LpNeq4fIFYdarMTzLgla3n1PrUs06WJ1efo9PUbD+UAOMOjW+NacIL286xs1PU0x6DM80o7LZha+ONcHmCnBKHkW26L0U4QkZOFD90tINpScYHxCR6YWdueiFhGNuSvvCMlEQIZRgtsNklBDPBKBGTTBloIchCIIgCEIX6eyEvavv+Y84aHNYMxuAJTMLOP0tEqrH+ffuWpTUOrhp6eziTIzKsXD6WHWLC1qNhs0RSmptsBi08AcVtpveeKQRi8blcC0PmQ5Q5EinBmYXpWNHZSsON9hRUmtnQTU2LwUT8zPQ6gzw+1RQw+sPwKDVsDj7aG8tfH4F60saYXf58VV5C6fwDc0w4ZyxOTzmZKMWaw7WoaLJicIMM/cpanH5WLyFHOLc/mC4VopEzcd76k5KL2yv8Wq0sMxKOllYJgoihBIIu92O5cuX46qrrorbqJAJPizUH8Ya70i4IhqqCoIgCIIQu3R0wn4qa+zIk/c2cRDg9Dnql/Pe9moWCyEHOIqchAwR5o3IxMf7atHgcOG1zRV46BsTUNvqxcf7avB5SSMLjKxkHdzeIDu5Ua1Ni7PN4IBEy+5KK9QqFYsYek6nUnPTjqJMM9cAebxBbvKdajLg2lmF7Apnc/mh16ixq6oFdVYv1/coioKMJD3vr8VpQkGa6XhNjxsmSoVTVLA6fdBqVOEIFolBGhPVDlEEjIQMcar0wuif5XXSR0iEUCLh9/tRVlbG23hFowoiT0Ndm4NkvCIIgiAIQoIYK0RGOSiKQ2ljoYgJpbfRZ8huen+NnUVQrc0DZylZVtvYavq2+cPx3cwR0Kk1HFUi04V1JQ04VGdnsUIdUS1GHQudFocX54zNxuFGB8oanNhdZUUgAOyosKK0wcXjGZGdxPU/JIIe+eAAGxZQipwGKjg8fmQm6dgVLs2oQ2G6CRdMyEWz08eRrFc3HuP7dKwhqQZkmI3hOYcstqlRK82TRB6LxFOkF/ZEfMY7IoQEQRAEQRCEmCbSGru9yEfodRIFFBkKiYWQMCChQVvquTN7eDqaHF6kNTmxt6oVBWmpLHxC+yJTgdJGBz7ZW8tiitLUtCpwqtwtc4thdfvw/s5qTm2jlDe3L4DMJD2nu3l8fmSadNhfZ+OoDkWmLpycw/bXZFqws6IFGWYdkkxarh9KMxuQn2rEqNwkFj40RmJnpbWtjsfuwcT8ofjOvLbjErQNGUdQRIhEHqW2SYSn+4gQEgRBEAQhbqBUo2PHjvH9oUOHQh1VIyIMLqIbnZLjGzUaJYFD90kYub1+Tm8jK+r8VHO4R1C0MAg9Dokks07DySMj2VlNy8/T8WhfZINd1uRAdrIJNa0tMOk18AWpzw84yvT1KXmosbpR3uzEsSYHNGo1CtOMHP3ZV2eHx6/AYlAjSd9myX2syYlGuxcKFASD9K/CDVjnDM+ENxjEkil5XBtEYzhcb0d1i4c/R/u9ZGqbPXaoBij0MyARdLjegXd3VLEpBM0v0SM83UWEUAJB/xmkpqbG9H8Kp9t/JKioYAvqeSsIgiA9jRKHLVu24A9/+AOqq6uRlZXFz9XV1aGgoAB33nknZs6cOdBDFLpJe41OSQiEHNLe31GDv6w7Ar1KhT3VNhYLZFiweHIuixV6HOoTFBJDIaEQEkUalYK/ri+Fw+NjcXTu+CysOtBmZlBtdWHWCCO0ahVsHj/e2lbFaXPfWziCIzfpZh1W7rXBpNPwfm9fMBLLthyD0xNAs5OaqSowGXWwe8jKSYFJp+bokd3jQ1aSgdPjVh2sQ36aiS2waXw037JGBxSVwlEsqg0iwRRtMU7jp5ojEkGJ2gOoNxAhlECkpKTg7rvvRjzjhB7LPVMGehiCIAhCP7Nq1Sr87ne/Q0ZGxgnPNzU14a9//WuHQuiLL77A//zP//D9qqoqXHLJJbjyyitx33338YXDZ599FpMnT+6XOQgnQif21CuHamjcviDKmuwoykhiEUKiYG1JHUdlqFaGmpkWZ5m51qe9JqwU8Qn10SFCIumFdUexubQJaWY9P09NUCubXBzZCe0j2aCB1eWHQadBk9MbFhzfmJ6Pzw81ccNVit4s/eIoC7YWB72uR1GGBfOGZ+Lfu2vg8QfhC1AXIUCv0SAvxYjyFhemFqRCrVGF095I9A1NN6EwzYyiDBOG57TNl8YRaY5Az9GNIkHdqQsSTkSEUAIRDAbR2trKgiiWo0KngwoKLCovHIoeSsRiKAiCIMQ3P/nJT9p9noRRR68RZ511FlavXs33b7nlFlx++eX43//9X6xYsQI2mw233347Pvjggz4bt9AxlCZ2qN7OdTwUGUk1ZXANEEEW1xS18fop0qJBpkWH7CQDxuYlc3SFamsobY5EUGmjk2t0yEXptvkjTmjCSpEgqimqaLZyI9PLpuZxClwgCASCQXy6tx5BJci22pMzzChMN4cFR26yCRdMzGHbbXKO+3B3DTc/pbOPny0ej/GFyfjFO/v4cbJJBw1HdzTsJufxB+DxKXhnZxUyLXoWRiqVGgdq7NhT1YoFo7KwYGw2ijMtfCyKVtndfqjVKlwxLS88B6kLOj1ECCUQJIJ+//vf46677kJaWhriERJBS4y7sMw9GXZFwsOCIAiJxhlnnIGWlhZuE0FtI0gI5ebm4le/+hVmzJjR4ee8Xi++/PJLPPPMM9BoNEhPT+cbRZSEgYEECtlJ21w+6LRqFgIUOaFaGRI4KWYtVCojiySTTstiQ1FUeOXLY6htdSM3xQi9Wo3KZify0kxw+QInpI+ReKDaH51ahfH5KRiVZcE726u4zoyeIzHk8PqhUbUZ0V51RiEunNhWrxMyZ7h25lAeU0WLA//eUwuPLwCdRo18Smvji84qdobLSzFxtIciSwT1G6L+RVXWtnFSDZFep+YGqlUtTnxZ1gS7N8ARnwsn5vB8jzW7UNfqQiAQxA1zipCTQnMX57fTQYSQIAiCIAhxw9lnn40f/vCHGD16NEpKSrhuiGqEbrrpJmzcuLHDz33yySc477zzYLVaOXMishk5iSS9vi11ili2bBnfiPLy8j6eUeJCQqUgzcx1P15uHvqffjlUF0NcMjkPPiWAt7dVcSoapc/tr7JxGht9bkp+CjRU4+P2Id18cvoYiRaK9pCASTLq2CVuytB0VDU7WP3srm4l12xOzXvx86Ood3hxw+xhbKhQ2eJEsl4DslDYWtbMESR/ADDqVHjk3/twVnEW5o7MQIPdA4NOjX2fWzmNTzke0XJ6g9BrNTyGoiwL9yzaXdGKnGQTWpweHg/NlaDUPhJBVG/0/u5q7Ki04vwJubjxzKIThJlEhrqHCCFBEARBEOLKNIFEEEHbrVu38tZobDuJ7ggSNt/+9rc5Y4IyKEJQ771IEUQsWbKEb8TVV1/dJ/MQ2up4qBmp0+NDo9MLFzU35TS4tn45FC2hBqavbSnH4TonDtc5MH1oOrTkdU1RPn8QX5a1cLqaNxDEvJFp2FLahLx0AwpS25qTbjjcCLNeDYcngFkj0rDxcBOyk3UoyszCTXOG4idv7MLeGhs8viCaXRSNqsHM4lSsOViHymYX1+wYNGoEFIXd3/yUqqdvMzeoaPLgqhn5+Ob0QhZiL31exi5wVCtUmGHGyGyyvB6G3NQ2a28SM6RhyEThaKMKrU4viyGa86XThrDJwobDDTAGNNyYlVLyQuKno95KQueIEBIEQRAEIW4gs4NzzjkHU6ZMwe7du3HppZeymJk3b16Hn/H5fNi8eTObKlANLb2f0uuoRijafEHoP0gYUI8cSmmrt3mxp7IVKpXCJgWUdkYn/SQEWpw+nDcuG2VNTpw3PhtJRg2nxlGa2ZbSZq7JUSnAD17Zhmqbl5ucXj97GBaOz4LL60edzYMmhw93v7YdesqDU6m58eq/99Tjj9dPx+8/OcQNWB3uAKoVFz7YUctixen1wRckO+wAnL4g1xiR/vC7/VzfZNSq8GVpE2yeAI40OLi+R68l/zgFR+ttfMxROam4eW4aCxe6UQ0TzYnG+PKmY1zDdP9buzEiy4J0ix4LRuXgy7JGPhal+4Vc8drrrTSQvzfrIIlOiRBKIOhq2MKFC095VWww41U02ObL460gCIKQePzsZz/DrbfeitLSUhQXF7OQofS2hx9+uNO0uHPPPTdsJPTQQw/h4osv5hPoP/3pT/04+vikJyfGkY5v+2ttXCdEJ/efH2rkxqPDMixsnOD2+6HTqFj4VFvd+GhPLTIsBnzn7OFsmpBsaOsvRILiq/JmTndr8Qbxz01leGt7Baea+fxBuP1BUBYapdFlJxsQVBQcqrOjwupCXipZaANWvx85KWbsq25l4wOK7lA0iASOJ6BAFVTAs1MUToUjJzkSbGSVvbOimc0cjjY4WDw1+gNQVF5UtzhPEC6hmh8ye6AxpZh0aLB5MKUwDa0uH9cRTcxPYZc7qk8Kud+FomSducf1h0DxH/+9DZbolAihBIIE0KJFixDPeKHFdn+bo4wgCIKQeFB90NNPP80GCW63m1PY3n777U4/s3jxYr6FWLBgATZs2NAPo41/unJi3N4JeijKQelvdo8fhmw1dlZYUdHshNmggV6twovrS7G5rIlreCYWpKA4w8y1Q5SuRj126HiUWkcNSh/9936u8wkobQbbvmAAXleb2ywJXn+QbK3bbLBJLFHaGwmrI3V2rv1JtxigVqmhUam4JuiiiUPY4IAcebeXt9X+kMkBvccXCKA404zxQ1KQk2KC0+tHmtnA5g9qCk0dh8Zj0LYJmWhC4qbB7kZWsgF2tw9mvYaPMzwrmUUP7Y/swNtrHtuT30NvEGvRqVMhQiiBoP8QqFB0zpw5cRsV0sOPCdpa7PXnsigSBEEQEotZs2bhxz/+MbvEUf3OvffeO9BDSmhCJ8Z08l3e7OD71Oy0s14/XPwfpP49Ony2v5bTwCbmJWFklhmNDjf2VbVy/c+ITAv8AYVd4+gxHYNE0OF6B97eVsm1Oka9GmUNDr5lJek5xY7O/91eBckmFbwBBckGNffooTS5ZJMeuck6uMmaO6BwhIiEju/4cS4Yn8NmBhSlKc5MYivrlzeVw+byslA7Um+D1R3E/ho77+ver43laBGluv1x1SGUNzkRCATYSW5aYQruWDSyXUESKW4ozY5ED23JRru9yM+p3OP6S6CkdjE6FSvImWICQUJozZo1mDZtWvwKIVUA03XVOBTIgleRr7cgCEKicfPNN+O5555jQfTiiy9ynyBh4KAT4TSTngUNxV+o107I6SyyaWqo1w9FWMxGLZrsXgSUIIqzSHT4sKWsBU3ktObxI9Wix9jcJBytd6K82cnNVM8YloYbzxyKmlYP3txagZJ6O+pt5NamwtT8VChBcAocpazlpxl5PxRtouhQulGHzDQ9Nh5qYrGzv9aBnBQDR4msTi/3CEo1adHg8OO9nbVc+zNnZBb+uGAEkkx63DZ/OIuMqmYnfvX+Xmi1PnaCowgViSASHCT4yPVuYn4qvIEAZhal40fnjObPd0SkuAk1gu1p36D+EijaLkSnYgk5UxQEQRAEYdBDwodSnAjqA0O9gMg2m56j/kDCwEAnwosn56La6mQDggaH96RePm3W0G7ui0PObM0uL2pbvai1umDUqdHq8SPFoOOISEG6CW5fAEadBuPykjG9OA2flzSixeXHW9urOUJT0mDnqFGSSYuyRg92VbRy752MJD3X81D626jcJJQ1uDgyU2l1YYjLgFa3n40ZqH9QRaMLM4dn4P8unYAfvrIVhxtcPF5KbKMoVFWzC6XNDuQFFB4XCbzVB+rQ6vIjGFSQlqTFkFRjWHDQnGn/ZPdN4o1qmOhnc6jWhsJ0U1joRBOdNtjTvkH9KVC0g6i30SmF0O9+9zvcfffd4ccvvPACbrvttr4elyAIcYisJ4Ig9BXk+ibEJhSBKEy3oOF4ilx0Shelw5HEIBFCvX4cXh+Ll+wUI1ocHjTaPCitd3K0hj67cHQOvnXWMBY+x5ocvJ8Mi47raSgiNCY7CV5fAPtrbHBT3x5FYXtrigqdOzYb35heiFUH6rCjvJWNFqiHELnTUXodRYHajONUbHOdbNJiwZhsVDQfgzvQNmafAq77efKjA5iUnwaLoa3fjwoqqFUqWN1+FlvUFPXiyXks8DgyZtaxs126Wcepcvcu38kpdlQD9OgVkzh6FClSulrX01UThMEkUPqLDn9aZB3pcDjw1ltvweVywel0sq/+v/71r34bnCAI8YGsJ4Ig9DVUE1RVVXXS8/QcvSYMHKFoxE1zito9madoCNlGf+usYtw4ZxhunTcci8Zms1ubAhVHkpKNOozJTcLwLAuunFnAKWXkGkd1RBRNen1LBXZWtKDB5sbe6lauEyLXNYooUa0PCRwSYtsrrNw36ECNjc0RyISAxAv1KCK7bb0a0KmBZIOGP7ujzIrVB+v5PZQil6xXwaJvi1J9VWbFvhob6qwu/gyZH5CZgVat4v4/+6pseG7NYRYzJFYCAWBPpRXrShrx3NojPFYyd6hvdePZtUfw/NrDeHlTGb83uq6HtvQ4mpBY+sfGsvBxhF6ICL3yyitYunQpdu7cyZ78pKapoRj58XeX1atX48EHH+S8TwpTZ2dn47777mObymeffRaTJ0/u9j6F7kOdsu+6664TOmbHGw5Fj2XuybwVYofeXE8IWVMEQYjmyiuvxP/93/+hpKQEqampvM5QL6CxY8eeEIkWBoZTRSMiXw/10yGB8+bWSo6skLsa1RgVZVk4OkJY3T7U293cT4cc3L4qa8F3S7dyr6E0ox5alYrT6HRaivKoUJhu5n4///yyHLUUOcpJQmmTC9+cmodXNh9DIOiHxaBmMwcSQTVWN55ZdQjVVg/yU42od/gwJMWAyhYX3F4/Gynsq7biaL0D+elGTClMwcyiNHy4p4ad7kx6NXLTjBypoohTdasTjQ4vvH4F21VtwqvG6kKSSYddFVauKyKThTnDMzAqJ7lLdT2DzaVt0AghKjakW8hlrKfQ1d8nn3wSH374YbgzM/WyWbFiBTcqu/322/HBBx/0eP9C1yi+fwUSAbpyZFdkAYg1ems9IWRNiQ0SZU0RBg8TJ07kdFuivr6et3SRRBgcRKd30eN3d1TDEwhgdlE6AsMUbkxK9tT0Wq3NheVbKlBSa2enOLc3CI8/gCBFfxTA5XWzcNKoFWSYdXD5Aa1WA6Oiwvi8FHaPK0g3Is1ihNMfPN4LSAWHOwiXj2yxFei0aiQbtFxfZPcGMGdEBoZnWvDh7mp2cSPhkp1kRKpZx6LJ4WnCmcMzcMmkIai1e7Cz3Io1B+rZlIEEVLrJAA8ZNmg1fPu/SyZwtEqnA37xzj7uXVTd4sK/vqrkPkkUPTtVXc9gc2kbdDVC5DR21VVXobm5ma+uEJ999lmXD/DFF1/AZDLxlV+z2cyNyaiAMT09nW9NTU0nfWbZsmV8I8rLy7s3I6FDzPDiYsN+fOAZByfiM2KSCHMczJzuekLImiIIwqkQATR4hA8ZDVBk58NdtWhxeflknlLelm4oxeoD9Vw/Q45t1ENnRHYyO7ORDfVXpc04UGtDZpKeTQlGZJnx5rZqBNnOADBr1fAEFXj9gMevYGJeCr63aAS2l7Zwf6B5ozIxf3QWCtNM2FPVio/21sIX8AMIsl03mWyQ7mhyepFs0mFohhn/+/VxyE0ysThaf7iB55Bk0MLm8XMEiC7HbjzSCLNehwWjs3Ck1o7JBWm0Rzh8Adx6djFHq6ghLJk+5Kebw6Jv4ZgcHK63cU+kogwylfCEozuniqQNJpe2QSeEKJXq9ddfx9ChQ3t0gNraWhw6dIivBFPn5gceeOCE1Czq9uz1esNXdglqfkY3gnoACL0DNfFKVpMNZFuzsHgkEeY4mDnd9YSQNUUQBGFwE9k76EiDg2uBDtXZce64XE7zojQyMk4gEbS70oqCNBNSTFruLXSozsl1PXTiT45vFGHRqNW4fFoB9lTZuY6nlmy4Scz4AzAbVMiy6Ni2+kCVA1vLW7hfUJpZjzqbh0XUonFZSNJr0Gz3gjLwyJGOan5G5SSx+cKwDDO8VOPjVzgSdNn0fGw40ohGpw8ldTYk67UsdGxuH9czmbQKj8HhDWLlvhoYNBoUpJlxw+xhuPKMQv4ZkOALiSCaCzV+ZUG4u4ad9boT3REThD4UQuPHj+f82pAlZXdJS0vDvHnz+KTkvPPO45OW5OTkE4qoI09YBEGIX053PSFkTREE4VQ1hIsWLTohiiy9hGKLUF0LGQqQa9qkghSU1CkoqW3FiJwktpNOt+iRZveyCDp/fA4+21+HzU0ONNl9XFtDPYFSjDrkp5kwb2Qm/rT2CJodHk5hGzskCfWtbf1/KF3OGwB2VlnpyGho9cDh9eNgjR3NDi+nlO2tbEE5uc+pAKMWePzKSRhXkAKtWo0VO6rx+uYKFiw/enU7Fo3J5qhNdasbjXYvfAEgoKiQRPbXalVbZMasZ0vwmcPTcKDazvVG1S1ujnKRgUPIAa49VzjqsSTRnf7jlD/hiooKTJgwIXxFtbtXU8nXf9++fZwGs337dt4XnahQASOlqGRkZJzO+AVBGESc7npCyJoiCEJnRDvEPfXUUwM2lkSGTvIb7Z6TXMzoMUV2qMkqRXYo6uNw+2HW6bgmx+7yodbuYvtpo16NFJOOo0UUJapsdnO0hOpxijIt+O3V0/DIFZNgd/tRUmOH2aCFTq3CiKwkpFt0WDw5H3mpJhZLZJbg9QZQa3NzGhvddlVaUdHsxsbDTfAEwKKGaok+PVDH723rJZTGttfj8lPQ4vRhb40NG482ctZJVpKeRY5BS/VFbZkoeq0a543L5blSryGKKFW1uJFm1HGUiwRPebMj7AIX7QoXiu70lgjq6PcgdDEiRG5Pp0NWVhauuOIKLmamq8DU5bmyshIXX3wxP6b8fqF/CChqVAeSeBuvJMIcBzOnu54QsqYIgtAef/nLX/D888/jwIEDmD17Nl8soTWBotBC/9JR/xtyWqOoCPcLsuhxw5xhSDXqWOS8s70SRxud+HRfHdaWNMJsUOOcMTlshmDSqXifChQ2NaDP0nn9B3uqOXLi9PuRZtGjiU74gwoLHNrq1SrkpZlRUmuDLxiEWauBRadm5zhKTKD0OZNOw4YM1E+IDBKI9QcbsWJHDY85L8WAvHQzR5uop5DT4+PanmSTj+uGclMMWDAmC+9ur0KmxYgvjzaxkUOG2YBxQ8hFLoPrfb55RgE+3luHz/bXsokDpcBdO3NonxoddLUPUSJzSiG0Zs2ak5771re+1a2D/OAHP+BbiJEjR2LDhg3d2odw+rigw7+94xDPJMIcBzO9sZ4QsqYIghDNd7/7Xb79+c9/ZvdIYeBoz9KZTvKXbihjAwRqMEpQ6hn1ECrOssBi0LJjGvX2oXN1ny+Iw/V2Fg0en8INTsmkIM1MTm0G6HUqFKSa8NmBevj8AVj0WphT1ahocbC7XEGqEZdMzcPHu2uws6KZI0Iunx9mgw5Wl5N7AVFvITJiIKvqKqsTVc1uBJQ2kURCyqRXoarVg4kFaZgwJBmXT8/DR3vquGHq9GFpWDxxCDTU5NWoQ3Gmjee8aFw2Fk8aws8t21rJzw3LSOI5L56ci2qrk+uIKLJF9UZkDEFCkNIBe1ukiLV2LwghsqMl6MrKjh072PWpJycuwsCjQRDZajvqg0kInDorclCSCHMczMh6IghCX0MR46effvoEd0rqLyT0HyR6KJ2srNHOPX7oMZ2EO71+FgTUH2hCXlufHIIEwC1zi+HzK3hnRyX37Rmfl4RbFxTj/R01WHewAVMK05CVpAOCKv69VrS6UNrkgMfnZxFUZ/egxU41QmR/7UbecbH15bFm2Fx+UOaaUauCSa8AajXcfgU5yQZ8bVIu5o/JxtOfHMLwrCTsqWxFbqoBVpefTRX0Wg1G51iwqbQZ7i1BlDY4UZRlAhQV9wsiU4T8VDOumpHPaXAkaEjcEdEih6IyhekWjhDRfXLMC4mlvojYiLV2LwihyKuuxOWXX96F3QqxiEnlw2LDQW44Gq+9dhJhjoMZWU8EQehrLrvsMnz729/GjBkzBnooiY2iajNvVdrMcegknPrpEBPyUnDjmf+xfCYoOnLlGQVo9VDUQo9Wlw/1Vi9umD2UozkOj5/tslscPrj8ARY1h3xBboza5LQhJ1mPBoeP0+coijRraBrSzW3GOVR7pIMKw7OMlFwHjdqDVpef3er2Vtk5+tPK9tfA1GFpuOdro1Hf4sHvPjmIKqsbr2+t4BS4Y00OHKixQatpm9PBajsMOg0/Z/N4uVaJhB8ZHhDtiZxIq+voiA3dpyhZbxkliLV2LwihyMaEVIhMufiCIAg9QdYTQRD6mtzcXEmNG2DoxJt6AhVnJp2QkhU6KY+MhJBpAlQKmuxe6NRkjqBlEbT2YAO2ljYjO8WIR6+YhIoWF5xb/ezYVl7p5HQ6MjzITzMeT2UD1/lkJRnhCyq4YPIQZFj0nKJm0mm5serZI3LY2OCv7N4WQEm9HeNzUnG0wcmubxR1+uG5I/Hezlp2sKuxeTGxIBXbj7XA5vK1mR5Y9GhxejE8y8ySi4SXLxDEhpImaLXAgRo7p8aRoGkvLS3S6joyYkM/B6obIkOG3owOibX2aQqhzZs385YKDqlZ4bvvvnuqjwiCILSLrCeCIPQVIaMUss+/7bbbMH369LBV//e///0BHl1i0VFKVuiknFzMQiKhtNHOqW6UDsc9g1KNGJubDLNOzUYHNVYXypqcWLWvHnsrbai1ebinT2WLk5uZWgwaFk5ef4DT3+i1yYWpGJmdhEanhwWZXkONUf34srQRWrWGBRSNhSy4K6wONDvIkluHWcUqHKpzoMHuZqG1/lADtpe3sIgx61TQqNSYVZyGDIsBQT/VOKng9Qf5uRU7a9nAgcQYueLRvE+VlhYZsaHPkLGB1PPEmBCiHh3Hjh3D4cOHuSA5Ly+vf0YmCELcIeuJIAh9hcVi4e2ll1460ENJeDpKyQo1D6WIUEgkUH2Nw+vDV2UtMGg1nGpGznCpFj0bCyQbtVi5qwZv76rmvkBuXwBjcpKgQMX9giblp6DRXsoRIRJDUwtT8dOL20yT/rmpHBVNTk6fI5FCESBynCMBw+VjKur/o4HFoEOLw4t9nPamxuEGB5yeAKfDubwBWHQa7hVEqXRXzRiKNQfq8fnRBrb+HpJixIUT8rC93MauczR2igZ1NS0tJA7pZyP1PDEohB577DGsWrWKr6x89dVX3KTsf/7nf/pndEKv4la0WOct5m28kghzHMzIeiIIQl9x880385YutkSi0+nCVtqdNWF98MEHEQwGceeddyI7Oxv33Xcf1Go1nn32WUyePLnPxx8PhIRO6MQ/MqJBr728qQyVzS6km3X41pwiOKhxD4lYnYZ6mWLT0SaOsOSlmzhF7cXPS7l2aNOxZqhVKgSCQRYZZEpAZtpWlxf7q1tRb/NwNCjdpEV+mhkGjQp/Wn0Im482waij8wEP1xQ5POQuF+BjkdtbfqoR+RkWjlCNzEnC8GyywzZy2pzTG0BesgmfH26AUa+BEgTOHZfN4ofsv1PNOtS3ujEpvy36dM64bHa9oxohEjLdTUuTep6B4ZRni++//z7WrVvH92khmT9/vpy4DFL80OBQIAvxTCLMcTAj64kgCH3NTTfdxM2bJ06ciD179nDk2W6347//+7/DYikSl8uFJ598Eh9++CGn1RHUp2zFihXsdEn1RpH1jULPetaQU9zKPbUsWrwBhRumJhv1nLpG7ydhpCgqNLs8/H4SOyReC9JMWLW/Fl6/wgKkKJOEjhrTitLw3vZq2N0BJJt0mFiQDKvDj61lTfhkfy3SjBq4/eDUucJ0M1xeHzvFjcpNRobFjUmFGUgxaGDW67jJao3NhYM1dhyud+CMoek41uTC54colU7F/YJIJJGFt9vv54iR1ellMUSmD+QSRz2BQg5xBImr7goaqefpf7p02fzgwYMYM2YMb4XBiwE+zNJVYLOvEB7EZ8g1EeY42JH1RBCEvjZLWLlyJYsar9eLG264gZs5z507t10h9MUXX8BkMnFKndls5lojjUbDdYx0a2pqOukzy5Yt41vI+EXovGcNNVJ9ZWMZu65RpCXDrEdpgx16nQbD0sw41mRnMwRqelqcYcGn++tRbXWhqplqfDwIKiqMyDTjSJMDJp0ata0+1LV6odeq2Oba51ZQ0+Im5wJullprdSEQMMIfDCAvxcSRnCaHDx5/kOt/PAHgcJ2N+xINzbRwetvag/UoTDOivMWNLHat86Ig3cR1RPU2NyblJXNK3N6qVrTYfVgwJgcefwCegAJjIMjmD7RvEmkUQWp1+9kAgXoHkdCTCM8gFUKPPPII7r33XtTU1CAnJ4cfC4MTnSqI0dpGbPfnw9PWWiHuSIQ5DmZkPREEoa85dOgQR3lICNH26NGjfD85Obnd99fW1vJnNm7ciE8++YRrGVNSUsKva7VaFlShaBGxZMkSvhFXX311P8xq8BokkAjiNLWyZqQYdQgqChsD7KhoZbFEjmuUKpdlNnLvofJmJ3uxFWUk8eczLFo2J6hqdrLI0Gq0UIFEUFtDVrKyJrc5qs9pdvrh8QWgVqnh9PmgV2vYBGHlvjqO7FBkaPbwDAQVIMWkwxeHG7G/phU1Vjdsbh+qW4EWlx+1Vi/qKHLlD8Dm9sMfUPCm0wuXN4h0kwbNrgBUauCCiblhG2wSQeQ+V9nshEmvwQXjc7H6YB2bOmRa9NwnKdRfSBhkZgmffvpp+PF55513wmNBEISuIuuJIAh9zaOPPoqLLroIgUCARQxdcPH7/Sf1MQuRlpaGefPmsdChNYnWqUjRRJ+NFEGJTnQdUGc1Lm0i6DC+ONQAuzfALm9nFg+BJxBkJziKqJDLmz+owtpD9fjNkrZarLe/quYoTGGaJWytPX5ICkeAjjU5ucanKDMJh+sc3JuIoksuP5kNaKFS6TkylGrR4XCdHXuqrVzfMy4vBUMzTFg8KY9FGdXzUN3R3BGZ+PfeGuSlpqDR5kGqUcvHpNQ9g0YDlUlDudxsle3x+VAXCCAnSY/hWZY2m2xNW98fk07D6X9UI0T9hA7X29lau9rqxq4KK/c2um3+cIkMDTYh5PP5TnhMV0UEQRB6gqwngiD0NRdeeCHfornqqqvaff+sWbO4RojqFrdv344JEyZwFKmlpYVrhDIyMpCo4qYrdUBEewYJ9N6lG0pZBB1rcXFTVDIiuPP8UXh7RzUqrS7oNGqooYJRRy5uChptXnxV3gJvIACzXoNrZxXyPkNOc1Z3m830yr11LFrSzHqMzLKwU5vd7cWQNAunt1GUyekLwO7yQ6dTo6zRyVGdZqcPH++tRbrZgBtmD8O726vx5dFG1FrdbOKQYtSy+KFePhQhStZr2U0u2ayHBoBao4LbG0CLO4ChaebwPGmMFPEhseP0+jmCdcHEbLyzrYr7IeWkGPl5scQehEJoypQpuOuuu7hwcM2aNfxYEAShJ8h6IghCX/HLX/6SozmUshbtEPfGG290+LmsrCxcccUVvC7R51588UVu9nzxxRfz41B/okQ1OeisDojuf7ynLvzZJWcUsMsbubbtr7Fx41Gb18+CJDPZgNG5FjTYfWwscOH4XNQ73PhsTx1HaOptXjzy4QEYdCqcPy4XDQ4v7yszScsiK3KMV00vwMubyjEmJ5ktt2cMTcXm0mY02T1c0+PweFHW6GJzBZ1WjXG5yfjxBWPZRCE3xYTaVhc+2F3LRg12r59d38jogOy0bR4/ipLMqAwCLW4/vEEFuUk66LQ6+JscGJpu5shUq9fLY4qc9y1zi3gbEoXfmTe8LU3P6+fIlVhiD0Ih9PTTT+O9997Dvn37cP7554s/fwxTfP+KTl+3Kwb8zTUT8UwizHEwI+tJfK0pghBLkLsb8cQTT3T7s5Q2F5k6R33ONmzYgEQ3OThVHRAR+izV8Dyz6hDX6qwpaYBZR4YBPo7UeINBTkV7Z1s11+1kp5g4/YwiLwa9BsOzLdw/iCAhQ2lzVFdDUaD2xkiOciQuqP5nbUk99xai2iCyP/f4/FzD0+LycQ8gqtcpbXTCqAOPrbrFCYtBC4fHhxqbB412LzdYDZD/tkpps8/2+rmeiaJPKqhgMugxZkgSjHo1H4fqi1SKisdDDV8p8uXm1LwThSTVBFE6nFhixy5dqtqikxU5YREEoTeQ9UQQhL5yiyMyMzPx3HPPobGxkXsDffzxxygqKhro4Q06k4P2iK4DIugzJAYO1Nlgc/lg1mvR7PRiaGEa1wL5g1og6IVWDbh8ft4HGQh4fQGMzk1Gvd3DTVWryPUNKswfncWRmnq7G69tKceNZxaxIDJqNSy2SPxkJelwpMHB4orS5fJTjFwPlJVkgMvph88fgIbqfBSAtIc/EMCD7+9jYUZ9hZ64ejJe/7ISDTY3xgxJ5u2ZxZn4aG8tzAYtssx6XDAhDcu3VcHl83Dtz3njc3DP+WNYhA1JMeCt7dX8M6P50rwo0tSekBRL7NhG7CsSiCSVB0uMu7DMPZkjJ/FIIsxREARB6Jgbb7wR119/Pd5++222wab6n8WLFw/0sGK6Lqg7jTxD5gCRny1tcHCNT1mTC7VWJ5KNWq7hobqcdJMOFRoVDFo1dFoN195UWT1odXv5/YvGZXOq23njs2EyqPHethp8uLsOBq0KQ1KdWDAqC29vr2JxQ/17xuYm47XNFRieacb4nCT8a3sVGp0edo+jHj6KChibm4SPdlXD7qXIURAZZjWbF1jdQXaCu/GFzTh3bDanrRVnmHjslBJHrnLTh6Xx44Xjs1FN5gfJRjS7/bhkSh6STHqMMrUZZ9C8KUoVqlnqipAUYg8RQoIgCIIgxA3UPJUsrf/85z/zYzqpFU5dF9TVqAV99uWNx1BldXIk58Y5w1CcZUFOiolrqibkpeDaWQU4VOfAqv11ONroRIbVjexkAy6ZlIe5YzLx+L8PslGCze1FUboZL39RhiONDuSnmWB1ezmKQz1/3B4f7lu+E1UtLo4EpZo0SDFlcCqbSafF54cbEFAU5KeYeR7FmWYMz0nC9GEp+GBnDae3kfvbxIIUbDtmhc/fZthT3+rBezuroVOrUGtzIT/FhKMNDo5ErT9Uz+lxKSV6VLa4UdniwcKxWeFUwEhC9VHUL4h/hl3oF9RVYwqhfxAhJAiCIAhC3JCXl4elS5fC4XBwI9XCwsKBHlLMEaq5ybLoUd7s4PuU2tUV6L2rDtQiGAQO1Ni4YSh9NhQhIZKMekwbpseXpU3YW21jEUPW2V+fmg+NhowsVNxvhwTO/7y1k+t0KCVNqwKmDE2DP6iAJAJFWeodXgQC4LS2oGJCq8vHouu8cdlodnm59xD1AVo4NhvXzGoTIyRuTHo1v07jbHb4cM30oXh9WznvhwwWXOTulm7mnwXVMNGYaN/JRmqm6kOd3Y1zx+Xyz+eCCTkniZfouqW2nkbqXjOmEPoHEUKCIAiCIMQNL7zwAt9mzpyJ5uZmPP/88wM9pJiDTuhJQHy6v56bl364q5YjO105KadUsOoWN3wBBTqNih+HiHSQo5P8b0zPx+eHGqGnAiGARRC9Nnt4Oj6wuWHQkXm2Cr5gW3NUss1ON+tx/axMHKqz41BdK1x+stVuE2okfr4xrYAjUERBugkltXYYdRpY9G21TgTt69Kp+Vi5txZedpHzQ6UFXrptFt7aWsnPrS1pQLJBy7beDXZqnqrA41dgPD4mSumjuVDUi1LfyNghUrx0p7aqJ8YUQv8gQiiB8ClqlPgzeRuvJMIcBUEQhI557bXX2Pq6owaqQludDzUDpYjM0HQLn5x39aScREZ+upFTzjRqFT8maB8VzW320g3H95ebbMIFE4aE0+hCqWO3zhsOr9+PlzeWw+H1cz0QaaXcZDOn1lHz1fH5KWy9TU5vFEnJTjKg0urhOqCQYIueQ6Sdd7JRhwWjsrFidzVHe7440oQrzijA3eeP5bHdee5oNj7Q6YC/bzjGEaQdx6wYlmHGyOxkXDUjn1+nfkavbynniFaD/T/ipb0GsqeiJ+JJ6FtECCUQHuiw3jcc8UwizFEQBEHoGKpT+fWvf40jR45gyJAhmD9/fthaO1HoSh0KnYiHBER3TsrpvYvG5nAD0nSzDqlkMx0IclTpYK0dB2sdXFMT2h+lzoU+FzkWf0CFwjQTp8SNyDJj4ZgczB2ZyZbToQaqxAGDFqlmN+aOzmI7bOrTQ++JngPV6TQ7vKi3uTEktc3B7ZKpedhRaeWID9X7vL2tCv+1YGRY8BXrtZxGV93iQZPDg4wkPW5fNAKZZgOWba1sE1QGHUrq7Giye5GVbAiPqyeOcD0RT0LfIkIogdAigGJNM0oD6fBzj+T4IxHmKAiCIHQMOcaNGjUKa9euZets6l2WSEKoq3UoPT0pp/eRy9vz646wMCHBcOHEHDYaCNXUUKSGiB5HaHwvfn4UGw7Xo87mgYNssK0uFKSYuD/PpPwUFheNdnKW82NSYTrq7LWobnaxEUKkYAvNgY7x4W5ym6thW22KIlFdUlGGGfNGZeKTvbUoyjTA5QmEIzqhn9OxJjuanR4sGJ0Ntz8Ao1bLYosEFe2jutWJgjQjpg1Nh93tO0GI9QSx044tRIomEEaVH/P1pbyNVxJhjoIgCELHpKSk4OGHH8a8efPw6aefYsWKxGoMHFmHEkp5O9VJeXciE+wat6kcXx5tZvtrShcjSOzQ8ShCQ/fbGwc1Kv3yaCPWHmiA1eVnK22NRs3C5Zm1h3H3a9tw7V82we7yhtPIaP/UFJWst9kb+/gYSCjRlsZOdUqHau3Qq1TIsejZKZB6+yzfVomvTc5FhsWAFocPB+vsMLBZQ9vPicROjdWDaquHHejofXRcivqQoPpsXy2qmj0cYaIGrtnJxrAQixyDMHiRiJAgCIIgCHHD7t27sW7dOnaM+9Of/oSCggI88cQTSBR6WofSVVtneg+JgpwUIzcanZCXHI74RH4+ehwkQH68bAd2VbSwS1xemhEZFj2C5G6uItMFBRlJBrQ4vdhfY8PM4ZlYckYBdldaEQgoyE83874i64Bov1dMy8ND7+/DpiONcPuCyErSoyjLgvPH5WL1gQZutEqucGkWHVpdXhZxt80fzuOjZqj1Ng8mFaQgN0WPOSPSeY4U9RmZbcHUwlS26v76lDyuhQrNTdzf4gcRQoIgCIIgxA11dXWora1FdXU1bDYbcnPbalQShZ6kvHXnxJ72SZERgowNbplbxPdDxyMoUhLZqJUiLCRoalpcXBPk9AZg0KjxjckF7ObWYPPgo921aLJ72DVOpaHmrDas2t/AdT/UY8gTCKAg3cz7D0WJjjU5sLuqFXWtHqRbDFy3RIKqqtnNdT3kiEfGB0fqHWh0e/nzJOJC6XFtY1fYUptc6lbsrEZOSgsLsKyktkgWbaPrm8T9LX7oNyH06quv4s4770R9fT2WLVuG3/72tzCZTHjppZfE418QhG4ja4ogCO1BNUELFizguiBKk0tEuluH0p0T+2ihRYREFFlyU88fblJ6vNkqvYder2t1cQ2Ow+3nWqCLJgzBd+YXw+ELcMSnINWE/bU27K1uxY9f3wmNSo3CDCMWjcnhtDYyZqDUOItOwyJnb5UNeo0KWWYDclIMHJ1Sq8BCi/ZFY9xc2sK1S7QPq9vDttiR6W1U63PL3GL8afVhWJ0+TvVTq1Wwun1c90S01yRV3N/ih34RQoFAgE9Uhg4dCr/fj6eeegpr1qzB5s2b8eCDD+K5557rj2EkPC5Fhw89Y3gbryTCHAVZUwRB6BiqDxK6R3dP7COFFkV/Qs1ZD9S04kiDk/v6UH8fcoyjlLK2hq1tkRXqPaRXq2HUa7D8qyoWKvQc9ekha+wvDjfy5wNKEG5PAB/trkGtrc3RjZzdyNKazAtanW21T/UOD37+9fEslj7dU4dWrx+F6WaMHZLCt5CRgtqj5lQ4SqWLjJZRGhyRS05zrW6My03i90f2DWpv/uL+Fh9o++vK7ZIlS/Dkk0+ipKQE48ePh16v50LGe++996T30wkO3Yjy8vL+GGJCEIAaNcH4vjqWCHMUZE0RBEHoTU7nxD6yOavHF0Cd3c29eKh3T/h1kx4Ha20IBINweYOwBgL4954aTCtKw4jMJKzcVwdfIIBgAAhCQZPDy01Y50zJZKGSbfNw+tyk/FQWS3mpJqw60ACPr60HUapBh4I0Cwuf6DmQECNRQ4YHta0urhGiyFRI5ESn+l02NQ9vbK04ZXRM3N/iA3V/XLl94403cM011/Bj6vIcGaqm16OhExz6DN3oiq/QO5jgw0X6/byNVxJhjomOrCmCIAi9T8jggCIoJBi66oYWas46OteC88bnsoAoSDNxLyESG4xKgUGngUmvhdsf5BqhBqcXZQ0ulDU5uE4nzayH0+fHiEwLbpo7DJdNy8e1s4ehOCuJjQsWjM5ikULH+9qkXGRZdNCoVCipd+Bvn5ehqtnJY48WcpHRLpNO02b0EOFkFxKBN88tZhMFMoGQtLfEoc8jQi+//DKuvvpqqI93Hk5LS0Nra2v4dY1Ger30FxpVEHkaO29BLi1xSCLMMdGRNUUQBKH3IWvrF9eX4svSJm5KS0LmxjOLuhQdIsFANUFrDtZBp1FjSKqRew2R0CBra4rIDM9KglGrRlGmBdvLWzAkxYA0ix4XTc6FXqPBlrImDMu0wOHxw+dXUJyZxKIksk8QRWoo+nTG0HTuQdTi8kOnBj4/Uo9NpY18bGrMSrVJIXc3GgOZH1BkiUwbqO9RtMiJju5I2lvi0OdCaO/evdi2bRufvFAKyx//+Efs27cPXq8XW7ZswZQpU/p6CIIgxBGypgiCIPQuJBiWbijFp/trYXOTNXabA1tX3dA4KjQ5F9VWJ4amm1Fv94RT0CgtjsQLiY+cFBPX6PxtQyne3V4FXzCIbaVNmFqYhiS9BsMyTEjSa3H59AIWQdHpbVSHRCl4VH9EiXepZi2P3e9XoNW3jaXK6gyLmPac8DoTOZEW4pL2lhj0uRB67LHHwvdnzpyJZ599Fq+//joWLVoEo9HIDk9C1yi+P7GawglCe8ia0nvImiIIQGlpKWbNmoWJEyfyY6onXL16dUI5UdLJv8sXQG6qEUcbGvk+ObtRBOVUhMQDubmlmymlzAOzvi0FjepySACxCInow3PhhCFYfaCee/t8XtKIVneAa4JG5yRx6hyJHfpMeN96DYuZ8ua2NLoRWUn48kgTUo1qZLGrmwoHax3sInf2qGw+TkdOeB3V9khvoMSkX/sI0dVagnL7Q/n9Qv8RVFSwBal5WVsBYzySCHMU/oOsKYIg9AYLFy7E8uXL+X4iOlGScKB+OVS7M35IMuaNymJBQulkZDHdESHxUG9z40iDA8MzzbAYtLjxzGF4a3t1OAUt2oK6KNOMvDQTyhps1EsV7kAANo8fX5VbcenUAhYj0Y1TKb2NbK3f3VaN/TVWTr+bNzqTm7MSM4rS+f7Xpw5pt6FrR7U+NAc6BvUronmExJv0BkoMpKFqAuGEHss98Z02lAhzFARBEHqXzz//HPPnz+fbTTfddEonyngjlDLGtTi7atnSOrLfTnTaGBGq/6HPUMSmqsWFEVkWjiZ5AkqnKWgkrh69YhL+uOoQKlsqYHP5kWHRw6BTcdRnaLol3Dg1yaDlLYmyVKMO2yqauTGrJxDknkQF6SbuL0RjHpZhCRs0dMUJj+b08sZjXNukKNSDqC0CFj13IX4RIZRAqKDAovLCoeihHLe1jDcSYY6CIAhC75GXl4dDhw7BbDbju9/9Lt58881TOlHGoiV/pFDpSUoXfSY3xcRGA9H7YcGwqQzVLS6u3dGo2/r+UO1PslGLNQfqUd7kxDs7qjAhLxluvx+p6LzOhsQSMakgBceaXEg3aXHWiCxceUYhixk65uF6B9tmZyUbWGxVNLvQZPdiWGYSqlocmDY0jaNXNM725n4qi2v6DNUUqSkspQK73V02NR/FWRZJi0sQRAglECQQlhh3YZl7MuyKIaHm2FktROmjl/TT6ARBiBdkTYkfDAYD34hvfvObWLp0KZKSkjp1oiRLfroR5GI50JyqvqU7Iqk98UD7XXOgAWoVsLvShgn5yewCRylkF03MRWmDg1Pc/AGFG50u/bwMmRY9p8iR4GnvuPQcpcdRbU9xpgWzizPwnXnF4VQ8Gi+l2o3KtiAQVDgiRD2ESBSRKYPTG2T3uSqrh+fbkzQ2GgO53ZH5Aikhii6JCEosRAgJgiAIgpCw2Gw2JCcn8/1169bhkksuwZ///OdB5UTZkTFAb5gA0OdbHD4olDumUkGrAdKPu8DR/kjEjMxO5mgNodGqUNniwtbSJmw+2sTCIjNJj+/MGx6O3FB0h4TNtTOHcg8iIrKOiI5JUaXDDQ6OAIUiQiSSnrhqCnZXWrHmYD3y0synVc9Dx6MIGDneRY9BSAxECAmCIAiCkLCsX78eP//5zzk1bvjw4WyOQA6Ug8mJsjNjgEiRVGN1cfSmq1GPkIiiGh2qn8lPNaEw3YxrZxW21ewcj/SExATVDL21tRLLv6rk6NHRRidKm5wc0aEMw2Szlk0JKOWN6omoFqe96BUdk2qFHJ4AzhmbzccKGTfQbdqwdOyrsfN8zHptl9ztTpUSKCQmIoQEQRAEQUhYFi9ezLdIBpsTZWfGACGRRKKBnN3e21nFDnFdiQyFRBQJhWBQwcIx2ZhUkHr8c4F2xcQ3ZxRi49EmKEEFTQ4vfP4gTHoNqm0uNNhVyEs3cd3PlMI03nd0NCd0TDJMoJS1JqcXhemWE8QdHY9c5Kj3kcvn5yap3Yl0nW49lRA/iBBKILyKBtt8ebyNVxJhjoIgCIIQTUfGACHRQOlklN5GgiWUThbqtxMSBNECISSialtdHN1RlTRgd5UNUCkc2THpNLhl7n/qeggyUzh/Qi4qm51IMmm5QatWrUK11Y1gQEFZkwsZSXrY3b523dlCxyQxtHBMDkea2ktZowgRWXxHzqcr6XHSL0iIRIRQAuGFFtv9BYhnEmGOgiAIgtBV6MSfIibUI4fEjFqt4ogQpZNFCgISS/S+SIFAXDgxh2uEVuyq5h47pY12tpqubfWgrtWNQBC4amZBWKxwqtyZReFaoEanB69uKsfm0iYWPkNSjPj22UUwarUnOdOFRNipbK+JU/UJ6ijq01k9lZB4iBBKIPTwY4K2Fnv9uSwY4pFEmKMgCIIgdJXQiT+JGOLSKW320NGCgMwOIh9HNjQlm+yM46KDXNacXh92VVjZxGDT0UbUtbowPCeJBVBIDIXEhdEbYLttjty0ujEpPxW5yaZ264IiRdipxEln6YCdRX262mhVSAzkTDGB0KsCmK6rxqFAFrxKfP7qE2GOgiAIgtBVIk/8KSITMkqIFgRkTR35mIgURiwm1G2fI6GhVqn5+YM1Nmg1KhxrdrMDXKhWKBSRoagQRaAI6jF0y9w2sRRJT6M0HaUDdra/rjRaFRIHOVMUBEEQBEGIUzo68W/v+cjHRKQwiqzToe1t84fjcJ0dR6mHELczb2uQSri9fizdUAan18/ii9LuIl3moululOZUZgen2t+pGq0KiYMIIUEQBEEQhAQ1Uoh8PvpxZ6ln9HxRppkNDaqsTk6ZI9FBr5Gb2+oD9WycQJAI6kh4hPZ1KrHUHbMDifoIXUWEkCAIgiAIgtAlW+loIUI9haxuX/h1+rzLF+D6IXKOGzskqcMIT08c3LqaRidRH6EriBBKIByKHsvck3kbryTCHAVBEASht2kvnS3aRY7ExUlCxO0LmyqE3OfSLXrYy60w6jTsDtcRkfsii+6uNHsVswOhNxEhlEAoUMGuxPfVkUSYoyAIgiD0JhSZeXH9UXy6vw55aW1mB9EucqHIS7QQISLfR+ltZJpQ1eLipqhk292RwInsU3S43oF3d1SxCOssMiRpb0JvIt+eBMIML64y7ORtvJIIcxQEQRCE9iI6h2ptvO0uJGQ2lzXD7vFz41WjVnOSi1xk5IV6C5EYYZvr40YKke+jbUgEHWlw4L2dVZwCR4KrPVFDlt4jsixs8U1jIZHTGaG0NxFBwukiEaEEQq1SkKz28jbC3CWuSIQ5CoIgCEIkJH7uXb4TDTYP1+Y8cdUUGPXdPcVToSDdBK8/iMun5/PnoyMvHdX0tBehoedKj4sg7iHUQT0PvZ+iRRQJknQ3ob8RISQIgiAIgjCIoTQ2EkEUUamxuvjxqNzkLn+exMfZozNR1uBAUZYl7PYWbTjQkVFBe8YEIYFDPYROJXC6ku7WFSMHQeguIoQEQRAEQRAGMZTGRpEgEkG0pcfdRaNWwaTX8LYj4dFdo4Lu1PN05vLWE3c5QegKIoQSiICiRnUgibfxSiLMURAEQRAioTQ2SoejSBCJoO6mxZFQaXFSX6AkFjkkOCKd4ELCoydGBb1hY91Vy2xB6C4ihGKM4vtX9Nm+XdDh395xiGcSYY6CECtriiAIsQOJn+6kw0VyKie4SOExEP15xDJb6CtECCUQGgSRrbajPpiEQJwaBibCHAVBEITEoL/qYqIjPUQsCQ+xzBb6ChFCCYRJ5cNiw0FuOBqvvXZ6MsfOrpiXPnpJL45OEIREQNYUoTfo77qY6EhPrAmPgYhECfHPwH+zBUEQBEEQhA7rYrrSW6e3GehePSQEG+2ek3oPCUJv0uff7i+//BJnnXUWFixYgOuuuw4+nw/Lli3D3Llzcd5556GioqKvhyAIQhwha4ogCH3Bq6++iuzsbL4fC2tKItfFhKJh/9hY1m4jVkEYNEJo6NCh+Oyzz7B27VoUFxfjnXfewVNPPYXVq1fjV7/6FR588MG+HoIgCHGErCmCIPQ2gUCAxQ+tL36/PybWlFBdzE1zihLOLnqgo2FC4tDnf1V5eXkwmdr87PV6PQ4cOIDx48fz/Xnz5mHnzp19PQThOG5Fi3XeYt7GK4kwx0RH1hRBEPoiGrRkyRKo1WqUlJTEzJoy0OlpA0UiR8OE/qXfzhbLysrw8ccf49FHH0V9ff0JV2GioasydCPKy8v7a4hxjx8aHApkIZ5JhDkKbciaIghCb0BrxhtvvIG3334bTz75JJqbm5GSknLC69HImtK3iEucEFdCqLW1FTfddBOWLl3KCwo9DqHRaE56P12VoRtx9dVX98cQEwIDfJilq8BmXyE8iM+rK709R3F/ik1kTREGK7KmxB4vv/wyrwsUDSLS0tJkTYkBxCVOiAshRLm21157LR544AGMHTuWC5v37dsHr9eLLVu2YMqUKX09BOE4OlUQo7WN2O7Ph0dBXJIIc0x0ZE0RBKE32bt3L7Zt28aCiNLi/vjHP8qaIggJgrY/8m43bdrExYZ0u+OOO3D33Xdj0aJFMBqNeOmll/p6CIIgxBGypgiC0Js89thj4fszZ87Es88+i9dff13WFEFIAPpcCFH6Ct2iueaaa/r60ILQp0iKy8Aga4oQr8iaMvBQBCi0nsiaIgjxj1SfCYIgCIIgJCC90bRUGp8KgxnxGE4g7IoBf3PNRDyTCHMUBEEQhN5qWkp9esiiuie9inpjH4IwkMi3VRAEQRAEIcHojaal0vhUGOyIEEogklQefNu0hbfxSiLMURAEQRBioWmpND4VBjuSGtdHSNGrIAi9iawpgiDEWtNSaXwqDHZECAmCIAiCICQgvdG0VBqfCoMZke6CIAiCIAiCICQcIoQSCJ+iRok/k7fxSiLMURAEQRAEQTh9JDUugfBAh/W+4YhnEmGOgiAIgiAIwukjl80TCC0CGKVp4G28kghzFARBEARBEE4fEUIJhFHlx3x9KW/jlUSYoyAIgiAIgnD6iBASBEEQBEEQBCHhkBohQegDpOeLIAi9iawpgiAIvY9EhARBEARBEARBSDgkIhRjV/b6Epeiw4eeMbyNVxJhjoIQK2uKIAiCIAxmRAglEAGoURNMQTyTCHMUBEEQBEEQTh9JjUsgTPDhIv1+3sYriTBHQRAEYfDhDwTRaPfwVhCE2EAiQgmERhVEnsbOWyiISxJhjoIgCMLggsTPq1+Wo9HhQabFgOtmD4VWo+7V/VtdPqSadL26X0GId+SvRRAEQRCEhKW2thZz587FwoULce6556K6uhrr16/n584++2zs2rXrtI9BIoVEUE6ykbf0uLdF1j82lvFWIk6C0HUkInQKxLJUEITeRNYUQYgtsrKyWPio1WosXboUf/3rX7Fy5UqsWLECNpsNt99+Oz744IPTOgZFaigSVGdz85Ye9xaRIov2T48zkwy9tn9BiGdECCUQQUUFW1DP23glEeYoCIIg9B4ajSZ8n4TPyJEj8dlnnyE9PZ1vTU1NJ31m2bJlfCPKy8tPeQxKV6N0uL5IX+tLkSUI8Y4IoQTCCT2We6YgnkmEOQqCIAi9y/bt2/Ff//VfaGlpwccff4zXX389/JpWq4XX64Verw8/t2TJEr4RV199dZeOQeKnLyI1fSmyBCHeESGUQL07VFBgUXnhUPRQEJ8Rk8E+R0mbSmwG25oixD6ypnSNadOmYdOmTXjjjTfw8MMPo7W1Nfya3+8/QQTFIn0lsgQh3pHLBgkECYQlxl28jVcSYY6CIAhC70HRnhCpqalISkpi8UPRIUp7y8jIGNDxCYIQhxGhn/70p9iwYQOKi4vx4osvQqeTnFZBEHqOrCmCIPQ0Le7ee+/lWiGj0cjrR0lJCS6++GKoVCr86U9/GughCoIQT0Jox44dqKysxLp16zgEvXz5clx33XUDllYi6QFCf9LT7+nppE119h2Ph9QZWVOEREbWlNNj9uzZWLt27QnP5eXl8YUVQRDimwFJjaPF5cILL+T7F110ET7//POBGIYgCHGCrCmCIAiCIAyKiFBzczNfbQnl40ZbU0baUm7ZsuUkRxbK2R06dOhJ+53dw/FcffVLHb7WlX12NJ6BpKMx7QEwgf/tP65esgSB7X/B7H76GXV1jrH2e+vL8fT0O37WWQ91eUyHDx/GQHG6a0pHnM6a0tvrVFcYiO90IhwzEebY3WP2dE2J/lxnxxzINaU70Di7ep4yUMTaeGJxTLE2nlgcU3mMjae7Y2p3TVEGgGeeeUZ56aWX+P6WLVuUH/zgB936/JIlS5RYItbGE4tjirXxxOKYYm08sTqmvlhT4uVnJ8eMj+PJMQc/sTavWBtPLI4p1sYTi2NaEmPj6Y0xDUhq3Ny5c/HJJ5/w/Y8++gjz5s0biGEIghAnyJoiCIIgCEJ3UQ+UX39ubi7mz5+PPXv24Morr+zW50NNzGKFWBtPLI4p1sYTi2OKtfHE6pj6Yk2Jl5+dHDM+jifHHPzE2rxibTyxOKZYG08sjmlJjI2nN8akorBQr41GEARBEARBEARhECANVQVBEARBEARBSDhiVghZrVb29qcOz7t37w4/X1ZWBoPBEH5u//79WLBgAdcIfPrpp/06ntGjR2PRokV8W7lyZb+Op6MxVVRU4LLLLsM555yDBx54gJ+rqalha2Gqm3j55Zf7bTwulyv886Hnp0+f3q/jaW9MxDPPPMPP0e1f//pXv46pvfE8+eSTfNyvfe1rqK6u7vfv0ZdffomzzjqLj0e9d3w+Hzus0bHPO+88/k7195jihdraWv55LVy4EOeee27499vfv8+BWq/7qnEupUDedNNNcTe3gfr9DcT3NMSrr76K7OxsDEbkPKVnY5LzlM7HRMh5Sj+epygxitfrVerq6pSbb75Z2bVrV/j573//+8o555wTfu6KK65QDh48qFitVmXu3Ln9Op4zzjjjpPf113g6GtO1116rVFRUnPC+u+++W1m5cqXi8/mUOXPmKC6Xq9/GE+Jvf/ub8otf/KJfx9PRmCZMmMDHdjgcyowZM/p1TNHjqa6u5u9zMBhUNm3apNxxxx39/j2qqqpSnE4n37///vuVZcuW8c/A4/Eo69evV773ve/1+5jiBb/frwQCgfDfwIMPPtjnx2zv99nXdPa335ts375dueGGG/j+Qw89pPzzn/9U4mVuA/n7G4jvaei4tK5Mnz5dGYzIeUrPxiTnKacek5yn9N95SsxGhHQ63UlXiY4ePQqVSoVhw4aFn6uqquIrHikpKcjIyEBDQ0O/jcdut/MVtOuvvz7ct6S/xtPemEghl5aW4p577uGreqGu2KSk6bFWq8XMmTP77Kpmez+jEKTcQ30W+ms8HY1pxIgRfBXIZrMhLS2tX8cUPR66cjhx4kT+Xs+YMQPr1q3r9+8R9d8xmUx8X6/X48CBAxg/fjzfpytAO3fu7PcxxQsajQZqddsyS983+l33NdG/z9Dx+5LO/vYHe+Pc/prbQP7+BuJ7GooGUaFzf8yxL5DzlO6PSc5TujYmOU/pv/OUQbX6PPbYY7j33ntPeC4YDIbvt9dIsS+h/4TXrFnD/yGHwrsDOR76hW/fvh2/+c1v8M9//hN33XVXeOEJ/UfT32MiWlpaOKRLX9pYGM8ll1zCYyGnMVqMB3JMI0eO5AafHo+H7Z9Dxx2I7xEtdh9//DHOPvtsXkRCBAKBARtTPEB/k2eeeSaefvpp/k+kvwj9Pi+99FLEC9Q4N/TdjPfvYH///vr7e0rryhtvvIFrrrkG8YScp3SOnKd0DTlP6b/zFC0GCaFusMXFxSc8H3klifIaSQH2F5mZmby96qqr8MILLwz4eOiqwahRo8JXokjV+/1+3tKXg8bW32Mi3nnnHXzjG98IPx7I8bS2tuLZZ59FSUkJvF4vX11ZvHjxgI0pKysLd9xxB1/lpgVv3LhxA/I9op8L1VwsXbqUFxR6HHm1eCDGNJig/0Cvvfbak55/7bXX+Pe6adMmPul75JFH8Oc//7nPj2k2m8O/T/pu9xadHXPIkCHojzUu9N2M5+9g5N9jb/7+OqOvvqcdQTUOdPV9sEaD2kPOU06NnKecGjlP6d/zlEGzAu3YsYP7g9BVDSr4u/322+F2uzlcRosPhQ9J+dEvrD+gLyepY4LChPSHTQzUeAgKG9KiR1c2HA4Hj49CqLNmzcLq1at5sdm6dWu/pT20F24mBnI89EdCPyej0QiLxcK/R3KQH8gxfetb3+IrdldccQUXbPb394jmTCe3dLVw7NixHFbet28f/2wobWHKlCn9PqbBBokA+v5E3yIXYbo6RQKlr49Jv5fI32dv0tEx+0MEJUrj3Oi/x/6A/tb76nvaEXv37sXf//53/j+dTvjuvPNODHbkPOXUyHnKqZHzlH4+T1FimMWLFyt5eXlcEEVFbCEiC8r27NmjnH322cpZZ52lfPzxx/02nkcffZQL2ObPn6+cf/75yrFjx/p9PO39jD7//HM+/uzZs5X33nsvXGRGY6QxvfTSS/06npaWlpOKNftzPO2N6bHHHlPOPPNMZdasWcqzzz7b72OKHs8111zDhYi33HILF0b29/fo73//u5KRkaEsXLiQb6+99hrf6Ng0roH6bscDVFhKa8SiRYuUiy66iL9nfU17v8+BXK97m3vvvZe/h9dffz0XysbT3Abq9zcQ39NI2ivoHyzIeUr3xiTnKV0bk5yn9N95ijRUFQRBEARBEAQh4Rg0qXGCIAiCIAiCIAi9hQghQRAEQRAEQRASDhFCgiAIgiAIgiAkHCKEBEEQBEEQBEFIOEQICYIgCIIgCIKQcIgQEgRBEARBEAYN1E/n3nvv7dJ7H330URw9erTD12fOnNnu/g8ePNju+2+77Tbug9QTfvOb32Dz5s09+qzQN4gQEgRBEARBEOKS+++/H8OHD+/WZzoSQqWlpdBoNEhLS+vRWG699Vb84Q9/6NFnhb5B20f7FQTuhPzDH/4QO3fu5M7R1K28sLCQF5eRI0eiqKgIH3zwAXeHf+KJJwZ6uIIgDDL++te/4h//+Aff37hxI+rq6pCSkjLQwxIEoR/YvXs3rrjiChw5cgSvvPIKJk2ahH//+994+OGHEQgE8KMf/QjXXXcdbrnlFo4ejRs3Dtdeey1Hc8aOHQuHw4GlS5ciGAzyuQpFar75zW/izjvv5Of/9a9/4Y033sDf//738DHfffddnHfeeXzf5XLhO9/5Dqqqqvgc59NPP8WiRYswY8YMbNiwARdddBEaGxvxxRdf4MYbb8Tdd9+NzMxMfj+NjwSVMPBIREjoM9577z2o1WqsW7cOq1at4gVgwYIFfH/v3r2YMmUKLxBr1qyBz+cb6OEKgjDIoKurdOWWTm7uu+8+EUGCkEDQecNbb73FqW8vvvgiX3x98MEHWZDQecfTTz/NgiPE22+/jTFjxuCTTz7B1KlTw8+TMPrJT37C4oUurJhMJhZPjzzyyAkiiNi/fz9GjBjB9//yl79wWh2dw6xcuTL8niuvvJL39cILL/AaRRdpQhdsiOzsbBw7dqyPfzpCVxEhJPQZ+/btw8KFC8OPSRSR+CHy8/PD93Nzc9Ha2jpg4xQEYfBCJz10IvLLX/5yoIciCEI/Mm3aNN4OHToUzc3NqK+v54yTCy+8kKM2JHDouRCHDh3CGWecwfdDWyI9PZ0zVChCYzQae3SOQ+c3Iejchh4PGTKEBRdFi3Q6Xa/MWeh9RAgJfcb48eOxdu3a8GMKP6tUqvDjyPt0JUcQBKE7lJSU8NVgSpGLXE8EQYh/os8hsrKyOP3t448/5kjx9u3bWYyEGDVqFLZt28b3Q9vo/YQg4RIZTQpBKXWUihd9jkPnN+3tr719UwoviTchNhAhJPQZl156Kfx+P84++2ycc845nCsrCILQW5AIqq6uxsUXX8y5+Xa7faCHJAjCAEFRmJ///Oe44IIL+JzjhhtuOOH1yy+/nFPbKFq0adOmTqM05557Lp588kncddddJzx/2WWXcRSa+O53v8v7oagQHbMr0HkQZcRQlEiIDVSKXIoXBEEQBEEQEqCuiATQ888/z+l0P/3pT7u9D6r7IZHUE+c4ss+mizazZ8/u9meFvkGEkCAIgiAIghD3UPSYIscGgwGvv/46MjIyBnpIwgAjQkgQBEEQBEEQhIRDaoQEQRAEQRAEQUg4RAgJgiAIgiAIgpBwiBASBEEQBEEQBCHhECEkCIIgCIIgCAISjf8PWhObKP8NzOsAAAAASUVORK5CYII="></figure>
+    <ul>
+      <li>左邊：大約 68% 的人在兩條灰色虛線之間（D5 學過）。</li>
+      <li>中間：形狀和左邊<b>一模一樣</b>，只是 x 軸變成以 0 為中心、單位是「幾個標準差」。標準化不會改變分布的形狀。</li>
+      <li>右邊：點往右上斜，r = 0.77，代表身高和體重有明顯的正相關，但不是完美的直線。</li>
+    </ul>
+    <details class="sol"><summary>卡住再看：4 個函式和畫圖</summary><div class="in">
+<div class="code"><pre>def mean(x):
+    return np.sum(x) / len(x)
+
+
+def std(x):
+    m = mean(x)
+    return np.sqrt(np.sum((x - m) ** 2) / len(x))
+
+
+def standardize(x):
+    return (x - mean(x)) / std(x)
+
+
+def corrcoef(x, y):
+    return np.sum(standardize(x) * standardize(y)) / len(x)</pre></div>
+<div class="code"><pre>m = mean(height)
+s = std(height)
+r = corrcoef(height, weight)
+fig, axes = plt.subplots(1, 3, figsize=(14, 4))
+axes[0].hist(height, bins=30)
+axes[0].axvline(m, color="red", label="mean")
+axes[0].axvline(m - s, color="gray", linestyle="--", label="mean - std")
+axes[0].axvline(m + s, color="gray", linestyle="--", label="mean + std")
+axes[0].set_title("Height")
+axes[0].set_xlabel("cm")
+axes[0].set_ylabel("count")
+axes[0].legend()
+axes[1].hist(standardize(height), bins=30)
+axes[1].set_title("Standardized height")
+axes[1].set_xlabel("z")
+axes[1].set_ylabel("count")
+axes[2].scatter(height, weight, alpha=0.4, s=10)
+axes[2].set_title(f"r = {r:.2f}")
+axes[2].set_xlabel("height (cm)")
+axes[2].set_ylabel("weight (kg)")
+plt.tight_layout()
+plt.savefig("week1_stats.png", dpi=150)
+plt.show()</pre></div>
+      <p><code>f"r = {r:.2f}"</code> 是 f-string：大括號裡放變數，<code>:.2f</code> 表示印到小數點後 2 位。</p>
+    </div></details>
+  </div>
+
+  <div class="sec">
+    <h3>專案 B：整數型別表（projects/w01/types_table.c）</h3>
+    <p>D4 用 <code>limits.h</code> 印過範圍。這次<b>只用 bit 數自己算</b>出範圍，再和標準標頭檔的值比對，最後印出一張整齊的表。</p>
+<div class="code"><pre>cd C:\Users\user\Desktop\coding-practice\projects\w01
+gcc -std=c17 -Wall -Wextra types_table.c -o types_table; if ($?) { ./types_table }</pre></div>
+    <div class="tbl"><table>
+      <thead><tr><th class="mono">函式</th><th>公式</th><th>例子（8 bit）</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">umax(bits)</td><td>2<sup>bits</sup> − 1，全部的 bit 都是 1</td><td class="mono">255</td></tr>
+        <tr><td class="mono">smax(bits)</td><td>2<sup>bits−1</sup> − 1，最高位是 0、其他都是 1</td><td class="mono">127</td></tr>
+        <tr><td class="mono">smin(bits)</td><td>−2<sup>bits−1</sup>，二補數多一個負數</td><td class="mono">-128</td></tr>
+      </tbody>
+    </table></div>
+    <h4>為什麼不能寫 (1ULL &lt;&lt; bits) - 1</h4>
+    <p><code>&lt;&lt;</code> 是左移，<code>1 &lt;&lt; k</code> 就是 2<sup>k</sup>。<code>ULL</code> 表示 unsigned long long（64 位元）。但 C 規定<b>移動的位數 ≥ 型別的寬度時是未定義行為</b>，所以 <code>1ULL &lt;&lt; 64</code> 不行。換個方向：</p>
+<div class="code"><pre>~0ULL                 <span class="c">// 64 ones: 0xFFFFFFFFFFFFFFFF</span>
+~0ULL &gt;&gt; (64 - 8)     <span class="c">// shift right 56: only 8 ones left = 255</span></pre></div>
+    <p><code>~</code> 是 D4 陷阱 E 的「每個 bit 反過來」，<code>~0</code> 就是全部 1。<code>&gt;&gt;</code> 是右移，左邊補 0。bits = 64 時右移 0 位，合法。</p>
+    <p>smax 是 umax 再右移 1 位（去掉最高位）：<code>(int64_t)(umax(bits) &gt;&gt; 1)</code>。smin 是 <code>-smax(bits) - 1</code>，不能直接寫 −2<sup>63</sup>，因為 2<sup>63</sup> 本身放不進 int64_t。</p>
+    <h4>印表格</h4>
+<div class="code"><pre>printf("%-20s %5zu %21" PRId64 " %21" PRId64 "\n", name, bytes, smin(bits), smax(bits));</pre></div>
+    <ul>
+      <li><code>%-20s</code>：字串佔 20 格，<code>-</code> 是靠左對齊。</li>
+      <li><code>%21" PRId64 "</code>：int64_t 佔 21 格、靠右（數字靠右才對得齊）。PRId64 是 D4 的 PRIu32 的有號 64 位元版本。</li>
+      <li><code>sizeof(types) / sizeof(types[0])</code>：整個陣列的大小除以一個元素的大小 = 元素個數。只有在陣列<b>還沒傳進函式</b>時才能這樣算（D6 的陷阱 H）。</li>
+    </ul>
+    <p><code>struct</code> 是把幾個欄位綁在一起的自訂型別，像 Python 只有資料的小 class。<code>types[i].name</code> 用 <code>.</code> 取欄位。第 2 週會詳細教。</p>
+    <p>做完應該印出 3 個 PASS 和這張表：</p>
+<div class="code"><pre>type                 bytes                   min                   max
+signed char              1                  -128                   127
+unsigned char            1                     0                   255
+short                    2                -32768                 32767
+unsigned short           2                     0                 65535
+int                      4           -2147483648            2147483647
+unsigned int             4                     0            4294967295
+long                     4           -2147483648            2147483647
+long long                8  -9223372036854775808   9223372036854775807
+unsigned long long       8                     0  18446744073709551615
+int8_t                   1                  -128                   127
+uint16_t                 2                     0                 65535
+int32_t                  4           -2147483648            2147483647
+uint64_t                 8                     0  18446744073709551615</pre></div>
+    <details class="sol"><summary>卡住再看：3 個函式和印表格</summary><div class="in">
+<div class="code"><pre>uint64_t umax(int bits) {
+    return ~0ULL &gt;&gt; (64 - bits);
+}
+
+int64_t smax(int bits) {
+    return (int64_t)(umax(bits) &gt;&gt; 1);
+}
+
+int64_t smin(int bits) {
+    return -smax(bits) - 1;
+}</pre></div>
+<div class="code"><pre>        if (types[i].is_signed)
+            printf("%-20s %5zu %21" PRId64 " %21" PRId64 "\n",
+                   types[i].name, types[i].bytes, smin(bits), smax(bits));
+        else
+            printf("%-20s %5zu %21d %21" PRIu64 "\n",
+                   types[i].name, types[i].bytes, 0, umax(bits));</pre></div>
+      <p>把迴圈裡原本的 <code>printf(... "(TODO)" ...)</code> 和 <code>(void)bits;</code> 換成這幾行。</p>
+    </div></details>
+  </div>
+</section>
+
+<!-- ============ PART 5 ============ -->
+<section class="part" id="wrap">
+  <div class="parthead ok"><span class="eyebrow ok">收尾 · 10 分鐘</span><h2>六、第 1 週檢核</h2></div>
+  <div class="sec">
+    <ul class="check" id="checklist">
+      <li><label><input type="checkbox" id="ck0">每天的「自己考自己」都答得出來</label></li>
+      <li><label><input type="checkbox" id="ck1">遮住表格右邊，13 個模式都說得出用途和例題</label></li>
+      <li><label><input type="checkbox" id="ck2">test_review.py：8 個 PASS（含 4 個速度測試）</label></li>
+      <li><label><input type="checkbox" id="ck3">review.cpp：8 個 PASS，沒有警告</label></li>
+      <li><label><input type="checkbox" id="ck4">stats.py：4 個 PASS，存出 week1_stats.png</label></li>
+      <li><label><input type="checkbox" id="ck5">types_table.c：3 個 PASS，印出完整的表</label></li>
+      <li><label><input type="checkbox" id="ck6">能說出為什麼 1ULL &lt;&lt; 64 不能用</label></li>
+      <li><label><input type="checkbox" id="ck7">notes/patterns.md 補齊模式 4~13</label></li>
+    </ul>
+    <p class="muted" style="font-size:13px">勾選只存在這個瀏覽器。每個檔案記得按 Ctrl+S 存檔，再跟我說「Day 7 寫完了」。</p>
+  </div>
+  <div class="callout algo" style="border-left:4px solid var(--algo)">
+    <b class="lab" style="color:var(--algo)">下週 Day 8 預告：第 2 週開始</b>
+    <p>主題是滑動視窗、前綴和、堆疊。Day 8 的 AI 課是「機器學習用的線性代數」：內積和相似度、L1 / L2 範數，練習用 NumPy 算 cosine similarity。演算法學滑動視窗：右邊擴張，條件不符時左邊收縮。</p>
+  </div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+document.querySelectorAll(".math").forEach(el=>{
+  const tex=el.dataset.tex;
+  try{ if(window.katex){katex.render(tex,el,{output:"mathml",displayMode:true,throwOnError:false})} else el.textContent=tex }
+  catch(e){ el.textContent=tex }
+});
+document.querySelectorAll(".code").forEach(box=>{
+  const pre=box.querySelector("pre"); if(!pre)return;
+  const b=document.createElement("button"); b.type="button"; b.className="copy"; b.textContent="複製";
+  b.addEventListener("click",()=>{
+    const txt=pre.innerText;
+    const done=()=>{b.textContent="已複製";setTimeout(()=>b.textContent="複製",1500)};
+    try{ navigator.clipboard.writeText(txt).then(done,()=>sel(pre)) }catch(e){ sel(pre) }
+  });
+  box.appendChild(b);
+});
+function sel(el){const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r)}
+const KEY="day07.checks";
+let st={}; try{st=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+document.querySelectorAll("#checklist input").forEach(i=>{
+  i.checked=!!st[i.id];
+  i.addEventListener("change",()=>{st[i.id]=i.checked;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}});
+});
+</script>
+
+</body>
+</html>
