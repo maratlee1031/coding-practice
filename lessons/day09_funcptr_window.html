@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 9 函式指標與滑動視窗進階</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: 單欄講義（約 68ch）。每段程式碼後面接「逐行解釋」與「自己試試看」，三段課程以色帶標示軌道 */
+:root{
+  --bg:#f4f5f8; --surface:#ffffff; --sunk:#eceef3; --fg:#171c28; --muted:#586174; --line:#dadfe7;
+  --algo:#4338ca; --ai:#b4420c; --c:#0b6e66; --accent:#1d4ed8; --ok:#15803d; --warn:#a16207;
+  --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1218; --surface:#171b23; --sunk:#1e232d; --fg:#e5e8ee; --muted:#9aa3b3; --line:#2a303c;
+  --algo:#a5b4fc; --ai:#fb923c; --c:#5eead4; --accent:#8fb0ff; --ok:#4ade80; --warn:#facc15; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1218; --surface:#171b23; --sunk:#1e232d; --fg:#e5e8ee; --muted:#9aa3b3; --line:#2a303c;
+  --algo:#a5b4fc; --ai:#fb923c; --c:#5eead4; --accent:#8fb0ff; --ok:#4ade80; --warn:#facc15; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.8;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:780px;margin:0 auto;padding-block:40px 96px;display:flex;flex-direction:column;gap:64px}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.35}
+h1{font-size:clamp(28px,5vw,38px);font-weight:900}
+h2{font-size:24px;font-weight:900}
+h3{font-size:19px;font-weight:700;margin-top:8px}
+h4{font-size:16px;font-weight:700;margin-top:6px}
+p{margin:0}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.muted{color:var(--muted)}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.part{display:flex;flex-direction:column;gap:32px}
+.parthead{display:flex;flex-direction:column;gap:6px;padding-left:14px;border-left:4px solid var(--line)}
+.parthead.ai{border-color:var(--ai)} .parthead.algo{border-color:var(--algo)} .parthead.ok{border-color:var(--ok)} .parthead.c{border-color:var(--c)}
+.parthead .eyebrow.ai{color:var(--ai)} .parthead .eyebrow.algo{color:var(--algo)} .parthead .eyebrow.ok{color:var(--ok)} .parthead .eyebrow.c{color:var(--c)}
+.sec{display:flex;flex-direction:column;gap:14px}
+.sec>p,.sec>ul,.sec>ol{max-width:68ch}
+ul,ol{margin:0;padding-left:22px}
+li+li{margin-top:4px}
+
+.sched{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.sched div{border-top:3px solid var(--line);padding-top:8px;font-size:14px;min-width:0}
+.sched .t{font-family:var(--mono);font-size:13px;color:var(--muted);display:block}
+.sched .ai{border-color:var(--ai)} .sched .algo{border-color:var(--algo)} .sched .ok{border-color:var(--ok)} .sched .c{border-color:var(--c)}
+
+.code{position:relative;min-width:0}
+pre{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;
+  font-family:var(--mono);font-size:13.5px;line-height:1.6;tab-size:4}
+pre .c{color:var(--muted)}
+.copy{position:absolute;top:6px;right:6px;font:12px var(--sans);padding:3px 9px;border-radius:5px;border:1px solid var(--line);
+  background:var(--surface);color:var(--muted);cursor:pointer}
+.copy:hover{color:var(--fg);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* 逐行解釋 */
+.lines{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.lines>.lh{font-size:12px;letter-spacing:.08em;font-weight:700;color:var(--muted);padding:8px 14px;background:var(--sunk)}
+.ln{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-top:1px solid var(--line);font-size:15px}
+.ln>code{background:none;padding:0;font-size:13.5px;font-weight:600;white-space:pre-wrap;color:var(--fg)}
+.ln ul{margin-top:2px}
+
+.callout{border-radius:8px;padding:12px 16px;font-size:15px;background:var(--sunk);display:flex;flex-direction:column;gap:8px}
+.callout b.lab{font-size:12px;letter-spacing:.08em}
+.callout.c b.lab{color:var(--c)} .callout.warn b.lab{color:var(--warn)} .callout.ai b.lab{color:var(--ai)}
+.callout.try{background:transparent;border:1px dashed var(--accent)} .callout.try b.lab{color:var(--accent)}
+.callout.new{background:transparent;border-left:4px solid var(--algo);border-radius:0 8px 8px 0} .callout.new b.lab{color:var(--algo)}
+.callout.do{background:transparent;border:1px solid var(--ok)} .callout.do b.lab{color:var(--ok)}
+.math{overflow-x:auto;padding:6px 0;font-size:1.1em}
+.math math{font-size:1.15em}
+
+table{border-collapse:collapse;font-size:14px;width:100%}
+.tbl{overflow-x:auto}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;font-size:13px;color:var(--muted)}
+td.mono,th.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.y{color:var(--ok);font-weight:700} .n{color:var(--warn);font-weight:700}
+
+details{border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+details>summary{cursor:pointer;padding:10px 14px;font-weight:500;font-size:15px;list-style:none;display:flex;gap:8px;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details>.in{padding:0 14px 14px;display:flex;flex-direction:column;gap:12px}
+details.sol>summary{color:var(--ok)}
+
+.quiz{display:flex;flex-direction:column;gap:8px}
+.q{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;font-size:15px}
+.q .k{font-family:var(--mono);color:var(--muted);font-size:13px}
+.q code{white-space:normal;overflow-wrap:anywhere}
+
+.prob{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 18px;display:flex;flex-direction:column;gap:12px}
+.prob .ph{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.prob .num{font-family:var(--mono);font-weight:600;color:var(--algo)}
+.prob .lvl{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--ok);color:var(--ok)}
+.prob .meta{font-size:13px;color:var(--muted);font-family:var(--mono)}
+.prob p{font-size:15px}
+.prob .lines{background:var(--bg)}
+
+.grid{font-family:var(--mono);font-size:13px;border-collapse:separate;border-spacing:3px;width:auto}
+.grid td{border:1px solid var(--line);text-align:center;min-width:34px;padding:4px 6px;background:var(--surface)}
+.grid td.h{background:color-mix(in srgb,var(--ai) 18%,var(--surface));font-weight:600}
+.grid td.lab{border:none;background:none;color:var(--muted);font-family:var(--sans);font-size:12px;text-align:right}
+
+.steps{counter-reset:s;list-style:none;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:baseline}
+.steps>li::before{content:counter(s);font-family:var(--mono);font-weight:600;color:var(--surface);background:var(--accent);
+  border-radius:999px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.steps>li+li{margin-top:0}
+
+.check{list-style:none;padding:0;display:flex;flex-direction:column;gap:6px}
+.check label{display:flex;gap:10px;align-items:baseline;cursor:pointer}
+.check input{accent-color:var(--ok);transform:translateY(2px)}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px}
+nav.toc a{font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px;color:var(--fg);background:var(--surface)}
+nav.toc a:hover{border-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){details>summary::before{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header style="display:flex;flex-direction:column;gap:14px">
+  <span class="eyebrow">第 2 週 · 滑動視窗・前綴和・堆疊 · D9 · 12/1（二）</span>
+  <h1>Day 9：指標進階與函式指標 ＋ 滑動視窗進階</h1>
+  <p class="muted" style="max-width:68ch">今天的目標：會用「指標的指標」改到呼叫者的指標、看懂二維陣列和 const 的位置、會把函式當參數傳（callback），並做出韌體常見的指令分派表。演算法學三個視窗的進階招式：計數陣列、單調 deque、「剛好 K = 最多 K − 最多 K−1」。</p>
+  <div class="sched">
+    <div class="c"><span class="t">0:00–1:20</span>C 課：指標進階與函式指標</div>
+    <div class="algo"><span class="t">1:20–1:50</span>演算法小課：視窗進階</div>
+    <div class="algo"><span class="t">1:50–3:30</span>Python 4 題（LeetCode）</div>
+    <div class="c"><span class="t">3:30–5:00</span>C++ 語法 + 另外 4 題</div>
+    <div class="ok"><span class="t">5:00–5:10</span>打勾 + commit</div>
+  </div>
+  <nav class="toc" aria-label="目錄">
+    <a href="#ptr">一、函式指標</a><a href="#algo">二、視窗進階</a><a href="#problems">三、Python 4 題</a><a href="#cpp">四、C++ 4 題</a><a href="#wrap">五、收尾</a>
+  </nav>
+</header>
+
+<!-- ============ PART 1 ============ -->
+<section class="part" id="ptr">
+  <div class="parthead c"><span class="eyebrow c">C 課程 · 約 80 分鐘</span><h2>一、指標進階與函式指標</h2></div>
+
+  <div class="sec">
+    <h3>0. 準備</h3>
+<div class="code"><pre>cd C:\Users\user\Desktop\coding-practice\embedded\day09_funcptr</pre></div>
+    <p>今天有兩個檔案：<code>basics.c</code>（先猜再跑，A~G 七個小實驗）和 <code>funcptr.c</code>（主練習，6 個函式）。</p>
+    <p>先複習 Day 6 的三句話：<code>&amp;x</code> 是 x 的位址；<code>int *p</code> 是存 int 位址的變數；<code>*p</code> 是去 p 存的位址拿東西。今天的東西全都是從這三句長出來的。</p>
+    <div class="callout c">
+      <b class="lab">今天的東西在韌體哪裡出現</b>
+      <ul>
+        <li><b>指標的指標</b>：讓函式移動你的讀取位置（解析封包時很常見）、配置記憶體後把位址交回給你。</li>
+        <li><b>const 指標</b>：<code>HAL_UART_Transmit(&amp;huart, const uint8_t *data, ...)</code>，const 保證它不會改你的資料。</li>
+        <li><b>函式指標</b>：中斷向量表（一整排「中斷發生時要跳去的函式」）、HAL 的 callback、UART 指令列（打 <code>led on</code> 就呼叫對應的函式）。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>1. 先猜再跑：basics.c</h3>
+    <p>在每個 <code>My prediction:</code> 後面先寫答案，再執行：</p>
+<div class="code"><pre>gcc -std=c17 -Wall -Wextra basics.c -o basics; if ($?) { ./basics }</pre></div>
+    <p>今天沒有預期中的警告，應該乾乾淨淨。我這邊跑出來是：</p>
+<div class="code"><pre>A **pp=5  *pp==p: 1  sizeof(pp)=8
+A x=9
+B *cur=30
+C sizeof(m)=48 sizeof(m[0])=16
+C m[1][2]=7  *(*(m + 1) + 2)=7
+C bytes between row and row + 1 = 16, (*(row + 2))[0]=9
+D *pc=1 x=3
+E f(5)=10  f(5)=25
+F 1 2 3 4 5
+G 8 16 -4</pre></div>
+  </div>
+
+  <div class="sec">
+    <h3>A：指標的指標</h3>
+<div class="code"><pre>int x = 5;
+int *p = &amp;x;
+int **pp = &amp;p;
+printf("A **pp=%d  *pp==p: %d  sizeof(pp)=%zu\n", **pp, *pp == p, sizeof(pp));
+**pp = 9;                    <span class="c">// x becomes 9</span></pre></div>
+    <p>p 也是一個變數，它也住在某個位址。存「p 的位址」的變數，型別就是 <code>int **</code>：</p>
+    <div class="tbl"><table>
+      <thead><tr><th>變數</th><th>型別</th><th>裡面存什麼</th><th>*一次</th><th>*兩次</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">x</td><td class="mono">int</td><td>5</td><td></td><td></td></tr>
+        <tr><td class="mono">p</td><td class="mono">int *</td><td>x 的位址</td><td class="mono">*p = x</td><td></td></tr>
+        <tr><td class="mono">pp</td><td class="mono">int **</td><td>p 的位址</td><td class="mono">*pp = p</td><td class="mono">**pp = x</td></tr>
+      </tbody>
+    </table></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>int **pp = &amp;p;</code><p>兩顆星：pp 指向「一個指向 int 的指標」。讀法是從右往左：pp 是指標，指向指標，指向 int。</p></div>
+      <div class="ln"><code>**pp</code><p>從裡面往外：<code>*pp</code> 先拿到 p，<code>*(*pp)</code> 再拿到 x，所以是 5。</p></div>
+      <div class="ln"><code>*pp == p</code><p>C 的比較結果是 int：成立是 1、不成立是 0。</p></div>
+      <div class="ln"><code>sizeof(pp)</code><p>8。不管幾顆星，指標本身都是一個位址，在 64 位元電腦上都是 8 byte。</p></div>
+      <div class="ln"><code>**pp = 9;</code><p>繞兩次找到 x，把它改成 9。</p></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>B：為什麼需要兩顆星：讓函式移動你的指標</h3>
+    <p>Day 6 學過：想讓函式改你的 <b>int</b>，要傳 <b>int 的位址</b>（int *）。同樣的道理，想讓函式改你的 <b>int *</b>，就要傳 <b>int * 的位址</b>（int **）。</p>
+<div class="code"><pre>void move_next(int **pp) {
+    (*pp)++;
+}
+
+int a[4] = {10, 20, 30, 40};
+int *cur = a;
+move_next(&amp;cur);
+move_next(&amp;cur);
+printf("B *cur=%d\n", *cur);     <span class="c">// B *cur=30</span></pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>move_next(&amp;cur);</code><p>傳的是 cur 這個變數的位址，不是 cur 的內容。</p></div>
+      <div class="ln"><code>(*pp)++;</code><p><code>*pp</code> 就是呼叫者的 cur，對它 ++，cur 就往後一個 int。<b>括號一定要加</b>：<code>*pp++</code> 會先把 pp 自己往後移（++ 比 * 先算），完全不是你要的。</p></div>
+      <div class="ln"><code>*cur</code><p>移了兩次，從 a[0] 到 a[2]，是 30。</p></div>
+    </div>
+    <div class="callout try"><b class="lab">自己試試看</b><p>把 move_next 改成只有一顆星的 <code>void move_next(int *p) { p++; }</code>，呼叫時傳 <code>cur</code>。結果 *cur 還是 10：函式只移動了<b>複製進去的那一份</b>，和 Day 6 的 swap_wrong 是同一個問題。試完改回來。</p></div>
+  </div>
+
+  <div class="sec">
+    <h3>C：二維陣列</h3>
+<div class="code"><pre>int m[3][4] = {
+    {1, 2, 3, 4},
+    {5, 6, 7, 8},
+    {9, 10, 11, 12},
+};</pre></div>
+    <p><code>m[3][4]</code> 是「3 個列，每列是 4 個 int 的陣列」。記憶體裡它是<b>一整排連續的 12 個 int</b>，一列接著一列：</p>
+    <div class="tbl"><table class="grid">
+      <tbody>
+        <tr><td class="lab">位置</td><td>m[0][0]</td><td>…</td><td>m[0][3]</td><td>m[1][0]</td><td>…</td><td>m[1][3]</td><td>m[2][0]</td><td>…</td></tr>
+        <tr><td class="lab">值</td><td>1</td><td>…</td><td>4</td><td>5</td><td>…</td><td>8</td><td>9</td><td>…</td></tr>
+      </tbody>
+    </table></div>
+    <div class="lines">
+      <div class="lh">C 部分逐行解釋</div>
+      <div class="ln"><code>sizeof(m)=48 sizeof(m[0])=16</code><p>整個是 12 × 4 = 48 byte；m[0] 是一列，4 × 4 = 16 byte。</p></div>
+      <div class="ln"><code>*(*(m + 1) + 2)</code><p>和 m[1][2] 一樣是 7。從裡面拆：<code>m + 1</code> 是第 1 列的位址；<code>*(m + 1)</code> 是第 1 列本身（一個 int[4]，又退化成指向 5 的指標）；<code>+ 2</code> 往後兩個 int；最外面的 * 拿到 7。<b>a[i] 就是 *(a + i)</b>，套兩次而已。</p></div>
+      <div class="ln"><code>int (*row)[4] = m;</code><p>m 退化成「指向第 0 列」的指標，型別是 <code>int (*)[4]</code>：<b>指向「4 個 int 的陣列」的指標</b>。括號很重要：<code>int *row[4]</code> 沒有括號，意思變成「4 個 int* 組成的陣列」。</p></div>
+      <div class="ln"><code>(char *)(row + 1) - (char *)row = 16</code><p>指標 +1 走一個「它指的東西」那麼大。row 指的是一整列，所以 +1 走 16 byte，跳到下一列。</p></div>
+    </div>
+    <h4>二維陣列傳進函式</h4>
+    <p>寫函式時要告訴 C <b>每列有幾欄</b>，它才知道 +1 要跳多遠：</p>
+<div class="code"><pre>void col_sums(const int (*m)[3], int rows, int *out);   <span class="c">// OK: row length is 3</span>
+void col_sums(const int m[][3], int rows, int *out);    <span class="c">// the same thing, another spelling</span>
+void bad(int **m);                                      <span class="c">// WRONG for int m[4][3]</span></pre></div>
+    <p>很多人以為二維陣列是 <code>int **</code>，傳進去會出錯（gcc 15 直接當成錯誤）：</p>
+<div class="code"><pre>error: initialization of 'int **' from incompatible pointer type 'int (*)[3]'</pre></div>
+    <p><code>int **</code> 是「指向一個指標」，但二維陣列裡面根本沒有存指標，只有一整排 int。</p>
+    <div class="callout c"><b class="lab">韌體連結</b><p>LCD 或 LED 矩陣的畫面緩衝區常寫成 <code>uint8_t frame[8][128]</code>（8 頁、每頁 128 欄）。傳給繪圖函式時就是 <code>uint8_t (*buf)[128]</code>。</p></div>
+  </div>
+
+  <div class="sec">
+    <h3>D：const 放在哪裡</h3>
+<div class="code"><pre>const int *pc = &amp;x;     <span class="c">// cannot change *pc, can move pc</span>
+pc = &amp;y;                <span class="c">// OK</span>
+int *const cp = &amp;x;     <span class="c">// cannot move cp, can change *cp</span>
+*cp = 3;                <span class="c">// OK</span></pre></div>
+    <p>規則：<b>從變數名稱往左讀</b>，const 管的是它<b>右邊緊鄰</b>的東西。</p>
+    <div class="tbl"><table>
+      <thead><tr><th class="mono">宣告</th><th>從右往左讀</th><th class="mono">*p = 1</th><th class="mono">p = &amp;y</th><th>韌體常見用法</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">const int *p</td><td>p 是指標，指向 const int</td><td class="n">不行</td><td class="y">可以</td><td>函式參數：只讀你的 buffer</td></tr>
+        <tr><td class="mono">int *const p</td><td>p 是 const 指標，指向 int</td><td class="y">可以</td><td class="n">不行</td><td>固定位址的暫存器</td></tr>
+        <tr><td class="mono">const int *const p</td><td>兩個都不能改</td><td class="n">不行</td><td class="n">不行</td><td>放在 flash 的查表</td></tr>
+      </tbody>
+    </table></div>
+    <p><code>int const *p</code> 和 <code>const int *p</code> 完全一樣，只是寫法不同。</p>
+    <p>把 basics.c D 部分兩行註解<b>一次只打開一行</b>，看錯誤訊息：</p>
+<div class="code"><pre>*pc = 100;   <span class="c">// error: assignment of read-only location '*pc'</span>
+cp = &amp;y;     <span class="c">// error: assignment of read-only variable 'cp'</span></pre></div>
+    <p>read-only location 是「指到的地方不能寫」，read-only variable 是「這個變數本身不能改」。看完記得註解回去。</p>
+    <div class="callout c"><b class="lab">預告：暫存器</b><p>第 3 週會寫 <code>volatile uint32_t *const GPIOA_ODR = (volatile uint32_t *)0x40020014;</code>。const 在星號右邊：這個指標永遠指著那個暫存器，不能被改去別的地方；但可以透過它寫值（點亮 LED）。</p></div>
+  </div>
+
+  <div class="sec">
+    <h3>E：函式指標</h3>
+    <p>函式本身也放在記憶體裡（在 .text 區，Day 11 會講），所以它也有位址，也可以存在變數裡。</p>
+<div class="code"><pre>int twice(int v) { return 2 * v; }
+int square(int v) { return v * v; }
+
+int (*f)(int) = twice;
+printf("E f(5)=%d", f(5));      <span class="c">// 10</span>
+f = square;
+printf("  f(5)=%d\n", f(5));    <span class="c">// 25</span></pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>int (*f)(int)</code><p>讀法：<b>f 是指標</b>（<code>*f</code>，括號包起來），指向「<b>吃一個 int、回傳 int</b>」的函式。外面的 int 是回傳型別，後面的 (int) 是參數。</p></div>
+      <div class="ln"><code>= twice;</code><p>函式名稱不加括號，就是它的位址（和陣列名稱一樣會自動變成指標）。寫 <code>&amp;twice</code> 也可以。</p></div>
+      <div class="ln"><code>f(5)</code><p>透過指標呼叫，和直接寫 twice(5) 一樣。寫 <code>(*f)(5)</code> 也可以。</p></div>
+      <div class="ln"><code>f = square;</code><p>同一行 <code>f(5)</code>，換一個函式就做不同的事。這就是函式指標的威力：<b>呼叫的地方不用改，換掉的是「要做什麼」</b>。</p></div>
+    </div>
+    <div class="callout warn"><b class="lab">括號不能少</b><p><code>int *f(int);</code> 沒有括號，意思變成「f 是一個函式，回傳 int *」。只差一對括號，意思完全不同。</p></div>
+    <h4>typedef 讓它好讀</h4>
+<div class="code"><pre>typedef int (*unary_fn)(int);   <span class="c">// unary_fn = "pointer to a function int -&gt; int"</span>
+unary_fn f = twice;              <span class="c">// same as int (*f)(int) = twice;</span></pre></div>
+    <p><code>typedef</code> 是幫型別取別名。函式指標的寫法很難讀，實務上幾乎都會先 typedef。主練習的 <code>handler_fn</code> 就是這樣來的。</p>
+  </div>
+
+  <div class="sec">
+    <h3>F：callback：把函式交給別人呼叫</h3>
+    <p>C 標準函式庫的 <code>qsort</code> 可以排序任何型別，因為「怎麼比大小」是你寫好函式、交給它的：</p>
+<div class="code"><pre>int cmp_int(const void *x, const void *y) {
+    int a = *(const int *)x;
+    int b = *(const int *)y;
+    return (a &gt; b) - (a &lt; b);
+}
+
+int s[5] = {5, 1, 4, 2, 3};
+qsort(s, 5, sizeof(int), cmp_int);    <span class="c">// F 1 2 3 4 5</span></pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>const void *x</code><p><code>void *</code> 是「不知道型別的位址」。qsort 不知道你排的是什麼，只能給你兩個位址。</p></div>
+      <div class="ln"><code>*(const int *)x</code><p>先轉成 <code>const int *</code>（告訴 C「這裡其實是 int」），再用 * 拿值。</p></div>
+      <div class="ln"><code>(a &gt; b) - (a &lt; b)</code><p>a &gt; b：1 − 0 = 1（正，b 排前面）；a &lt; b：0 − 1 = −1（負，a 排前面）；相等是 0。qsort 只看正負。</p></div>
+      <div class="ln"><code>qsort(s, 5, sizeof(int), cmp_int)</code><p>陣列、幾個、每個多大、比較函式。最後一個參數就是函式指標。</p></div>
+    </div>
+    <div class="callout warn"><b class="lab">為什麼不寫 return a - b</b><p>看起來比較短，但 a = 2147483647、b = −1 時，a − b 超過 int 的範圍，是 Day 4 的 signed overflow（未定義行為），可能變成負數，排序就錯了。主練習第 3 題的測試就放了這種數字。</p></div>
+    <p>這種「我寫一個函式，交給別人在適當的時候呼叫」叫 <b>callback</b>（回呼）。HAL 裡的 <code>HAL_UART_RxCpltCallback</code> 就是：UART 收完資料時，HAL 會呼叫你寫的這個函式。Python 的 <code>sorted(a, key=...)</code> 也是同一個想法。</p>
+  </div>
+
+  <div class="sec">
+    <h3>G：函式指標陣列：分派表</h3>
+<div class="code"><pre>int (*ops[3])(int) = {twice, square, negate};
+for (int i = 0; i &lt; 3; i++) printf(" %d", ops[i](4));   <span class="c">// G 8 16 -4</span></pre></div>
+    <p><code>ops[3]</code> 是 3 個元素的陣列，每個元素是「int → int 的函式指標」。<code>ops[i](4)</code>：先拿第 i 個函式，再用 4 呼叫它。</p>
+    <p>用 typedef 改寫就好讀很多（basics.c 最後的 TODO）：</p>
+<div class="code"><pre>typedef int (*unary_fn)(int);
+unary_fn ops2[3] = {twice, square, negate};
+printf("%d\n", ops2[2](7));      <span class="c">// -7</span></pre></div>
+    <div class="callout c"><b class="lab">中斷向量表就是這個</b><p>Cortex-M 的啟動檔（startup_stm32xxx.s）開頭有一張表：第幾號中斷發生，CPU 就去表上第幾格拿位址跳過去。用 C 寫出來就是一個函式指標陣列。你寫的 <code>void TIM2_IRQHandler(void)</code> 會被放在其中一格。</p></div>
+  </div>
+
+  <div class="sec">
+    <h3>2. 主練習：funcptr.c</h3>
+<div class="code"><pre>gcc -std=c17 -Wall -Wextra funcptr.c -o funcptr; if ($?) { ./funcptr }</pre></div>
+    <p>一開始 6 個都是 FAIL。寫好一個就刪掉那個函式裡的 <code>(void)...;</code> 那幾行。</p>
+    <div class="tbl"><table>
+      <thead><tr><th class="mono">函式</th><th>要做什麼</th><th>會用到</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">apply</td><td>每個元素換成 op(元素)</td><td>E 的函式指標 + Day 6 的指標走訪</td></tr>
+        <tr><td class="mono">count_if</td><td>數有幾個讓 pred 回傳非 0</td><td>C 的「真」是非 0</td></tr>
+        <tr><td class="mono">cmp_desc</td><td>給 qsort 用，大的排前面</td><td>F，把正負反過來</td></tr>
+        <tr><td class="mono">next_value</td><td>讀一個值，並把呼叫者的游標往後移</td><td>B 的兩顆星</td></tr>
+        <tr><td class="mono">col_sums</td><td>每一欄的總和</td><td>C 的 <code>int (*m)[COLS]</code></td></tr>
+        <tr><td class="mono">run_command</td><td>照名字找到函式並執行</td><td>G 的分派表 + <code>strcmp</code></td></tr>
+      </tbody>
+    </table></div>
+    <details><summary>提示：next_value</summary><div class="in">
+      <p>cursor 的型別是 <code>const int **</code>。<code>*cursor</code> 是呼叫者的游標（一個 const int *），<code>**cursor</code> 是游標指著的值。</p>
+<div class="code"><pre>if (*cursor == end) return 0;    <span class="c">// nothing left</span>
+*out = **cursor;                 <span class="c">// read the value</span>
+(*cursor)++;                     <span class="c">// move the caller's cursor</span>
+return 1;</pre></div>
+      <p>這就是解析 UART 封包的寫法：每呼叫一次就吃掉一個 byte，游標自動往前。</p>
+    </div></details>
+    <details><summary>提示：run_command 和 strcmp</summary><div class="in">
+      <p>C 的字串不能用 <code>==</code> 比較，<code>==</code> 比的是兩個位址一不一樣。要用 <code>&lt;string.h&gt;</code> 的 <code>strcmp(a, b)</code>，一樣時回傳 <b>0</b>（不是 1！）。</p>
+      <p><code>NUM_COMMANDS</code> 是 <code>sizeof(commands) / sizeof(commands[0])</code>：整個表的大小除以一格的大小，就是有幾格。表填好後它會自動變成 3。它的型別是 <code>size_t</code>（無號），所以迴圈變數也用 <code>size_t i</code>，才不會有 sign-compare 警告。</p>
+      <p>找到之後：<code>*result = commands[i].handler(arg);</code>。<code>commands[i].handler</code> 是一個函式指標，後面加 <code>(arg)</code> 就是呼叫它。<code>.</code> 是取 struct 的欄位，Day 13 會詳細講 struct。</p>
+    </div></details>
+    <details class="sol"><summary>卡住再看：6 個函式的解答</summary><div class="in">
+<div class="code"><pre>void apply(int *a, int n, int (*op)(int)) {
+    for (int *p = a; p &lt; a + n; p++) *p = op(*p);
+}
+
+int count_if(const int *a, int n, int (*pred)(int)) {
+    int c = 0;
+    for (const int *p = a; p &lt; a + n; p++)
+        if (pred(*p)) c++;
+    return c;
+}
+
+int cmp_desc(const void *x, const void *y) {
+    int a = *(const int *)x;
+    int b = *(const int *)y;
+    return (a &lt; b) - (a &gt; b);
+}
+
+int next_value(const int **cursor, const int *end, int *out) {
+    if (*cursor == end) return 0;
+    *out = **cursor;
+    (*cursor)++;
+    return 1;
+}
+
+void col_sums(const int (*m)[COLS], int rows, int *out) {
+    for (int c = 0; c &lt; COLS; c++) {
+        out[c] = 0;
+        for (int r = 0; r &lt; rows; r++) out[c] += m[r][c];
+    }
+}
+
+static const struct command commands[] = {
+    {"double", cmd_double},
+    {"square", cmd_square},
+    {"negate", cmd_negate},
+};
+
+int run_command(const char *name, int arg, int *result) {
+    for (size_t i = 0; i &lt; NUM_COMMANDS; i++) {
+        if (strcmp(commands[i].name, name) == 0) {
+            *result = commands[i].handler(arg);
+            return 1;
+        }
+    }
+    return 0;
+}</pre></div>
+      <p>cmp_desc 只是把 cmp_int 的兩邊對調：a &lt; b 時回傳正數，讓 b 排前面。</p>
+      <p>想加新指令（例如 <code>"triple"</code>），只要寫一個函式、在表上加一行，run_command 完全不用改。這就是分派表比一長串 if / else 好的地方。</p>
+    </div></details>
+  </div>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section class="part" id="algo">
+  <div class="parthead algo"><span class="eyebrow algo">演算法小課 · 約 30 分鐘</span><h2>二、滑動視窗進階</h2></div>
+
+  <div class="sec">
+    <h3>1. 視窗裡有什麼：長度 26 的計數陣列</h3>
+    <p>只有小寫字母時，用 dict 太重了，直接開 26 格：第 0 格數 a、第 1 格數 b……</p>
+<div class="code"><pre>count = [0] * 26
+count[ord(ch) - ord("a")] += 1</pre></div>
+    <ul>
+      <li><code>ord(ch)</code>：字元的編號（ASCII）。'a' 是 97、'b' 是 98，所以 <code>ord(ch) - ord("a")</code> 把 a~z 變成 0~25。</li>
+      <li>C++ 更簡單：char 本身就是數字，<code>count[ch - 'a']++</code>。</li>
+    </ul>
+    <p><b>兩個字串互為「重新排列」（anagram）⇔ 兩個計數陣列一樣</b>。Python 和 C++ 的 vector 都可以直接用 <code>==</code> 比，比 26 格是 O(26)，算常數。所以「s2 裡有沒有 s1 的重新排列」= 長度 len(s1) 的固定視窗（模式 14），每一步比一次計數陣列。這是今天的 567，C++ 的 438 也一樣。</p>
+  </div>
+
+  <div class="sec">
+    <h3>2. 用一個數字記住「還差幾種」：76 Minimum Window</h3>
+    <p>找 s 裡最短的一段，包含 t 的所有字元（次數也要夠）。每一步都去比整個計數表太慢，改成記一個數字 <code>missing</code>：<b>還有幾種字元的數量不夠</b>。</p>
+    <ul>
+      <li>某個字進來後，次數<b>剛好</b>等於需要的次數 → 這種字滿足了，missing − 1。</li>
+      <li>某個字出去後，次數<b>變成小於</b>需要的次數 → 這種字又不夠了，missing + 1。</li>
+      <li>missing == 0 就是視窗合格，和 Day 8 的 209 一樣「<b>合格就縮</b>」，一邊縮一邊記錄最短的。</li>
+    </ul>
+    <p>為什麼是「剛好等於」才減？因為同一種字多進來幾個，它還是只算「一種滿足了」，不能重複減。</p>
+  </div>
+
+  <div class="sec">
+    <h3>3. 單調 deque：視窗的最大值</h3>
+    <p>239 題：每個長度 k 的視窗的最大值。每次都 <code>max(視窗)</code> 是 O(n·k)，太慢。</p>
+    <p>關鍵觀察：如果新進來的數 <b>比前面某個數大</b>，那個比較小的舊數<b>以後再也不可能是最大值</b>（新的這個比它大、又比它晚離開視窗）。所以可以直接丟掉。</p>
+    <p>用 <b>deque</b>（兩端都能進出的佇列）存<b>索引</b>，保持裡面的值<b>從前到後遞減</b>：</p>
+    <ol>
+      <li>新的 right 進來前，從<b>後面</b>把所有值 ≤ nums[right] 的都丟掉，再把 right 放到後面。</li>
+      <li>如果<b>前面</b>那個索引已經滑出視窗（≤ right − k），從前面丟掉。</li>
+      <li>視窗滿了，<b>前面那個就是最大值</b>。</li>
+    </ol>
+    <p>nums = [1, 3, −1, −3, 5, 3, 6, 7]、k = 3：</p>
+    <div class="tbl"><table>
+      <thead><tr><th class="mono">right（值）</th><th>從後面丟掉</th><th class="mono">deque 裡的值</th><th class="mono">最大值</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">0 (1)</td><td></td><td class="mono">1</td><td class="mono"></td></tr>
+        <tr><td class="mono">1 (3)</td><td>1</td><td class="mono">3</td><td class="mono"></td></tr>
+        <tr><td class="mono">2 (-1)</td><td></td><td class="mono">3, -1</td><td class="mono y">3</td></tr>
+        <tr><td class="mono">3 (-3)</td><td></td><td class="mono">3, -1, -3</td><td class="mono y">3</td></tr>
+        <tr><td class="mono">4 (5)</td><td>-3, -1, 3</td><td class="mono">5</td><td class="mono y">5</td></tr>
+        <tr><td class="mono">5 (3)</td><td></td><td class="mono">5, 3</td><td class="mono y">5</td></tr>
+        <tr><td class="mono">6 (6)</td><td>3, 5</td><td class="mono">6</td><td class="mono y">6</td></tr>
+        <tr><td class="mono">7 (7)</td><td>6</td><td class="mono">7</td><td class="mono y">7</td></tr>
+      </tbody>
+    </table></div>
+    <p>答案 [3, 3, 5, 5, 6, 7]。這個例子剛好沒有「從前面滑出去」的情況，因為大的數都很快被後面更大的丟掉了；換成 [5, 4, 3, 2]、k = 2 就會看到 5 從前面滑出去。每個索引最多進一次、出一次，所以是 <b>O(n)</b>。</p>
+  </div>
+
+  <div class="sec">
+    <h3>4. 「剛好 K 個」= 最多 K 個 − 最多 K−1 個</h3>
+    <p>992 題：有幾個子陣列<b>剛好</b>有 K 種不同的數？「剛好」很難直接用視窗：多一種就不合格，但少一種也不合格，left 不知道該不該縮。</p>
+    <p>但「<b>最多</b> K 種」很好算：超過 K 種就縮。而且以 right 結尾、合格的子陣列，左端可以是 left、left+1、…、right，<b>共 right − left + 1 個</b>（Day 5「一次數一整段」）。</p>
+    <div class="math" data-tex="\text{exactly}(K)=\text{atMost}(K)-\text{atMost}(K-1)"></div>
+    <p>「最多 K 種」的裡面，扣掉「最多 K−1 種」的，剩下的就是剛好 K 種。</p>
+  </div>
+
+  <div class="sec">
+    <h3>5. 三個新模式</h3>
+    <div class="callout new">
+      <b class="lab">抄到 notes/patterns.md</b>
+<div class="code"><pre>Pattern 16  window + count table      : count[26] or dict for the window
+            anagram = same count table; "missing" = kinds still short
+Pattern 17  monotonic deque           : window max / min in O(n)
+            pop smaller values from the back, pop old index from the front
+Pattern 18  exactly K                 : atMost(K) - atMost(K - 1)
+            atMost adds right - left + 1 for every right</pre></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>6. 小測驗</h3>
+    <div class="quiz">
+      <div class="q"><span class="k">1</span><span>239 的 deque 為什麼存<b>索引</b>，不直接存值？</span></div>
+      <div class="q"><span class="k">2</span><span>76 題裡，某個字出去後次數從 3 變 2，需要的是 2。missing 要加 1 嗎？</span></div>
+      <div class="q"><span class="k">3</span><span>nums = [1, 2, 1]，atMost(1) 和 atMost(2) 各是多少？剛好 2 種的有幾個？</span></div>
+    </div>
+    <details><summary>答案</summary><div class="in">
+      <p><b>1.</b> 要知道它是不是已經滑出視窗（<code>dq[0] &lt;= right - k</code>），只有值的話不知道它在哪裡，而且一樣的值也分不出是哪一個。</p>
+      <p><b>2.</b> 不用。2 還是 ≥ 需要的 2，這種字還是夠的。只有變成<b>小於</b>需要的次數才加。</p>
+      <p><b>3.</b> atMost(1)：[1]、[2]、[1] 共 3 個。atMost(2)：全部 6 個子陣列都最多 2 種。剛好 2 種 = 6 − 3 = 3 個：[1,2]、[2,1]、[1,2,1]。</p>
+    </div></details>
+  </div>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section class="part" id="problems">
+  <div class="parthead algo"><span class="eyebrow algo">LeetCode · Python · 約 1.5 小時</span><h2>三、Python 4 題</h2></div>
+  <div class="sec"><p>建議順序：567 → 424 → 239 → 76。今天比較難，76 是 Hard、239 是 Hard，各給 30 分鐘。卡住看提示，再卡住看解答，看完<b>關掉自己重寫</b>。</p></div>
+
+  <article class="prob">
+    <div class="ph"><span class="num">567</span><h3><a href="https://leetcode.com/problems/permutation-in-string/" target="_blank" rel="noopener">Permutation in String</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">模式 14 + 16</span></div>
+    <p>s2 裡有沒有一段連續的子字串，剛好是 s1 的重新排列？只有小寫字母。例如 s1 = "ab"、s2 = "eidbaooo" → true（"ba"）；s2 = "eidboaoo" → false。</p>
+    <details><summary>提示 1</summary><div class="in"><p>s1 的重新排列，長度一定是 len(s1)。所以是長度固定的視窗。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>兩個長度 26 的計數陣列：need 數 s1，window 數視窗。視窗滿了就比 <code>window == need</code>。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋 + C++）</summary><div class="in">
+<div class="code"><pre>class Solution:
+    def checkInclusion(self, s1: str, s2: str) -&gt; bool:
+        k = len(s1)
+        if k &gt; len(s2):
+            return False
+        need = [0] * 26
+        window = [0] * 26
+        for ch in s1:
+            need[ord(ch) - ord("a")] += 1
+        for right in range(len(s2)):
+            window[ord(s2[right]) - ord("a")] += 1
+            if right &gt;= k:
+                window[ord(s2[right - k]) - ord("a")] -= 1
+            if right &gt;= k - 1 and window == need:
+                return True
+        return False</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>if k &gt; len(s2): return False</code><p>s1 比 s2 長，不可能放得進去。</p></div>
+        <div class="ln"><code>need[ord(ch) - ord("a")] += 1</code><p>演算法小課第 1 點，把 s1 每個字數一遍。</p></div>
+        <div class="ln"><code>window[...] += 1 / -= 1</code><p>Day 8 的固定視窗骨架，只是「加總」變成「計數」。</p></div>
+        <div class="ln"><code>window == need</code><p>兩個 list 用 == 比，每一格都一樣才是 True。26 格，每次 O(26)。</p></div>
+      </div>
+<div class="code"><pre>class Solution {
+public:
+    bool checkInclusion(string s1, string s2) {
+        int k = s1.size();
+        if (k &gt; (int)s2.size()) return false;
+        vector&lt;int&gt; need(26, 0), window(26, 0);
+        for (char c : s1) need[c - 'a']++;
+        for (int right = 0; right &lt; (int)s2.size(); right++) {
+            window[s2[right] - 'a']++;
+            if (right &gt;= k) window[s2[right - k] - 'a']--;
+            if (right &gt;= k - 1 &amp;&amp; window == need) return true;
+        }
+        return false;
+    }
+};</pre></div>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">424</span><h3><a href="https://leetcode.com/problems/longest-repeating-character-replacement/" target="_blank" rel="noopener">Longest Repeating Character Replacement</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">模式 15 + 16</span></div>
+    <p>字串只有大寫字母，最多可以把 k 個字元換成任何字母。換完之後，最長的「全部同一個字母」的子字串有多長？例如 "ABAB"、k = 2 → 4；"AABABBA"、k = 1 → 4。</p>
+    <details><summary>提示 1</summary><div class="in"><p>一個視窗要變成全部一樣，最划算的是保留<b>出現最多次</b>的那個字母，其他的全換掉。要換的個數 = 視窗長度 − 最多的次數。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>視窗合格 ⇔ (長度 − max_count) ≤ k。不合格就從左邊縮。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋 + C++）</summary><div class="in">
+<div class="code"><pre>class Solution:
+    def characterReplacement(self, s: str, k: int) -&gt; int:
+        count = {}
+        left = 0
+        max_count = 0
+        best = 0
+        for right in range(len(s)):
+            ch = s[right]
+            count[ch] = count.get(ch, 0) + 1
+            max_count = max(max_count, count[ch])
+            while (right - left + 1) - max_count &gt; k:
+                count[s[left]] -= 1
+                left += 1
+            best = max(best, right - left + 1)
+        return best</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>count.get(ch, 0) + 1</code><p>Day 2 的寫法：沒有這個 key 就當作 0。</p></div>
+        <div class="ln"><code>max_count = max(max_count, count[ch])</code><p>只有剛進來的字次數會變大，所以只要跟它比。</p></div>
+        <div class="ln"><code>while (right - left + 1) - max_count &gt; k</code><p>要換的字比 k 多，不合格，縮。</p></div>
+        <div class="ln"><code>count[s[left]] -= 1</code><p>出去的字次數減 1。</p></div>
+      </div>
+      <p><b>奇怪的地方</b>：縮的時候 max_count 沒有跟著變小，可能已經「過時」了。為什麼還是對的？因為我們要的是<b>最長</b>的視窗。max_count 變小的話，合格的長度只會更短，不可能更新答案。只有出現更大的 max_count，答案才會變長，那時候它一定是真的。這是這題最有名的小技巧，看不懂也沒關係，寫「每次重算 max(count.values())」也是 O(26n)，一樣會過。</p>
+<div class="code"><pre>class Solution {
+public:
+    int characterReplacement(string s, int k) {
+        vector&lt;int&gt; count(26, 0);
+        int left = 0, maxCount = 0, best = 0;
+        for (int right = 0; right &lt; (int)s.size(); right++) {
+            maxCount = max(maxCount, ++count[s[right] - 'A']);
+            while ((right - left + 1) - maxCount &gt; k) {
+                count[s[left] - 'A']--;
+                left++;
+            }
+            best = max(best, right - left + 1);
+        }
+        return best;
+    }
+};</pre></div>
+      <p><code>++count[...]</code>：先加 1，再拿加完的值去比。這題是大寫，所以減 <code>'A'</code>。</p>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">239</span><h3><a href="https://leetcode.com/problems/sliding-window-maximum/" target="_blank" rel="noopener">Sliding Window Maximum</a></h3><span class="lvl" style="border-color:var(--ai);color:var(--ai)">Hard</span><span class="meta">模式 17 單調 deque</span></div>
+    <p>回傳每個長度 k 的視窗的最大值。例如 [1,3,-1,-3,5,3,6,7]、k = 3 → [3,3,5,5,6,7]。n 最大 10⁵。</p>
+    <details><summary>提示 1</summary><div class="in"><p>演算法小課第 3 點的表格。Python 的 deque 在 <code>collections</code> 裡。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>deque 存索引。<code>dq[-1]</code> 是最後一個、<code>dq[0]</code> 是第一個；<code>pop()</code> 從後面拿掉，<code>popleft()</code> 從前面拿掉。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋 + C++）</summary><div class="in">
+<div class="code"><pre>from collections import deque
+
+class Solution:
+    def maxSlidingWindow(self, nums: list[int], k: int) -&gt; list[int]:
+        dq = deque()
+        ans = []
+        for right in range(len(nums)):
+            while dq and nums[dq[-1]] &lt;= nums[right]:
+                dq.pop()
+            dq.append(right)
+            if dq[0] &lt;= right - k:
+                dq.popleft()
+            if right &gt;= k - 1:
+                ans.append(nums[dq[0]])
+        return ans</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>from collections import deque</code><p>deque（念 deck）是 double-ended queue。list 的 <code>pop(0)</code> 要把後面全部往前搬，是 O(n)；deque 兩端進出都是 O(1)。LeetCode 已經幫你 import 了，寫了也沒關係。</p></div>
+        <div class="ln"><code>while dq and nums[dq[-1]] &lt;= nums[right]</code><p><code>dq</code> 單獨當條件：不是空的才是 True。最後面那個的值比新的小（或一樣），它以後不可能是最大值，丟掉。</p></div>
+        <div class="ln"><code>dq.append(right)</code><p>放的是索引，不是值。</p></div>
+        <div class="ln"><code>if dq[0] &lt;= right - k: dq.popleft()</code><p>視窗是 right−k+1 到 right。最前面的索引 ≤ right − k 就是已經在視窗外了。每次 right 只走一步，所以最多只會有一個要丟，用 if 就夠。</p></div>
+        <div class="ln"><code>ans.append(nums[dq[0]])</code><p>deque 從前到後遞減，最前面就是最大的。</p></div>
+      </div>
+<div class="code"><pre>class Solution {
+public:
+    vector&lt;int&gt; maxSlidingWindow(vector&lt;int&gt;&amp; nums, int k) {
+        deque&lt;int&gt; dq;
+        vector&lt;int&gt; ans;
+        for (int right = 0; right &lt; (int)nums.size(); right++) {
+            while (!dq.empty() &amp;&amp; nums[dq.back()] &lt;= nums[right]) dq.pop_back();
+            dq.push_back(right);
+            if (dq.front() &lt;= right - k) dq.pop_front();
+            if (right &gt;= k - 1) ans.push_back(nums[dq.front()]);
+        }
+        return ans;
+    }
+};</pre></div>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">76</span><h3><a href="https://leetcode.com/problems/minimum-window-substring/" target="_blank" rel="noopener">Minimum Window Substring</a></h3><span class="lvl" style="border-color:var(--ai);color:var(--ai)">Hard</span><span class="meta">模式 15 + 16 · 面試常考</span></div>
+    <p>s 裡最短的子字串，包含 t 的每個字元（重複的也要夠）。沒有就回傳 ""。大小寫都有。例如 s = "ADOBECODEBANC"、t = "ABC" → "BANC"；s = "a"、t = "aa" → ""。</p>
+    <details><summary>提示 1</summary><div class="in"><p>演算法小課第 2 點：need = Counter(t)，missing = 還不夠的種類數，一開始是 len(need)。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>right 擴張；missing == 0 時，先記錄答案，再把 s[left] 拿出去、left 往右，直到不合格為止。要記錄的是<b>起點和長度</b>，最後再切字串。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋 + C++）</summary><div class="in">
+<div class="code"><pre>from collections import Counter
+
+class Solution:
+    def minWindow(self, s: str, t: str) -&gt; str:
+        need = Counter(t)
+        missing = len(need)
+        window = {}
+        left = 0
+        best_len = float("inf")
+        best_left = 0
+        for right in range(len(s)):
+            ch = s[right]
+            window[ch] = window.get(ch, 0) + 1
+            if ch in need and window[ch] == need[ch]:
+                missing -= 1
+            while missing == 0:
+                if right - left + 1 &lt; best_len:
+                    best_len = right - left + 1
+                    best_left = left
+                out = s[left]
+                window[out] -= 1
+                if out in need and window[out] &lt; need[out]:
+                    missing += 1
+                left += 1
+        if best_len == float("inf"):
+            return ""
+        return s[best_left:best_left + best_len]</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>need = Counter(t)</code><p>Day 2 的 Counter：t = "ABC" 是 {'A': 1, 'B': 1, 'C': 1}。</p></div>
+        <div class="ln"><code>missing = len(need)</code><p>有幾<b>種</b>字要湊齊（不是幾個）。t = "AAB" 是 2 種。</p></div>
+        <div class="ln"><code>if ch in need and window[ch] == need[ch]</code><p>這種字剛好湊滿了。用 <code>==</code> 不是 <code>&gt;=</code>：多進來的不能再減一次。</p></div>
+        <div class="ln"><code>while missing == 0</code><p>合格就一直縮，和 Day 8 的 209 一樣。</p></div>
+        <div class="ln"><code>best_len / best_left</code><p>只記起點和長度，不要每次都切字串（切字串是 O(長度)）。</p></div>
+        <div class="ln"><code>if out in need and window[out] &lt; need[out]</code><p>拿掉之後這種字不夠了，視窗不合格，while 就會停。</p></div>
+        <div class="ln"><code>s[best_left:best_left + best_len]</code><p>最後切一次。</p></div>
+      </div>
+      <p>每個字最多進一次、出一次，是 O(len(s) + len(t))。</p>
+<div class="code"><pre>class Solution {
+public:
+    string minWindow(string s, string t) {
+        unordered_map&lt;char, int&gt; need, window;
+        for (char c : t) need[c]++;
+        int missing = need.size();
+        int left = 0, bestLen = INT_MAX, bestLeft = 0;
+        for (int right = 0; right &lt; (int)s.size(); right++) {
+            char c = s[right];
+            window[c]++;
+            if (need.count(c) &amp;&amp; window[c] == need[c]) missing--;
+            while (missing == 0) {
+                if (right - left + 1 &lt; bestLen) {
+                    bestLen = right - left + 1;
+                    bestLeft = left;
+                }
+                char out = s[left];
+                window[out]--;
+                if (need.count(out) &amp;&amp; window[out] &lt; need[out]) missing++;
+                left++;
+            }
+        }
+        return bestLen == INT_MAX ? "" : s.substr(bestLeft, bestLen);
+    }
+};</pre></div>
+      <p><code>need.count(c)</code> 先檢查有沒有這個 key。直接寫 <code>need[c]</code> 的話，C++ 會<b>自動新增</b>一個值是 0 的 key（Day 2 講過），雖然這題不會錯，但養成先 count 的習慣比較安全。<code>s.substr(起點, 長度)</code> 是 C++ 的切字串，第二個參數是長度，不是終點。</p>
+    </div></details>
+  </article>
+</section>
+
+<!-- ============ PART 4 ============ -->
+<section class="part" id="cpp">
+  <div class="parthead c"><span class="eyebrow c">LeetCode · C++ · 約 1.5 小時</span><h2>四、C++ 新語法 ＋ 另外 4 題</h2></div>
+  <div class="sec">
+    <h3>1. 今天會用到的語法</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>C++</th><th>意思</th><th>Python 對照</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">vector&lt;int&gt; cnt(26, 0);</td><td>26 個 0</td><td class="mono">cnt = [0] * 26</td></tr>
+        <tr><td class="mono">cnt[c - 'a']++;</td><td>char 就是數字，'a' 是 97</td><td class="mono">cnt[ord(c) - ord("a")] += 1</td></tr>
+        <tr><td class="mono">a == b</td><td>兩個 vector 每一格都一樣</td><td class="mono">a == b</td></tr>
+        <tr><td class="mono">deque&lt;int&gt; dq;</td><td>兩端都能進出，<code>#include &lt;deque&gt;</code></td><td class="mono">dq = deque()</td></tr>
+        <tr><td class="mono">dq.push_back(x); dq.pop_back();</td><td>從後面放、從後面拿</td><td class="mono">dq.append(x); dq.pop()</td></tr>
+        <tr><td class="mono">dq.push_front(x); dq.pop_front();</td><td>從前面放、從前面拿</td><td class="mono">dq.appendleft(x); dq.popleft()</td></tr>
+        <tr><td class="mono">dq.front()、dq.back()</td><td>看第一個、最後一個（不拿掉）</td><td class="mono">dq[0]、dq[-1]</td></tr>
+        <tr><td class="mono">dq.empty()</td><td>是不是空的</td><td class="mono">not dq</td></tr>
+        <tr><td class="mono">s.substr(i, len)</td><td>從 i 開始切 len 個字</td><td class="mono">s[i:i+len]</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout warn"><b class="lab">pop 不會回傳值</b><p>Python 的 <code>x = dq.pop()</code> 會拿到被丟掉的值；C++ 的 <code>pop_back()</code> 是 void，什麼都不回傳。要先 <code>int x = dq.back();</code> 再 <code>dq.pop_back();</code>。對空的 deque 呼叫 front / back / pop 是未定義行為，一定要先確認 <code>!dq.empty()</code>。</p></div>
+    <h3>2. 在 class 裡寫輔助函式</h3>
+<div class="code"><pre>class Solution {
+public:
+    int atMost(vector&lt;int&gt;&amp; nums, int k) { ... }     <span class="c">// helper</span>
+    int subarraysWithKDistinct(vector&lt;int&gt;&amp; nums, int k) {
+        return atMost(nums, k) - atMost(nums, k - 1);
+    }
+};</pre></div>
+    <p>LeetCode 的 class 裡可以多寫幾個函式，互相呼叫。今天的 992 就要這樣寫。</p>
+    <div class="callout do">
+      <b class="lab">動手練習 · cpp/day09_basics.cpp</b>
+      <ol>
+        <li><code>sameLetters</code>：兩個計數 vector 用 == 比（模式 16）。</li>
+        <li><code>movingAverage</code>：用 deque 存最後 k 個感測值，算移動平均。這是韌體最常見的<b>濾波器</b>，讓抖動的感測值變平滑。</li>
+        <li><code>windowMin</code>：單調 deque（模式 17），和 239 一樣，只是改成最小值。</li>
+      </ol>
+      <p><code>last.size()</code> 是無號的，和 int 比較前要寫 <code>(int)last.size()</code>，不然會跳 sign-compare 警告（Day 4）。</p>
+<div class="code"><pre>cd C:\Users\user\Desktop\coding-practice\cpp
+g++ -std=c++17 -Wall -Wextra -g day09_basics.cpp -o day09; if ($?) { ./day09 }</pre></div>
+    </div>
+    <h3>今天的 C++ 4 題</h3>
+    <p>438 和 567 幾乎一樣；904 是「最多 2 種」；1838 要先排序；992 用模式 18。每題限時 20~30 分鐘。</p>
+  </div>
+
+  <article class="prob">
+    <div class="ph"><span class="num">438</span><h3><a href="https://leetcode.com/problems/find-all-anagrams-in-a-string/" target="_blank" rel="noopener">Find All Anagrams in a String</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">C++ · 模式 14 + 16</span></div>
+    <p>回傳 s 裡所有「是 p 的重新排列」的子字串的起點。例如 s = "cbaebabacd"、p = "abc" → [0, 6]。</p>
+    <details><summary>提示</summary><div class="in"><p>567 的程式，找到時不 return，而是把起點 <code>right - k + 1</code> 放進答案。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    vector&lt;int&gt; findAnagrams(string s, string p) {
+        vector&lt;int&gt; ans;
+        int k = p.size();
+        if (k &gt; (int)s.size()) return ans;
+        vector&lt;int&gt; need(26, 0), window(26, 0);
+        for (char c : p) need[c - 'a']++;
+        for (int right = 0; right &lt; (int)s.size(); right++) {
+            window[s[right] - 'a']++;
+            if (right &gt;= k) window[s[right - k] - 'a']--;
+            if (right &gt;= k - 1 &amp;&amp; window == need) ans.push_back(right - k + 1);
+        }
+        return ans;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>if (k &gt; (int)s.size()) return ans;</code><p>回傳空的 vector。</p></div>
+        <div class="ln"><code>right - k + 1</code><p>視窗是 right − k + 1 到 right，起點就是左端。例如 k = 3、right = 2 時起點是 0。</p></div>
+      </div>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">904</span><h3><a href="https://leetcode.com/problems/fruit-into-baskets/" target="_blank" rel="noopener">Fruit Into Baskets</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">C++ · 最多 2 種</span></div>
+    <p>fruits[i] 是第 i 棵樹的水果種類。你有 2 個籃子，每個只能裝一種，要從某棵樹開始<b>連續</b>往右摘。最多摘幾個？例如 [1,2,1] → 3；[1,2,3,2,2] → 4。</p>
+    <details><summary>提示</summary><div class="in"><p>翻譯一下：最長的連續子陣列，裡面最多 2 種不同的數。就是 Day 8 的 countDistinctWindows 加上伸縮視窗：<code>cnt.size() &gt; 2</code> 就縮。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    int totalFruit(vector&lt;int&gt;&amp; fruits) {
+        unordered_map&lt;int, int&gt; cnt;
+        int left = 0, best = 0;
+        for (int right = 0; right &lt; (int)fruits.size(); right++) {
+            cnt[fruits[right]]++;
+            while ((int)cnt.size() &gt; 2) {
+                int out = fruits[left];
+                cnt[out]--;
+                if (cnt[out] == 0) cnt.erase(out);
+                left++;
+            }
+            best = max(best, right - left + 1);
+        }
+        return best;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>while ((int)cnt.size() &gt; 2)</code><p>超過 2 種，不合格。</p></div>
+        <div class="ln"><code>if (cnt[out] == 0) cnt.erase(out);</code><p>Day 8 第 2 點：不 erase 的話，size 永遠不會變小，while 會一直縮到視窗變空。</p></div>
+      </div>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">1838</span><h3><a href="https://leetcode.com/problems/frequency-of-the-most-frequent-element/" target="_blank" rel="noopener">Frequency of the Most Frequent Element</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">C++ · 排序 + 視窗 + long long</span></div>
+    <p>每次操作可以把某個數 +1，最多 k 次。做完之後，出現最多次的數最多出現幾次？例如 [1,2,4]、k = 5 → 3（1 加 3 次、2 加 2 次，全部變 4）；[1,4,8,13]、k = 5 → 2。</p>
+    <details><summary>提示 1</summary><div class="in"><p>只能加、不能減，所以是把一些比較小的數加到和某個數一樣。排序後，要變成 nums[right] 的，一定挑它<b>左邊緊鄰</b>的那些（最接近，花最少）。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>視窗 [left, right] 全部變成 nums[right] 要花：nums[right] × 長度 − 視窗總和。這個 ≤ k 就合格。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    int maxFrequency(vector&lt;int&gt;&amp; nums, int k) {
+        sort(nums.begin(), nums.end());
+        long long sum = 0;
+        int left = 0, best = 0;
+        for (int right = 0; right &lt; (int)nums.size(); right++) {
+            sum += nums[right];
+            while ((long long)nums[right] * (right - left + 1) - sum &gt; k) {
+                sum -= nums[left];
+                left++;
+            }
+            best = max(best, right - left + 1);
+        }
+        return best;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>long long sum</code><p>nums[i] 最大 10⁵，n 最大 10⁵，總和可能到 10¹⁰，超過 int。</p></div>
+        <div class="ln"><code>(long long)nums[right] * (right - left + 1)</code><p><b>先轉型再乘</b>。寫成 <code>(long long)(nums[right] * len)</code> 的話，int × int 已經溢位了，再轉也救不回來（Day 4）。</p></div>
+        <div class="ln"><code>- sum &gt; k</code><p>要花的次數比 k 多，不合格，縮。</p></div>
+      </div>
+      <p>[1, 2, 4]、k = 5，right = 2 時：4 × 3 − 7 = 5 ≤ 5，合格，長度 3。</p>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">992</span><h3><a href="https://leetcode.com/problems/subarrays-with-k-different-integers/" target="_blank" rel="noopener">Subarrays with K Different Integers</a></h3><span class="lvl" style="border-color:var(--ai);color:var(--ai)">Hard</span><span class="meta">C++ · 模式 18</span></div>
+    <p>有幾個連續子陣列<b>剛好</b>有 k 種不同的數？例如 [1,2,1,2,3]、k = 2 → 7；[1,2,1,3,4]、k = 3 → 3。</p>
+    <details><summary>提示 1</summary><div class="in"><p>演算法小課第 4 點：寫一個 atMost(k)，答案是 atMost(k) − atMost(k − 1)。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>atMost 就是 904 的骨架（2 換成 k），只是不記最長，而是每一步加 <code>right - left + 1</code>。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    int atMost(vector&lt;int&gt;&amp; nums, int k) {
+        unordered_map&lt;int, int&gt; cnt;
+        int left = 0, count = 0;
+        for (int right = 0; right &lt; (int)nums.size(); right++) {
+            cnt[nums[right]]++;
+            while ((int)cnt.size() &gt; k) {
+                int out = nums[left];
+                cnt[out]--;
+                if (cnt[out] == 0) cnt.erase(out);
+                left++;
+            }
+            count += right - left + 1;
+        }
+        return count;
+    }
+
+    int subarraysWithKDistinct(vector&lt;int&gt;&amp; nums, int k) {
+        return atMost(nums, k) - atMost(nums, k - 1);
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>count += right - left + 1;</code><p>以 right 結尾、最多 k 種的子陣列，左端可以是 left 到 right 任何一個，共 right − left + 1 個。</p></div>
+        <div class="ln"><code>atMost(nums, k - 1)</code><p>k = 1 時是 atMost(0)：cnt 只要有東西就 size &gt; 0，每一步都縮到空，count 一直加 0，回傳 0。正確。</p></div>
+      </div>
+      <p>count 用 int 夠嗎？n 最大 2×10⁴，子陣列最多 n(n+1)/2 ≈ 2×10⁸，int 放得下。</p>
+    </div></details>
+  </article>
+</section>
+
+<!-- ============ PART 5 ============ -->
+<section class="part" id="wrap">
+  <div class="parthead ok"><span class="eyebrow ok">收尾 · 10 分鐘</span><h2>五、今天的檢核</h2></div>
+  <div class="sec">
+    <ul class="check" id="checklist">
+      <li><label><input type="checkbox" id="ck1">能說出想讓函式移動我的指標，為什麼要傳 <code>int **</code></label></li>
+      <li><label><input type="checkbox" id="ck2">知道 <code>int m[4][3]</code> 傳進函式要寫 <code>int (*m)[3]</code>，不是 <code>int **</code></label></li>
+      <li><label><input type="checkbox" id="ck3">分得清 <code>const int *p</code> 和 <code>int *const p</code></label></li>
+      <li><label><input type="checkbox" id="ck4">會宣告、typedef、呼叫函式指標，並用 qsort 排序</label></li>
+      <li><label><input type="checkbox" id="ck5">basics.c 每一題都先猜過；funcptr.c 6 個 PASS，沒有警告</label></li>
+      <li><label><input type="checkbox" id="ck6">能畫出 239 範例的 deque 變化</label></li>
+      <li><label><input type="checkbox" id="ck7">day09_basics.cpp 三個練習都正確，沒有警告</label></li>
+      <li><label><input type="checkbox" id="ck8">Python 4 題（567、424、239、76）全部 Accepted</label></li>
+      <li><label><input type="checkbox" id="ck9">C++ 4 題（438、904、1838、992）全部 Accepted</label></li>
+      <li><label><input type="checkbox" id="ck10">模式 16、17、18 寫進 notes/patterns.md</label></li>
+    </ul>
+    <p class="muted" style="font-size:13px">勾選只存在這個瀏覽器。每個檔案記得按 Ctrl+S 存檔，再跟我說「Day 9 寫完了」。</p>
+  </div>
+  <div class="callout ai">
+    <b class="lab">明天 Day 10 預告</b>
+    <p>AI 課程「機器學習用的微積分」：導數、偏導數、梯度，連鎖律（反向傳播的核心），並用數值微分驗證自己推的導數。演算法是前綴和：一次預先算好，之後任何一段的總和都是 O(1)。</p>
+  </div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+document.querySelectorAll(".math").forEach(el=>{
+  const tex=el.dataset.tex;
+  try{ if(window.katex){katex.render(tex,el,{output:"mathml",displayMode:true,throwOnError:false})} else el.textContent=tex }
+  catch(e){ el.textContent=tex }
+});
+document.querySelectorAll(".code").forEach(box=>{
+  const pre=box.querySelector("pre"); if(!pre)return;
+  const b=document.createElement("button"); b.type="button"; b.className="copy"; b.textContent="複製";
+  b.addEventListener("click",()=>{
+    const txt=pre.innerText;
+    const done=()=>{b.textContent="已複製";setTimeout(()=>b.textContent="複製",1500)};
+    try{ navigator.clipboard.writeText(txt).then(done,()=>sel(pre)) }catch(e){ sel(pre) }
+  });
+  box.appendChild(b);
+});
+function sel(el){const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r)}
+const KEY="day09.checks";
+let st={}; try{st=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+document.querySelectorAll("#checklist input").forEach(i=>{
+  i.checked=!!st[i.id];
+  i.addEventListener("change",()=>{st[i.id]=i.checked;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}});
+});
+</script>
+
+</body>
+</html>
