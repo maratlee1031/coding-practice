@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 11 記憶體佈局與餘數</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: 單欄講義（約 68ch）。每段程式碼後面接「逐行解釋」與「自己試試看」，三段課程以色帶標示軌道 */
+:root{
+  --bg:#f4f5f8; --surface:#ffffff; --sunk:#eceef3; --fg:#171c28; --muted:#586174; --line:#dadfe7;
+  --algo:#4338ca; --ai:#b4420c; --c:#0b6e66; --accent:#1d4ed8; --ok:#15803d; --warn:#a16207;
+  --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1218; --surface:#171b23; --sunk:#1e232d; --fg:#e5e8ee; --muted:#9aa3b3; --line:#2a303c;
+  --algo:#a5b4fc; --ai:#fb923c; --c:#5eead4; --accent:#8fb0ff; --ok:#4ade80; --warn:#facc15; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1218; --surface:#171b23; --sunk:#1e232d; --fg:#e5e8ee; --muted:#9aa3b3; --line:#2a303c;
+  --algo:#a5b4fc; --ai:#fb923c; --c:#5eead4; --accent:#8fb0ff; --ok:#4ade80; --warn:#facc15; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.8;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:780px;margin:0 auto;padding-block:40px 96px;display:flex;flex-direction:column;gap:64px}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.35}
+h1{font-size:clamp(28px,5vw,38px);font-weight:900}
+h2{font-size:24px;font-weight:900}
+h3{font-size:19px;font-weight:700;margin-top:8px}
+h4{font-size:16px;font-weight:700;margin-top:6px}
+p{margin:0}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.muted{color:var(--muted)}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.part{display:flex;flex-direction:column;gap:32px}
+.parthead{display:flex;flex-direction:column;gap:6px;padding-left:14px;border-left:4px solid var(--line)}
+.parthead.ai{border-color:var(--ai)} .parthead.algo{border-color:var(--algo)} .parthead.ok{border-color:var(--ok)} .parthead.c{border-color:var(--c)}
+.parthead .eyebrow.ai{color:var(--ai)} .parthead .eyebrow.algo{color:var(--algo)} .parthead .eyebrow.ok{color:var(--ok)} .parthead .eyebrow.c{color:var(--c)}
+.sec{display:flex;flex-direction:column;gap:14px}
+.sec>p,.sec>ul,.sec>ol{max-width:68ch}
+ul,ol{margin:0;padding-left:22px}
+li+li{margin-top:4px}
+
+.sched{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.sched div{border-top:3px solid var(--line);padding-top:8px;font-size:14px;min-width:0}
+.sched .t{font-family:var(--mono);font-size:13px;color:var(--muted);display:block}
+.sched .ai{border-color:var(--ai)} .sched .algo{border-color:var(--algo)} .sched .ok{border-color:var(--ok)} .sched .c{border-color:var(--c)}
+
+.code{position:relative;min-width:0}
+pre{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;
+  font-family:var(--mono);font-size:13.5px;line-height:1.6;tab-size:4}
+pre .c{color:var(--muted)}
+.copy{position:absolute;top:6px;right:6px;font:12px var(--sans);padding:3px 9px;border-radius:5px;border:1px solid var(--line);
+  background:var(--surface);color:var(--muted);cursor:pointer}
+.copy:hover{color:var(--fg);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* 逐行解釋 */
+.lines{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.lines>.lh{font-size:12px;letter-spacing:.08em;font-weight:700;color:var(--muted);padding:8px 14px;background:var(--sunk)}
+.ln{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-top:1px solid var(--line);font-size:15px}
+.ln>code{background:none;padding:0;font-size:13.5px;font-weight:600;white-space:pre-wrap;color:var(--fg)}
+.ln ul{margin-top:2px}
+
+.callout{border-radius:8px;padding:12px 16px;font-size:15px;background:var(--sunk);display:flex;flex-direction:column;gap:8px}
+.callout b.lab{font-size:12px;letter-spacing:.08em}
+.callout.c b.lab{color:var(--c)} .callout.warn b.lab{color:var(--warn)} .callout.ai b.lab{color:var(--ai)}
+.callout.try{background:transparent;border:1px dashed var(--accent)} .callout.try b.lab{color:var(--accent)}
+.callout.new{background:transparent;border-left:4px solid var(--algo);border-radius:0 8px 8px 0} .callout.new b.lab{color:var(--algo)}
+.callout.do{background:transparent;border:1px solid var(--ok)} .callout.do b.lab{color:var(--ok)}
+.math{overflow-x:auto;padding:6px 0;font-size:1.1em}
+.math math{font-size:1.15em}
+
+table{border-collapse:collapse;font-size:14px;width:100%}
+.tbl{overflow-x:auto}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;font-size:13px;color:var(--muted)}
+td.mono,th.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.y{color:var(--ok);font-weight:700} .n{color:var(--warn);font-weight:700}
+
+details{border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+details>summary{cursor:pointer;padding:10px 14px;font-weight:500;font-size:15px;list-style:none;display:flex;gap:8px;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details>.in{padding:0 14px 14px;display:flex;flex-direction:column;gap:12px}
+details.sol>summary{color:var(--ok)}
+
+.quiz{display:flex;flex-direction:column;gap:8px}
+.q{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;font-size:15px}
+.q .k{font-family:var(--mono);color:var(--muted);font-size:13px}
+.q code{white-space:normal;overflow-wrap:anywhere}
+
+.prob{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 18px;display:flex;flex-direction:column;gap:12px}
+.prob .ph{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.prob .num{font-family:var(--mono);font-weight:600;color:var(--algo)}
+.prob .lvl{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--ok);color:var(--ok)}
+.prob .meta{font-size:13px;color:var(--muted);font-family:var(--mono)}
+.prob p{font-size:15px}
+.prob .lines{background:var(--bg)}
+
+.grid{font-family:var(--mono);font-size:13px;border-collapse:separate;border-spacing:3px;width:auto}
+.grid td{border:1px solid var(--line);text-align:center;min-width:34px;padding:4px 6px;background:var(--surface)}
+.grid td.h{background:color-mix(in srgb,var(--ai) 18%,var(--surface));font-weight:600}
+.grid td.lab{border:none;background:none;color:var(--muted);font-family:var(--sans);font-size:12px;text-align:right}
+
+.steps{counter-reset:s;list-style:none;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:baseline}
+.steps>li::before{content:counter(s);font-family:var(--mono);font-weight:600;color:var(--surface);background:var(--accent);
+  border-radius:999px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.steps>li+li{margin-top:0}
+
+.check{list-style:none;padding:0;display:flex;flex-direction:column;gap:6px}
+.check label{display:flex;gap:10px;align-items:baseline;cursor:pointer}
+.check input{accent-color:var(--ok);transform:translateY(2px)}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px}
+nav.toc a{font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px;color:var(--fg);background:var(--surface)}
+nav.toc a:hover{border-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){details>summary::before{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header style="display:flex;flex-direction:column;gap:14px">
+  <span class="eyebrow">第 2 週 · 滑動視窗・前綴和・堆疊 · D11 · 12/3（四）</span>
+  <h1>Day 11：記憶體佈局 ＋ 前綴和 + 雜湊進階</h1>
+  <p class="muted" style="max-width:68ch">今天的目標：知道程式裡每個變數住在記憶體的哪一區（.text、.rodata、.data、.bss、heap、stack），會正確使用 malloc / realloc / free，並做出韌體常用、取代 malloc 的靜態記憶體池。演算法把前綴和 + 雜湊推到「整除」：同一個餘數出現兩次，中間那段就能整除。</p>
+  <div class="sched">
+    <div class="c"><span class="t">0:00–1:20</span>C 課：記憶體佈局</div>
+    <div class="algo"><span class="t">1:20–1:45</span>演算法小課：餘數與前綴和</div>
+    <div class="algo"><span class="t">1:45–3:20</span>Python 4 題（LeetCode）</div>
+    <div class="c"><span class="t">3:20–4:50</span>C++ 語法 + 另外 4 題</div>
+    <div class="ok"><span class="t">4:50–5:00</span>打勾 + commit</div>
+  </div>
+  <nav class="toc" aria-label="目錄">
+    <a href="#mem">一、記憶體佈局</a><a href="#algo">二、餘數</a><a href="#problems">三、Python 4 題</a><a href="#cpp">四、C++ 4 題</a><a href="#wrap">五、收尾</a>
+  </nav>
+</header>
+
+<!-- ============ PART 1 ============ -->
+<section class="part" id="mem">
+  <div class="parthead c"><span class="eyebrow c">C 課程 · 約 80 分鐘</span><h2>一、記憶體佈局</h2></div>
+
+  <div class="sec">
+    <h3>0. 準備</h3>
+<div class="code"><pre>cd C:\Users\user\Desktop\coding-practice\embedded\day11_memory</pre></div>
+    <p>今天有兩個檔案：<code>basics.c</code>（先猜再跑，看每個變數住在哪裡）和 <code>memory.c</code>（主練習，5 個函式）。</p>
+    <div class="callout c">
+      <b class="lab">為什麼韌體工程師一定要懂這個</b>
+      <p>電腦有好幾 GB 記憶體，很少有人在意變數放在哪。MCU 可能只有 <b>64 KB 的 RAM</b>、512 KB 的 flash，而且沒有作業系統幫你檢查。韌體最常見的當機原因就是記憶體：stack 爆掉、陣列寫出界蓋到別的變數、malloc 失敗沒檢查。面試也很常考「static 區域變數放在哪裡」「.data 和 .bss 差在哪」。</p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>1. 六個區域</h3>
+    <p>一個 C 程式執行時，記憶體會分成這幾區：</p>
+    <div class="tbl"><table>
+      <thead><tr><th>區域</th><th>放什麼</th><th>例子</th><th>可以寫嗎</th><th>什麼時候存在</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">.text</td><td>程式碼（編譯好的機器碼）</td><td class="mono">main()、counter()</td><td class="n">不行</td><td>整個程式</td></tr>
+        <tr><td class="mono">.rodata</td><td>唯讀資料</td><td class="mono">"hello"、const int g = 7;</td><td class="n">不行</td><td>整個程式</td></tr>
+        <tr><td class="mono">.data</td><td>有初始值的全域、static 變數</td><td class="mono">int g_init = 42;</td><td class="y">可以</td><td>整個程式</td></tr>
+        <tr><td class="mono">.bss</td><td>沒給值（或給 0）的全域、static 變數</td><td class="mono">int g_zero;</td><td class="y">可以</td><td>整個程式，開始時全部是 0</td></tr>
+        <tr><td class="mono">heap</td><td>malloc 要來的記憶體</td><td class="mono">malloc(100)</td><td class="y">可以</td><td>從 malloc 到 free</td></tr>
+        <tr><td class="mono">stack</td><td>區域變數、函式參數、回傳位址</td><td class="mono">int local;</td><td class="y">可以</td><td>從函式開始到 return</td></tr>
+      </tbody>
+    </table></div>
+    <p>名字的由來：text 是「程式的文字」（機器碼）；rodata 是 read-only data；bss 是很古老的組合語言指令 Block Started by Symbol，不用記，記住「<b>bss = 一開始是 0 的全域</b>」就好。</p>
+    <div class="callout warn"><b class="lab">.data 和 .bss 為什麼要分開</b><p>.data 的初始值（42）必須存在執行檔裡。.bss 全部是 0，執行檔只要記「這區有多大」就好，不用真的存一堆 0。在 MCU 上這省的是寶貴的 flash 空間。</p></div>
+  </div>
+
+  <div class="sec">
+    <h3>2. 先猜再跑：basics.c</h3>
+    <p>在每個 <code>My prediction:</code> 後面先寫答案，再執行：</p>
+<div class="code"><pre>gcc -std=c17 -Wall -Wextra basics.c -o basics; if ($?) { ./basics }</pre></div>
+    <p>我這邊跑出來是（位址每次不一樣，看的是<b>順序</b>和<b>哪些靠在一起</b>）：</p>
+<div class="code"><pre>A count=1 normal=1
+A count=2 normal=1
+A count=3 normal=1
+B level 2 local is -64 bytes from the caller's local
+B level 3 local is -64 bytes from the caller's local
+C from low address to high address:
+C   0x000000057c9ffcb0  local variable        (stack)
+C   0x000001bee53ce190  malloc block          (heap)
+C   0x00007ff67a8c1588  code  main()          (.text)
+C   0x00007ff67a8c3000  global g_init = 42    (.data)
+C   0x00007ff67a8c3004  static s_file = 5     (.data)
+C   0x00007ff67a8c3008  static local s_local  (.data)
+C   0x00007ff67a8c4000  const g_const         (.rodata)
+C   0x00007ff67a8c4058  literal "hello"       (.rodata)
+C   0x00007ff67a8c7030  global g_zero         (.bss)
+D g_zero=0 g_init=42 s_file=5 s_local=9</pre></div>
+  </div>
+
+  <div class="sec">
+    <h3>A：static 區域變數</h3>
+<div class="code"><pre>int counter(void) {
+    static int count = 0;     <span class="c">// set to 0 once, before main starts</span>
+    int normal = 0;           <span class="c">// set to 0 on every call</span>
+    count++;
+    normal++;
+    ...
+}</pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>static int count = 0;</code><p>雖然寫在函式裡面，但它<b>不在 stack 上</b>，而是在 .data / .bss，和全域變數放在一起。所以 return 之後它還在，下次呼叫還記得上次的值：1、2、3。<code>= 0</code> 只在程式開始前設定一次，不是每次呼叫都設。</p></div>
+      <div class="ln"><code>int normal = 0;</code><p>普通的區域變數在 stack 上，每次呼叫都是新的，所以永遠是 1。</p></div>
+    </div>
+    <p>static 區域變數和全域變數的差別只有<b>誰看得到</b>：全域變數整個程式都能改，static 區域變數只有這個函式看得到。韌體常用它記「這個函式被呼叫過幾次」「上一次讀到的感測值」，又不想讓別人亂改。</p>
+    <div class="callout warn"><b class="lab">static 有兩個意思</b><p>寫在<b>函式裡</b>：變數活得跟程式一樣久（上面這個）。寫在<b>函式外</b>（<code>static int s_file = 5;</code>）：變數或函式只有這個 .c 檔看得到，別的檔案用不到。兩個都叫 static，意思完全不同，面試很愛問。</p></div>
+  </div>
+
+  <div class="sec">
+    <h3>B：stack 往下長</h3>
+<div class="code"><pre>void depth(int level, uintptr_t parent) {
+    int local = level;
+    uintptr_t here = (uintptr_t)&amp;local;
+    ...
+    if (level &lt; 3) depth(level + 1, here);
+}</pre></div>
+    <ul>
+      <li><code>uintptr_t</code>（<code>&lt;stdint.h&gt;</code>）是「大小剛好可以放一個位址的無號整數」。把位址轉成整數，才能相減、比大小、排序。</li>
+      <li>每呼叫一層，新的 local 的位址<b>少了 64</b>：stack 從高位址往<b>低位址</b>長。每一層用掉的那一塊叫 <b>stack frame</b>，裡面有區域變數、參數、回傳位址，以及對齊用的空間。</li>
+      <li>函式 return 時，它的 frame 就被「收回」（其實只是 stack 指標移回去），裡面的區域變數就不存在了。這就是 Day 6「不要回傳區域變數的位址」的原因。</li>
+    </ul>
+    <div class="callout c"><b class="lab">stack overflow</b><p>每多一層呼叫，stack 就用掉一塊。遞迴太深、或區域變數開太大的陣列（<code>int buf[100000];</code>），stack 就會用完。電腦上 stack 通常 1~8 MB，程式會直接當掉。MCU 上 stack 常常只有 <b>1~4 KB</b>，而且不一定會當掉，而是<b>默默蓋掉 heap 或全域變數</b>，出現很奇怪的 bug。所以韌體裡大陣列都放成全域或 static，不放在函式裡。</p></div>
+  </div>
+
+  <div class="sec">
+    <h3>C：每個東西住在哪裡</h3>
+    <p>程式把 9 個東西的位址排序後印出來。這裡用到 Day 9 的 qsort 和比較函式，比的是 <code>uintptr_t</code>。看我的結果：</p>
+    <ul>
+      <li><b>.text、.data、.rodata、.bss 都靠在一起</b>（0x7ff67a8c...），它們都是執行檔載入進來的部分。g_init、s_file、s_local 三個連續，每個差 4 byte：都是有初始值的 static 儲存期變數，放在同一區。</li>
+      <li><b>g_zero 在 .bss</b>，和 .data 分開。</li>
+      <li>"hello" 和 g_const 都在 <b>.rodata</b>。</li>
+      <li><b>heap 和 stack 離得很遠</b>，而且每次執行都不一樣（作業系統故意隨機，叫 ASLR，讓攻擊者猜不到位址）。</li>
+    </ul>
+    <div class="callout warn"><b class="lab">課本的圖和 Windows 不一樣</b><p>很多課本畫的是 Linux 的傳統順序：低位址到高位址是 text → data → bss → heap → … → stack（stack 在最上面往下長）。Windows 把 .data 放在 .rodata 前面，stack 和 heap 也放在比執行檔低的地方。<b>順序是作業系統和連結器決定的</b>，不是 C 語言規定的；要記的是<b>每種變數屬於哪一區、活多久</b>。MCU 上的順序則是你自己的 linker script 決定的（下一節）。</p></div>
+    <h4>用工具看各區大小</h4>
+<div class="code"><pre>size basics.exe
+   text    data     bss     dec     hex filename
+  15644     192     416   16252    3f7c basics.exe
+
+nm basics.exe | Select-String " g_| s_"
+0000000140004000 R g_const
+0000000140003000 D g_init
+0000000140007030 B g_zero
+0000000140003004 d s_file
+0000000140003008 d s_local.0</pre></div>
+    <ul>
+      <li><code>size</code>：各區佔幾個 byte。MSYS2 已經裝好了。text 這麼大是因為包含了 C 函式庫的程式碼。</li>
+      <li><code>nm</code>：列出所有符號和它在哪一區。<b>R</b> = rodata、<b>D</b> = data、<b>B</b> = bss。<b>小寫</b>代表 static（只有這個檔案看得到），大寫是全域。編譯器幫 s_local 加了 <code>.0</code>，因為不同函式可以有同名的 static 區域變數。</li>
+    </ul>
+    <p>韌體工程師每次編譯完都會看 <code>arm-none-eabi-size</code>，確認 flash 和 RAM 有沒有超過晶片的大小。</p>
+  </div>
+
+  <div class="sec">
+    <h3>D：為什麼全域變數一開始是 0</h3>
+    <p>C 標準規定：沒給值的全域和 static 變數一定是 0，區域變數則是<b>垃圾值</b>（Day 2 講過）。在 MCU 上，這是<b>開機程式（startup code）做的</b>：</p>
+    <div class="tbl"><table>
+      <thead><tr><th>放在哪</th><th>內容</th><th>開機時誰處理</th></tr></thead>
+      <tbody>
+        <tr><td>Flash（0x08000000 開始，STM32）</td><td>.text、.rodata、<b>.data 的初始值</b></td><td>燒錄時就寫進去，斷電也不會消失</td></tr>
+        <tr><td>RAM（0x20000000 開始）</td><td>.data</td><td>startup code 把初始值從 flash <b>複製</b>過來</td></tr>
+        <tr><td>RAM</td><td>.bss</td><td>startup code 把這一整區<b>填 0</b></td></tr>
+        <tr><td>RAM</td><td>heap、stack</td><td>stack 指標設在 RAM 的最上面，之後往下長</td></tr>
+      </tbody>
+    </table></div>
+    <p>做完這些才跳去 main()。所以全域變數「本來就是 0」其實是有人幫你清的。RAM 斷電內容就沒了，所以 .data 的初始值一定要另外存在 flash。</p>
+    <div class="callout c"><b class="lab">linker script</b><p>MCU 專案裡有一個 .ld 檔，寫著「flash 從哪裡開始、多大，RAM 從哪裡開始、多大，.text 放 flash，.data 放 RAM 但初始值放 flash」。第 3 週寫暫存器時會打開一個來看。</p></div>
+  </div>
+
+  <div class="sec">
+    <h3>3. heap：malloc 和 free</h3>
+    <p>大小要等到執行時才知道，或者要活得比函式久，就跟 heap 要記憶體：</p>
+<div class="code"><pre>int *a = malloc(n * sizeof(int));   <span class="c">// ask for n ints</span>
+if (a == NULL) {                    <span class="c">// malloc can fail</span>
+    return NULL;
+}
+a[0] = 5;                           <span class="c">// use it like an array</span>
+free(a);                            <span class="c">// give it back</span>
+a = NULL;</pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>malloc(n * sizeof(int))</code><p>malloc 只認 byte，所以要自己乘上每個元素的大小。回傳 <code>void *</code>，C 會自動轉成 <code>int *</code>（C++ 不會，要自己轉）。內容是垃圾值，不是 0。</p></div>
+      <div class="ln"><code>if (a == NULL)</code><p>記憶體不夠時 malloc 回傳 NULL。電腦上幾乎不會發生，MCU 上很常發生。<b>不檢查就用</b>，就是 Day 6 的 NULL 指標。</p></div>
+      <div class="ln"><code>free(a);</code><p>還回去。之後 a 還是存著同一個位址，但那塊已經不是你的了。</p></div>
+      <div class="ln"><code>a = NULL;</code><p>習慣：free 完馬上設成 NULL，之後不小心再用會直接當掉（容易發現），而不是默默讀到別人的資料。</p></div>
+    </div>
+    <h4>另外兩個</h4>
+    <div class="tbl"><table>
+      <thead><tr><th>函式</th><th>做什麼</th><th>注意</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">calloc(n, size)</td><td>要 n 個、每個 size byte，<b>全部填 0</b></td><td>不用自己乘，也會檢查乘法溢位</td></tr>
+        <tr><td class="mono">realloc(p, new_size)</td><td>把 p 那塊改成 new_size 大，舊資料會保留</td><td>可能搬到新位址；<b>失敗回傳 NULL，但舊的 p 還在</b></td></tr>
+      </tbody>
+    </table></div>
+<div class="code"><pre>a = realloc(a, 100 * sizeof(int));        <span class="c">// BUG: if it fails, the old block is lost</span>
+
+int *b = realloc(a, 100 * sizeof(int));   <span class="c">// OK: keep a until we know b is fine</span>
+if (b == NULL) { free(a); return NULL; }
+a = b;</pre></div>
+    <h4>四種 heap 的 bug</h4>
+    <div class="tbl"><table>
+      <thead><tr><th>名稱</th><th>樣子</th><th>會怎樣</th></tr></thead>
+      <tbody>
+        <tr><td><b>記憶體洩漏</b>（leak）</td><td>malloc 了，忘記 free</td><td>電腦上程式結束時作業系統會收回；MCU 一直開著，每次漏一點，幾天後 malloc 就失敗</td></tr>
+        <tr><td><b>用了已經 free 的</b>（use after free）</td><td class="mono">free(a); a[0] = 1;</td><td>改到別人剛拿到的記憶體，最難抓的 bug 之一</td></tr>
+        <tr><td><b>free 兩次</b>（double free）</td><td class="mono">free(a); free(a);</td><td>heap 的管理資料被搞壞，之後 malloc 可能當掉</td></tr>
+        <tr><td><b>寫出界</b>（overflow）</td><td>malloc(5) 卻寫了 6 個</td><td>蓋到隔壁那塊或 heap 的管理資料</td></tr>
+      </tbody>
+    </table></div>
+    <p>Linux 上可以用 <code>-fsanitize=address</code>（AddressSanitizer）或 valgrind 自動抓這些錯。Windows 的 MinGW gcc 不支援 AddressSanitizer，之後需要時會用 WSL。</p>
+  </div>
+
+  <div class="sec">
+    <h3>4. 為什麼 MCU 常常禁止 malloc</h3>
+    <p>汽車、醫療、工業的韌體規範（例如 MISRA C）通常直接規定<b>不准用動態配置</b>。原因：</p>
+    <ol>
+      <li><b>碎片化</b>：要了又還、大小不一，heap 會變成很多小洞。總共還有 1 KB 空的，卻要不到一塊連續的 200 byte。系統跑了三天才突然失敗，很難重現。</li>
+      <li><b>時間不固定</b>：malloc 要找一塊夠大的空位，花多久不一定。煞車、馬達控制必須在固定時間內完成。</li>
+      <li><b>失敗了怎麼辦</b>：電腦可以跳錯誤視窗，煞車系統不能說「記憶體不足」。</li>
+    </ol>
+    <p>替代方案：<b>所有記憶體在編譯時就決定好</b>。全域陣列、static 陣列，或是今天主練習第 5 題的<b>靜態記憶體池</b>：從一個固定大小的陣列依序切出去，用完就是用完，編譯完 <code>size</code> 就知道總共要多少 RAM。</p>
+  </div>
+
+  <div class="sec">
+    <h3>5. 主練習：memory.c</h3>
+<div class="code"><pre>gcc -std=c17 -Wall -Wextra memory.c -o memory; if ($?) { ./memory }</pre></div>
+    <p>一開始 5 個都是 FAIL。</p>
+    <div class="tbl"><table>
+      <thead><tr><th class="mono">函式</th><th>要做什麼</th><th>會用到</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">next_id</td><td>每次呼叫回傳 1、2、3…</td><td>A 的 static 區域變數</td></tr>
+        <tr><td class="mono">make_range</td><td>malloc 一個 {0, 1, …, n−1}</td><td>檢查 n 和 NULL</td></tr>
+        <tr><td class="mono">dup_string</td><td>複製字串</td><td><code>strlen</code>、<code>memcpy</code>，多一個 byte 給 '\0'</td></tr>
+        <tr><td class="mono">grow</td><td>用 realloc 把陣列變大，新的格子填 0</td><td>realloc 的正確寫法</td></tr>
+        <tr><td class="mono">pool_alloc</td><td>從固定陣列切出記憶體，8 byte 對齊</td><td>韌體的 malloc 替代品</td></tr>
+      </tbody>
+    </table></div>
+    <details><summary>提示：dup_string</summary><div class="in">
+      <p>"firmware" 有 8 個字，<code>strlen</code> 回傳 8，但記憶體裡其實是 9 個 byte，最後一個是 '\0'（Day 2 講過 C 字串的結尾）。所以要 malloc(len + 1)，memcpy 也複製 len + 1 個，'\0' 一起複製過去。</p>
+      <p><code>memcpy(dst, src, n)</code>（<code>&lt;string.h&gt;</code>）：從 src 複製 n 個 byte 到 dst。</p>
+    </div></details>
+    <details><summary>提示：pool_alloc 的對齊</summary><div class="in">
+      <p><b>對齊</b>：很多 CPU 讀 4 byte 的 int，要求位址是 4 的倍數；8 byte 的 double 要 8 的倍數。不對齊的話，有的 CPU 變慢，有的（例如 Cortex-M0）直接 HardFault。所以每一塊都從 8 的倍數開始。</p>
+      <p><code>(n + 7) / 8 * 8</code> 是「無條件進位到 8 的倍數」：n = 5 → 12 / 8 = 1 → 8；n = 16 → 23 / 8 = 2 → 16；n = 17 → 24。整數除法會捨去小數，先加 7 再除就變成進位。</p>
+      <p>檢查空間時寫 <code>if (size &gt; POOL_SIZE - pool_used) return NULL;</code>，不要寫 <code>pool_used + size &gt; POOL_SIZE</code>：size 很大時，加法可能溢位繞回一個小數字（Day 4）。</p>
+      <p>陣列宣告成 <code>static _Alignas(8) uint8_t pool[...]</code>：<code>_Alignas(8)</code> 保證陣列本身從 8 的倍數開始，不然裡面每塊都差同樣的一點點。</p>
+    </div></details>
+    <details class="sol"><summary>卡住再看：5 個函式的解答</summary><div class="in">
+<div class="code"><pre>int next_id(void) {
+    static int id = 0;
+    id++;
+    return id;
+}
+
+int *make_range(int n) {
+    if (n &lt;= 0) return NULL;
+    int *a = malloc((size_t)n * sizeof(int));
+    if (a == NULL) return NULL;
+    for (int i = 0; i &lt; n; i++) a[i] = i;
+    return a;
+}
+
+char *dup_string(const char *s) {
+    size_t len = strlen(s);
+    char *copy = malloc(len + 1);
+    if (copy == NULL) return NULL;
+    memcpy(copy, s, len + 1);
+    return copy;
+}
+
+int *grow(int *a, int old_n, int new_n) {
+    int *b = realloc(a, (size_t)new_n * sizeof(int));
+    if (b == NULL) return NULL;
+    for (int i = old_n; i &lt; new_n; i++) b[i] = 0;
+    return b;
+}
+
+void *pool_alloc(size_t n) {
+    size_t size = (n + 7) / 8 * 8;
+    if (size &gt; POOL_SIZE - pool_used) return NULL;
+    void *block = &amp;pool[pool_used];
+    pool_used += size;
+    return block;
+}</pre></div>
+      <p><code>(size_t)n * sizeof(int)</code>：先把 n 轉成 size_t 再乘，避免 int 乘法溢位，也避免 signed / unsigned 混在一起的警告。</p>
+      <p>grow 失敗時回傳 NULL，原本的 a 沒有被 free，所以測試程式在失敗的分支裡 <code>free(g)</code>。<b>誰 malloc、誰負責 free</b>，這個責任要在註解裡寫清楚（每個函式上面的 "The caller frees it"）。</p>
+      <p>pool 沒有 free，只能整個 reset。真實韌體常見的用法是：開機時把需要的東西全部切好，之後就不再配置。</p>
+    </div></details>
+  </div>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section class="part" id="algo">
+  <div class="parthead algo"><span class="eyebrow algo">演算法小課 · 約 25 分鐘</span><h2>二、前綴和 + 雜湊進階：餘數</h2></div>
+
+  <div class="sec">
+    <h3>1. 同一個餘數出現兩次</h3>
+    <p>昨天的 560：「和 = k」⇔ 找 P[i] = P[j] − k。今天換成「和能被 k 整除」：</p>
+    <div class="math" data-tex="(P[j]-P[i])\bmod k=0\iff P[j]\bmod k=P[i]\bmod k"></div>
+    <p>兩個前綴和的<b>餘數一樣</b>，相減就是 k 的倍數。例如 k = 5，P[i] = 7、P[j] = 22，餘數都是 2，22 − 7 = 15 能被 5 整除。</p>
+    <p>所以 dict 的 key 從「前綴和」換成「前綴和 mod k」，其他和昨天一樣：</p>
+    <div class="tbl"><table>
+      <thead><tr><th>問題</th><th>dict 存什麼</th><th>題目</th></tr></thead>
+      <tbody>
+        <tr><td>有<b>幾個</b>子陣列能整除</td><td>每個餘數出現幾次（像 560）</td><td>974</td></tr>
+        <tr><td>有沒有長度 ≥ 2 的能整除</td><td>每個餘數<b>第一次</b>出現的位置（像 525）</td><td>523</td></tr>
+        <tr><td>拿掉最短的一段，讓剩下的能整除</td><td>每個餘數<b>最後一次</b>出現的位置</td><td>1590（C++）</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="sec">
+    <h3>2. 負數的餘數：Python 和 C/C++ 不一樣</h3>
+<div class="code"><pre>Python:  -7 % 5  -&gt;  3        -7 // 5  -&gt; -2
+C / C++: -7 % 5  -&gt; -2        -7 / 5   -&gt; -1</pre></div>
+    <ul>
+      <li>Python 的 <code>%</code> 結果的正負號跟著<b>除數</b>（5 是正的，結果就在 0~4）。</li>
+      <li>C / C++ 的 <code>/</code> 是往 0 捨去，<code>%</code> 的正負號跟著<b>被除數</b>（−7 是負的，結果就是負的）。</li>
+    </ul>
+    <p>做餘數的 dict 時，−2 和 3 其實是同一個餘數類別（−2 + 5 = 3），但 dict 會把它們當成兩個不同的 key，答案就錯了。C++ 要自己修正：</p>
+<div class="code"><pre>int r = ((prefix % k) + k) % k;     <span class="c">// always 0 .. k-1</span></pre></div>
+    <p>先 % k 得到 −(k−1) 到 k−1，加 k 變成 1 到 2k−1，再 % k 一次就是 0 到 k−1。這是 C 程式設計師要背的一行，今天 C++ 的 1590 就會用到。</p>
+    <div class="callout c"><b class="lab">韌體也會碰到</b><p>環形緩衝區（ring buffer，第 5 週）的索引往回走一格：<code>(i - 1) % N</code>，i = 0 時在 C 裡會變成 −1，越界。要寫 <code>(i + N - 1) % N</code>。</p></div>
+  </div>
+
+  <div class="sec">
+    <h3>3. 二維變一維</h3>
+    <p>1074（C++，Hard）：矩陣裡有幾個子矩形的和 = target？</p>
+    <ol>
+      <li>固定上邊 top 和下邊 bottom（兩層迴圈，O(m²)）。</li>
+      <li>把 top 到 bottom 這幾列<b>每一欄加起來</b>，壓成一個一維陣列。子矩形的和 = 這個一維陣列的某一段的和。</li>
+      <li>對這個一維陣列跑 560（O(n)）。</li>
+    </ol>
+    <p>總共 O(m² · n)。bottom 每往下一列，只要把那一列加進壓好的陣列，不用重算。這個「固定兩個邊、壓成一維」的技巧在矩陣題很常見。</p>
+  </div>
+
+  <div class="sec">
+    <h3>4. 兩個新模式</h3>
+    <div class="callout new">
+      <b class="lab">抄到 notes/patterns.md</b>
+<div class="code"><pre>Pattern 21  prefix sum mod k          : same remainder twice -&gt; divisible by k
+            count -&gt; store counts; longest/exists -&gt; first index; shortest -&gt; last index
+            C/C++: r = ((p % k) + k) % k
+Pattern 22  2D -&gt; 1D                  : fix top and bottom rows, add columns,
+            then run the 1D method on the column sums      O(m^2 * n)</pre></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>5. 小測驗</h3>
+    <div class="quiz">
+      <div class="q"><span class="k">1</span><span>974 的 seen 為什麼也要一開始放 {0: 1}？</span></div>
+      <div class="q"><span class="k">2</span><span>523 要求長度至少 2，為什麼要存<b>第一次</b>出現的位置，不能每次都更新？</span></div>
+      <div class="q"><span class="k">3</span><span>在 C 裡 <code>-1 % 3</code> 是多少？要怎麼變成 2？</span></div>
+    </div>
+    <details><summary>答案</summary><div class="in">
+      <p><b>1.</b> 和 560 一樣，代表 P[0] = 0（餘數 0）。從第 0 個開始、本身就能整除的子陣列，要靠它配對。</p>
+      <p><b>2.</b> 更新成最新的位置，距離只會變短。例如 nums = [5, 0]、k = 5：餘數依序是 0（位置 −1）、0（位置 0）、0（位置 1）。只存第一次：位置 1 和 −1 的距離 2，找到 [5, 0]。每次都更新：位置 0 時距離 1 不夠，把 0 更新成位置 0；位置 1 時距離又只有 1，就錯過答案了。</p>
+      <p><b>3.</b> −1。<code>((-1 % 3) + 3) % 3</code> = (−1 + 3) % 3 = 2。</p>
+    </div></details>
+  </div>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section class="part" id="problems">
+  <div class="parthead algo"><span class="eyebrow algo">LeetCode · Python · 約 1.5 小時</span><h2>三、Python 4 題</h2></div>
+  <div class="sec"><p>建議順序：930 → 974 → 523 → 1004。930 是昨天 560 的複習，974、523 是今天的模式 21，1004 換回 Day 8 的滑動視窗。每題想 20 分鐘，卡住看提示，再卡住看解答，看完<b>關掉自己重寫</b>。</p></div>
+
+  <article class="prob">
+    <div class="ph"><span class="num">930</span><h3><a href="https://leetcode.com/problems/binary-subarrays-with-sum/" target="_blank" rel="noopener">Binary Subarrays With Sum</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">模式 20 複習</span></div>
+    <p>只有 0 和 1。有幾個連續子陣列的和 = goal？例如 [1,0,1,0,1]、goal = 2 → 4；[0,0,0,0,0]、goal = 0 → 15。</p>
+    <details><summary>提示 1</summary><div class="in"><p>就是 560。goal = 0 也一樣能用。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>另一個做法是 Day 9 的模式 18：剛好 goal = atMost(goal) − atMost(goal − 1)。兩種都試試看。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋 + C++）</summary><div class="in">
+<div class="code"><pre>class Solution:
+    def numSubarraysWithSum(self, nums: list[int], goal: int) -&gt; int:
+        seen = {0: 1}
+        prefix = 0
+        count = 0
+        for x in nums:
+            prefix += x
+            count += seen.get(prefix - goal, 0)
+            seen[prefix] = seen.get(prefix, 0) + 1
+        return count</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>和 560 一模一樣</code><p>k 換成 goal 而已。</p></div>
+        <div class="ln"><code>[0,0,0,0,0]、goal = 0</code><p>prefix 一直是 0。第 1 個 0 找到 1 個（P[0]），第 2 個找到 2 個……加起來 1+2+3+4+5 = 15，就是全部的子陣列數 5×6/2。</p></div>
+      </div>
+<div class="code"><pre>class Solution {
+public:
+    int numSubarraysWithSum(vector&lt;int&gt;&amp; nums, int goal) {
+        unordered_map&lt;int, int&gt; seen;
+        seen[0] = 1;
+        int prefix = 0, count = 0;
+        for (int x : nums) {
+            prefix += x;
+            auto it = seen.find(prefix - goal);
+            if (it != seen.end()) count += it-&gt;second;
+            seen[prefix]++;
+        }
+        return count;
+    }
+};</pre></div>
+      <p>因為只有 0 和 1，前綴和最多到 n，也可以用一個長度 n + 1 的 vector 代替 unordered_map，更快。</p>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">974</span><h3><a href="https://leetcode.com/problems/subarray-sums-divisible-by-k/" target="_blank" rel="noopener">Subarray Sums Divisible by K</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">模式 21 · 數幾個</span></div>
+    <p>有幾個連續子陣列的和能被 k 整除？有負數。例如 [4,5,0,-2,-3,1]、k = 5 → 7；[5]、k = 9 → 0。</p>
+    <details><summary>提示 1</summary><div class="in"><p>演算法小課第 1 點：key 換成「前綴和 % k」。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>同一個餘數之前出現過幾次，就多幾個答案。Python 的 % 對負數也會給 0~k−1，不用特別處理。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋 + C++）</summary><div class="in">
+<div class="code"><pre>class Solution:
+    def subarraysDivByK(self, nums: list[int], k: int) -&gt; int:
+        seen = {0: 1}
+        prefix = 0
+        count = 0
+        for x in nums:
+            prefix += x
+            r = prefix % k
+            count += seen.get(r, 0)
+            seen[r] = seen.get(r, 0) + 1
+        return count</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>r = prefix % k</code><p>Python 的 % 永遠在 0~k−1，例如 −2 % 5 = 3。</p></div>
+        <div class="ln"><code>count += seen.get(r, 0)</code><p>和 560 不同的是，這裡找的是<b>同一個</b>餘數 r，不是 r − k。</p></div>
+      </div>
+      <p>範例的前綴和：4、9、9、7、4、5，餘數：4、4、4、2、4、0。餘數 4 出現 4 次（配對數 1+2+3 = 6），餘數 0 和 P[0] 配 1 次，共 7。</p>
+<div class="code"><pre>class Solution {
+public:
+    int subarraysDivByK(vector&lt;int&gt;&amp; nums, int k) {
+        vector&lt;int&gt; seen(k, 0);
+        seen[0] = 1;
+        int prefix = 0, count = 0;
+        for (int x : nums) {
+            prefix += x;
+            int r = ((prefix % k) + k) % k;
+            count += seen[r];
+            seen[r]++;
+        }
+        return count;
+    }
+};</pre></div>
+      <p>C++ 版本兩個重點：餘數一定在 0~k−1，所以用長度 k 的 vector 就好，不用 map；<b>負數要修正</b>，不然 −2 和 3 會被當成兩個不同的餘數。</p>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">523</span><h3><a href="https://leetcode.com/problems/continuous-subarray-sum/" target="_blank" rel="noopener">Continuous Subarray Sum</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">模式 21 · 第一次出現</span></div>
+    <p>有沒有一段長度<b>至少 2</b> 的連續子陣列，和是 k 的倍數（0 也算）？例如 [23,2,4,6,7]、k = 6 → true（[2,4]）；[23,2,6,4,7]、k = 13 → false。</p>
+    <details><summary>提示 1</summary><div class="in"><p>525 的寫法（記第一次出現的位置），key 換成餘數，條件換成距離 ≥ 2。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>first = {0: −1}。找到同一個餘數時檢查 i − first[r] ≥ 2；沒出現過才存。小測驗第 2 題說了為什麼不能更新。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋 + C++）</summary><div class="in">
+<div class="code"><pre>class Solution:
+    def checkSubarraySum(self, nums: list[int], k: int) -&gt; bool:
+        first = {0: -1}
+        prefix = 0
+        for i in range(len(nums)):
+            prefix += nums[i]
+            r = prefix % k
+            if r in first:
+                if i - first[r] &gt;= 2:
+                    return True
+            else:
+                first[r] = i
+        return False</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>first = {0: -1}</code><p>和 525 一樣，讓從第 0 個開始的子陣列也算得到。</p></div>
+        <div class="ln"><code>if i - first[r] &gt;= 2</code><p>中間那段是 first[r]+1 到 i，長度 i − first[r]。</p></div>
+        <div class="ln"><code>else: first[r] = i</code><p>只在第一次出現時存，<b>距離 &lt; 2 的時候也不更新</b>。</p></div>
+      </div>
+      <p>範例：前綴和 23、25、29、35、42，對 6 的餘數 5、1、5、5、0。位置 2 的餘數 5 第一次在位置 0，距離 2，找到 [2, 4]。</p>
+<div class="code"><pre>class Solution {
+public:
+    bool checkSubarraySum(vector&lt;int&gt;&amp; nums, int k) {
+        unordered_map&lt;int, int&gt; first;
+        first[0] = -1;
+        long long prefix = 0;
+        for (int i = 0; i &lt; (int)nums.size(); i++) {
+            prefix += nums[i];
+            int r = prefix % k;
+            auto it = first.find(r);
+            if (it != first.end()) {
+                if (i - it-&gt;second &gt;= 2) return true;
+            } else {
+                first[r] = i;
+            }
+        }
+        return false;
+    }
+};</pre></div>
+      <p>這題的數字都 ≥ 0，所以 C++ 不用修正負的餘數；但 nums[i] 最大 10⁹、n 最大 10⁵，總和會超過 int，prefix 要用 long long。</p>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">1004</span><h3><a href="https://leetcode.com/problems/max-consecutive-ones-iii/" target="_blank" rel="noopener">Max Consecutive Ones III</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">模式 15 滑動視窗</span></div>
+    <p>只有 0 和 1，最多可以把 k 個 0 變成 1。最長的連續 1 有多長？例如 [1,1,1,0,0,0,1,1,1,1,0]、k = 2 → 6。</p>
+    <details><summary>提示 1</summary><div class="in"><p>翻譯：最長的視窗，裡面 0 的個數 ≤ k。這是 Day 8 的伸縮視窗，不需要前綴和。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>記視窗裡有幾個 0。超過 k 就從左邊縮，縮掉的是 0 才減 1。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋 + C++）</summary><div class="in">
+<div class="code"><pre>class Solution:
+    def longestOnes(self, nums: list[int], k: int) -&gt; int:
+        left = 0
+        zeros = 0
+        best = 0
+        for right in range(len(nums)):
+            if nums[right] == 0:
+                zeros += 1
+            while zeros &gt; k:
+                if nums[left] == 0:
+                    zeros -= 1
+                left += 1
+            best = max(best, right - left + 1)
+        return best</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>zeros</code><p>視窗裡 0 的個數，就是「要換掉幾個」。</p></div>
+        <div class="ln"><code>while zeros &gt; k</code><p>要換的超過額度，不合格，縮。</p></div>
+        <div class="ln"><code>if nums[left] == 0: zeros -= 1</code><p>縮掉的是 0 才少一個要換的；縮掉 1 不影響。</p></div>
+      </div>
+      <p>這題和 Day 9 的 424 是同一個想法，只是 424 要找「出現最多的字母」，這題固定是 1，簡單很多。</p>
+<div class="code"><pre>class Solution {
+public:
+    int longestOnes(vector&lt;int&gt;&amp; nums, int k) {
+        int left = 0, zeros = 0, best = 0;
+        for (int right = 0; right &lt; (int)nums.size(); right++) {
+            if (nums[right] == 0) zeros++;
+            while (zeros &gt; k) {
+                if (nums[left] == 0) zeros--;
+                left++;
+            }
+            best = max(best, right - left + 1);
+        }
+        return best;
+    }
+};</pre></div>
+    </div></details>
+  </article>
+</section>
+
+<!-- ============ PART 4 ============ -->
+<section class="part" id="cpp">
+  <div class="parthead c"><span class="eyebrow c">LeetCode · C++ · 約 1.5 小時</span><h2>四、C++ 新語法 ＋ 另外 4 題</h2></div>
+  <div class="sec">
+    <h3>1. 今天會用到的語法</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>C++</th><th>意思</th><th>Python 對照</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">((a % k) + k) % k</td><td>一定在 0~k−1 的餘數</td><td class="mono">a % k</td></tr>
+        <tr><td class="mono">x % 2 != 0</td><td>是不是奇數（負的奇數 % 2 是 −1，所以用 != 0，不用 == 1）</td><td class="mono">x % 2 == 1</td></tr>
+        <tr><td class="mono">odd += (x % 2 != 0);</td><td>bool 加到 int：true 是 1、false 是 0</td><td class="mono">odd += x % 2</td></tr>
+        <tr><td class="mono">max(0, r - k)、min(m - 1, r + k)</td><td>把範圍夾在邊界裡</td><td class="mono">一樣</td></tr>
+        <tr><td class="mono">vector&lt;int&gt; col(n, 0);</td><td>在迴圈裡宣告，每一輪都是新的全 0</td><td class="mono">col = [0] * n</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout warn"><b class="lab">int + int 可能先溢位</b><p>1590 的 nums[i] 和 p 都可以到 10⁹。<code>prefix + nums[i]</code> 兩個都是 int 時，最大 2×10⁹，超過 int 的 21 億。prefix 宣告成 long long，加法就會用 long long 算。</p></div>
+    <div class="callout do">
+      <b class="lab">動手練習 · cpp/day11_basics.cpp</b>
+      <ol>
+        <li><code>safeMod</code>：負數也正確的餘數。</li>
+        <li><code>columnSums</code>：把 top 到 bottom 的列壓成一列（1074 的第一步，模式 22）。</li>
+        <li><code>longestDivisible</code>：最長能被 k 整除的子陣列（模式 21，存第一次的位置）。</li>
+      </ol>
+<div class="code"><pre>cd C:\Users\user\Desktop\coding-practice\cpp
+g++ -std=c++17 -Wall -Wextra -g day11_basics.cpp -o day11; if ($?) { ./day11 }</pre></div>
+    </div>
+    <h3>今天的 C++ 4 題</h3>
+    <p>1248 是 930 的變形；1314 是昨天的二維前綴和；1590 是模式 21 的「最後一次」版本；1074 是 Hard，模式 22 + 560。</p>
+  </div>
+
+  <article class="prob">
+    <div class="ph"><span class="num">1248</span><h3><a href="https://leetcode.com/problems/count-number-of-nice-subarrays/" target="_blank" rel="noopener">Count Number of Nice Subarrays</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">C++ · 模式 20</span></div>
+    <p>有幾個連續子陣列<b>剛好</b>有 k 個奇數？例如 [1,1,2,1,1]、k = 3 → 2；[2,2,2,1,2,2,1,2,2,2]、k = 2 → 16。</p>
+    <details><summary>提示</summary><div class="in"><p>把奇數當 1、偶數當 0，就是 930。prefix 改成「到目前為止有幾個奇數」。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    int numberOfSubarrays(vector&lt;int&gt;&amp; nums, int k) {
+        unordered_map&lt;int, int&gt; seen;
+        seen[0] = 1;
+        int odd = 0, count = 0;
+        for (int x : nums) {
+            odd += (x % 2 != 0);
+            auto it = seen.find(odd - k);
+            if (it != seen.end()) count += it-&gt;second;
+            seen[odd]++;
+        }
+        return count;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>odd += (x % 2 != 0);</code><p>奇數加 1、偶數加 0。這題都是正數，寫 <code>x % 2</code> 也可以，但 != 0 的寫法遇到負數也對。</p></div>
+        <div class="ln"><code>seen.find(odd - k)</code><p>前面有幾個位置的奇數個數是 odd − k，中間那段就剛好有 k 個奇數。</p></div>
+      </div>
+      <p>也可以用 Day 9 的 atMost(k) − atMost(k − 1)。</p>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">1314</span><h3><a href="https://leetcode.com/problems/matrix-block-sum/" target="_blank" rel="noopener">Matrix Block Sum</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">C++ · 二維前綴和</span></div>
+    <p>answer[r][c] = 以 (r, c) 為中心、往四個方向各 k 格的正方形（超出矩陣的部分不算）的總和。例如 [[1,2,3],[4,5,6],[7,8,9]]、k = 1 → [[12,21,16],[27,45,33],[24,39,28]]。</p>
+    <details><summary>提示</summary><div class="in"><p>建好 304 的 P。每一格的範圍是 (r−k, c−k) 到 (r+k, c+k)，用 max / min 夾在矩陣裡面，再用查詢公式。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; matrixBlockSum(vector&lt;vector&lt;int&gt;&gt;&amp; mat, int k) {
+        int m = mat.size(), n = mat[0].size();
+        vector&lt;vector&lt;int&gt;&gt; P(m + 1, vector&lt;int&gt;(n + 1, 0));
+        for (int r = 0; r &lt; m; r++)
+            for (int c = 0; c &lt; n; c++)
+                P[r + 1][c + 1] = mat[r][c] + P[r][c + 1] + P[r + 1][c] - P[r][c];
+        vector&lt;vector&lt;int&gt;&gt; ans(m, vector&lt;int&gt;(n));
+        for (int r = 0; r &lt; m; r++)
+            for (int c = 0; c &lt; n; c++) {
+                int r1 = max(0, r - k), c1 = max(0, c - k);
+                int r2 = min(m - 1, r + k), c2 = min(n - 1, c + k);
+                ans[r][c] = P[r2 + 1][c2 + 1] - P[r1][c2 + 1] - P[r2 + 1][c1] + P[r1][c1];
+            }
+        return ans;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>建 P</code><p>和 304 的建構子一模一樣。</p></div>
+        <div class="ln"><code>int r1 = max(0, r - k)</code><p>上邊界不能小於 0；<code>min(m - 1, r + k)</code> 下邊界不能超過最後一列。左右同理。</p></div>
+        <div class="ln"><code>ans[r][c] = ...</code><p>304 的 sumRegion 公式。</p></div>
+      </div>
+      <p>每格 O(1)，全部 O(m·n)。直接加的話每格要 O((2k+1)²)。</p>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">1590</span><h3><a href="https://leetcode.com/problems/make-sum-divisible-by-p/" target="_blank" rel="noopener">Make Sum Divisible by P</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">C++ · 模式 21 · 最後一次出現</span></div>
+    <p>拿掉<b>最短</b>的一段連續子陣列（不能全部拿掉，可以是空的），讓剩下的總和能被 p 整除。回傳那段的長度，做不到回傳 −1。例如 [3,1,4,2]、p = 6 → 1（拿掉 4）；[6,3,5,2]、p = 9 → 2；[1,2,3]、p = 3 → 0。</p>
+    <details><summary>提示 1</summary><div class="in"><p>總和 % p = need。拿掉的那段的和 % p 必須也是 need，剩下的才會整除。need = 0 就回傳 0。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>那段的和是 P[j] − P[i]，要 (P[j] − P[i]) % p = need，也就是 P[i] % p = (P[j] − need) % p。要最短，所以存每個餘數<b>最後一次</b>出現的位置（離現在最近）。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    int minSubarray(vector&lt;int&gt;&amp; nums, int p) {
+        long long total = 0;
+        for (int x : nums) total += x;
+        int need = total % p;
+        if (need == 0) return 0;
+        unordered_map&lt;int, int&gt; last;
+        last[0] = -1;
+        long long prefix = 0;
+        int n = nums.size(), best = n;
+        for (int i = 0; i &lt; n; i++) {
+            prefix = (prefix + nums[i]) % p;
+            int want = ((prefix - need) % p + p) % p;
+            auto it = last.find(want);
+            if (it != last.end()) best = min(best, i - it-&gt;second);
+            last[prefix] = i;
+        }
+        return best == n ? -1 : best;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>long long total</code><p>10⁵ 個 10⁹，總和 10¹⁴，一定要 long long。</p></div>
+        <div class="ln"><code>prefix = (prefix + nums[i]) % p</code><p>prefix 只存餘數，永遠 &lt; p。宣告成 long long，加法就不會溢位（上面的警告框）。</p></div>
+        <div class="ln"><code>int want = ((prefix - need) % p + p) % p;</code><p>prefix − need 可能是負的，要用今天的修正寫法。</p></div>
+        <div class="ln"><code>last[prefix] = i;</code><p><b>每次都更新</b>：要最短，所以要離現在最近的位置。這和 523 正好相反。</p></div>
+        <div class="ln"><code>best = n</code><p>拿掉全部（長度 n）是不允許的，所以 n 代表「沒找到」，最後換成 −1。</p></div>
+      </div>
+      <p>同一個模式 21，存什麼看題目：數幾個 → 次數；最長 → 第一次；最短 → 最後一次。</p>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">1074</span><h3><a href="https://leetcode.com/problems/number-of-submatrices-that-sum-to-target/" target="_blank" rel="noopener">Number of Submatrices That Sum to Target</a></h3><span class="lvl" style="border-color:var(--ai);color:var(--ai)">Hard</span><span class="meta">C++ · 模式 22 + 560</span></div>
+    <p>矩陣裡有幾個子矩形（任意大小）的和 = target？例如 [[0,1,0],[1,1,1],[0,1,0]]、target = 0 → 4；[[1,-1],[-1,1]]、target = 0 → 5。矩陣最大 100×100。</p>
+    <details><summary>提示 1</summary><div class="in"><p>演算法小課第 3 點：固定 top、bottom，把中間的列壓成一列（day11_basics 的 columnSums），再對它跑 560。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>top 固定後，bottom 每往下一格，只要把 matrix[bottom] 加到壓好的 col 上，不用重新加。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    int numSubmatrixSumTarget(vector&lt;vector&lt;int&gt;&gt;&amp; matrix, int target) {
+        int m = matrix.size(), n = matrix[0].size(), count = 0;
+        for (int top = 0; top &lt; m; top++) {
+            vector&lt;int&gt; col(n, 0);
+            for (int bottom = top; bottom &lt; m; bottom++) {
+                for (int c = 0; c &lt; n; c++) col[c] += matrix[bottom][c];
+                unordered_map&lt;int, int&gt; seen;
+                seen[0] = 1;
+                int prefix = 0;
+                for (int c = 0; c &lt; n; c++) {
+                    prefix += col[c];
+                    auto it = seen.find(prefix - target);
+                    if (it != seen.end()) count += it-&gt;second;
+                    seen[prefix]++;
+                }
+            }
+        }
+        return count;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>vector&lt;int&gt; col(n, 0);</code><p>每換一個 top 就重新從 0 開始壓。</p></div>
+        <div class="ln"><code>col[c] += matrix[bottom][c];</code><p>col[c] = 第 c 欄從 top 到 bottom 的總和。</p></div>
+        <div class="ln"><code>unordered_map&lt;int, int&gt; seen;</code><p>每一組 (top, bottom) 都是一個新的一維問題，seen 要重新開始。</p></div>
+        <div class="ln"><code>prefix += col[c]; ...</code><p>昨天的 560，原封不動。</p></div>
+      </div>
+      <p>時間 O(m² · n) = 100 × 100 × 100 = 10⁶，很快。直接列舉所有子矩形是 O(m²n²) 再乘上加總的時間，會超時。</p>
+    </div></details>
+  </article>
+</section>
+
+<!-- ============ PART 5 ============ -->
+<section class="part" id="wrap">
+  <div class="parthead ok"><span class="eyebrow ok">收尾 · 10 分鐘</span><h2>五、今天的檢核</h2></div>
+  <div class="sec">
+    <ul class="check" id="checklist">
+      <li><label><input type="checkbox" id="ck1">能說出 .text、.rodata、.data、.bss、heap、stack 各放什麼</label></li>
+      <li><label><input type="checkbox" id="ck2">知道 static 區域變數放在哪、活多久，和 static 的兩種意思</label></li>
+      <li><label><input type="checkbox" id="ck3">知道 MCU 開機時 .data 從 flash 複製、.bss 填 0</label></li>
+      <li><label><input type="checkbox" id="ck4">會正確使用 malloc / realloc / free，說得出四種 heap bug</label></li>
+      <li><label><input type="checkbox" id="ck5">能說出 MCU 為什麼常禁止 malloc；memory.c 5 個 PASS，沒有警告</label></li>
+      <li><label><input type="checkbox" id="ck6">知道 C 的 -7 % 5 是 −2，會寫 ((a % k) + k) % k</label></li>
+      <li><label><input type="checkbox" id="ck7">day11_basics.cpp 三個練習都正確，沒有警告</label></li>
+      <li><label><input type="checkbox" id="ck8">Python 4 題（930、974、523、1004）全部 Accepted</label></li>
+      <li><label><input type="checkbox" id="ck9">C++ 4 題（1248、1314、1590、1074）全部 Accepted</label></li>
+      <li><label><input type="checkbox" id="ck10">模式 21、22 寫進 notes/patterns.md</label></li>
+    </ul>
+    <p class="muted" style="font-size:13px">勾選只存在這個瀏覽器。每個檔案記得按 Ctrl+S 存檔，再跟我說「Day 11 寫完了」。</p>
+  </div>
+  <div class="callout ai">
+    <b class="lab">明天 Day 12 預告</b>
+    <p>AI 課程「機率與統計」：平均、變異數、常態分佈，條件機率與貝氏定理，以及數值穩定的 softmax（log-sum-exp）。演算法是堆疊：括號配對、Min Stack、逆波蘭表示法。</p>
+  </div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+document.querySelectorAll(".math").forEach(el=>{
+  const tex=el.dataset.tex;
+  try{ if(window.katex){katex.render(tex,el,{output:"mathml",displayMode:true,throwOnError:false})} else el.textContent=tex }
+  catch(e){ el.textContent=tex }
+});
+document.querySelectorAll(".code").forEach(box=>{
+  const pre=box.querySelector("pre"); if(!pre)return;
+  const b=document.createElement("button"); b.type="button"; b.className="copy"; b.textContent="複製";
+  b.addEventListener("click",()=>{
+    const txt=pre.innerText;
+    const done=()=>{b.textContent="已複製";setTimeout(()=>b.textContent="複製",1500)};
+    try{ navigator.clipboard.writeText(txt).then(done,()=>sel(pre)) }catch(e){ sel(pre) }
+  });
+  box.appendChild(b);
+});
+function sel(el){const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r)}
+const KEY="day11.checks";
+let st={}; try{st=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+document.querySelectorAll("#checklist input").forEach(i=>{
+  i.checked=!!st[i.id];
+  i.addEventListener("change",()=>{st[i.id]=i.checked;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}});
+});
+</script>
+
+</body>
+</html>
