@@ -1,0 +1,983 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 13 結構對齊與單調堆疊</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: 單欄講義（約 68ch）。每段程式碼後面接「逐行解釋」與「自己試試看」，三段課程以色帶標示軌道 */
+:root{
+  --bg:#f4f5f8; --surface:#ffffff; --sunk:#eceef3; --fg:#171c28; --muted:#586174; --line:#dadfe7;
+  --algo:#4338ca; --ai:#b4420c; --c:#0b6e66; --accent:#1d4ed8; --ok:#15803d; --warn:#a16207;
+  --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1218; --surface:#171b23; --sunk:#1e232d; --fg:#e5e8ee; --muted:#9aa3b3; --line:#2a303c;
+  --algo:#a5b4fc; --ai:#fb923c; --c:#5eead4; --accent:#8fb0ff; --ok:#4ade80; --warn:#facc15; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1218; --surface:#171b23; --sunk:#1e232d; --fg:#e5e8ee; --muted:#9aa3b3; --line:#2a303c;
+  --algo:#a5b4fc; --ai:#fb923c; --c:#5eead4; --accent:#8fb0ff; --ok:#4ade80; --warn:#facc15; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.8;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:780px;margin:0 auto;padding-block:40px 96px;display:flex;flex-direction:column;gap:64px}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.35}
+h1{font-size:clamp(28px,5vw,38px);font-weight:900}
+h2{font-size:24px;font-weight:900}
+h3{font-size:19px;font-weight:700;margin-top:8px}
+h4{font-size:16px;font-weight:700;margin-top:6px}
+p{margin:0}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.muted{color:var(--muted)}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.part{display:flex;flex-direction:column;gap:32px}
+.parthead{display:flex;flex-direction:column;gap:6px;padding-left:14px;border-left:4px solid var(--line)}
+.parthead.ai{border-color:var(--ai)} .parthead.algo{border-color:var(--algo)} .parthead.ok{border-color:var(--ok)} .parthead.c{border-color:var(--c)}
+.parthead .eyebrow.ai{color:var(--ai)} .parthead .eyebrow.algo{color:var(--algo)} .parthead .eyebrow.ok{color:var(--ok)} .parthead .eyebrow.c{color:var(--c)}
+.sec{display:flex;flex-direction:column;gap:14px}
+.sec>p,.sec>ul,.sec>ol{max-width:68ch}
+ul,ol{margin:0;padding-left:22px}
+li+li{margin-top:4px}
+
+.sched{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.sched div{border-top:3px solid var(--line);padding-top:8px;font-size:14px;min-width:0}
+.sched .t{font-family:var(--mono);font-size:13px;color:var(--muted);display:block}
+.sched .ai{border-color:var(--ai)} .sched .algo{border-color:var(--algo)} .sched .ok{border-color:var(--ok)} .sched .c{border-color:var(--c)}
+
+.code{position:relative;min-width:0}
+pre{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;
+  font-family:var(--mono);font-size:13.5px;line-height:1.6;tab-size:4}
+pre .c{color:var(--muted)}
+.copy{position:absolute;top:6px;right:6px;font:12px var(--sans);padding:3px 9px;border-radius:5px;border:1px solid var(--line);
+  background:var(--surface);color:var(--muted);cursor:pointer}
+.copy:hover{color:var(--fg);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* 逐行解釋 */
+.lines{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.lines>.lh{font-size:12px;letter-spacing:.08em;font-weight:700;color:var(--muted);padding:8px 14px;background:var(--sunk)}
+.ln{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-top:1px solid var(--line);font-size:15px}
+.ln>code{background:none;padding:0;font-size:13.5px;font-weight:600;white-space:pre-wrap;color:var(--fg)}
+.ln ul{margin-top:2px}
+
+.callout{border-radius:8px;padding:12px 16px;font-size:15px;background:var(--sunk);display:flex;flex-direction:column;gap:8px}
+.callout b.lab{font-size:12px;letter-spacing:.08em}
+.callout.c b.lab{color:var(--c)} .callout.warn b.lab{color:var(--warn)} .callout.ai b.lab{color:var(--ai)}
+.callout.try{background:transparent;border:1px dashed var(--accent)} .callout.try b.lab{color:var(--accent)}
+.callout.new{background:transparent;border-left:4px solid var(--algo);border-radius:0 8px 8px 0} .callout.new b.lab{color:var(--algo)}
+.callout.do{background:transparent;border:1px solid var(--ok)} .callout.do b.lab{color:var(--ok)}
+.math{overflow-x:auto;padding:6px 0;font-size:1.1em}
+.math math{font-size:1.15em}
+
+table{border-collapse:collapse;font-size:14px;width:100%}
+.tbl{overflow-x:auto}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;font-size:13px;color:var(--muted)}
+td.mono,th.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.y{color:var(--ok);font-weight:700} .n{color:var(--warn);font-weight:700}
+
+details{border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+details>summary{cursor:pointer;padding:10px 14px;font-weight:500;font-size:15px;list-style:none;display:flex;gap:8px;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details>.in{padding:0 14px 14px;display:flex;flex-direction:column;gap:12px}
+details.sol>summary{color:var(--ok)}
+
+.quiz{display:flex;flex-direction:column;gap:8px}
+.q{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;font-size:15px}
+.q .k{font-family:var(--mono);color:var(--muted);font-size:13px}
+.q code{white-space:normal;overflow-wrap:anywhere}
+
+.prob{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 18px;display:flex;flex-direction:column;gap:12px}
+.prob .ph{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.prob .num{font-family:var(--mono);font-weight:600;color:var(--algo)}
+.prob .lvl{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--ok);color:var(--ok)}
+.prob .meta{font-size:13px;color:var(--muted);font-family:var(--mono)}
+.prob p{font-size:15px}
+.prob .lines{background:var(--bg)}
+
+.grid{font-family:var(--mono);font-size:13px;border-collapse:separate;border-spacing:3px;width:auto}
+.grid td{border:1px solid var(--line);text-align:center;min-width:34px;padding:4px 6px;background:var(--surface)}
+.grid td.h{background:color-mix(in srgb,var(--ai) 18%,var(--surface));font-weight:600}
+.grid td.lab{border:none;background:none;color:var(--muted);font-family:var(--sans);font-size:12px;text-align:right}
+
+.steps{counter-reset:s;list-style:none;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:baseline}
+.steps>li::before{content:counter(s);font-family:var(--mono);font-weight:600;color:var(--surface);background:var(--accent);
+  border-radius:999px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.steps>li+li{margin-top:0}
+
+.check{list-style:none;padding:0;display:flex;flex-direction:column;gap:6px}
+.check label{display:flex;gap:10px;align-items:baseline;cursor:pointer}
+.check input{accent-color:var(--ok);transform:translateY(2px)}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px}
+nav.toc a{font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px;color:var(--fg);background:var(--surface)}
+nav.toc a:hover{border-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){details>summary::before{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header style="display:flex;flex-direction:column;gap:14px">
+  <span class="eyebrow">第 2 週 · 滑動視窗・前綴和・堆疊 · D13 · 12/5（六）</span>
+  <h1>Day 13：struct、union、enum 與對齊 ＋ 單調堆疊</h1>
+  <p class="muted" style="max-width:68ch">今天的目標：知道 struct 為什麼會多出看不見的 padding、怎麼排成員讓它變小、什麼時候要用 packed；會用 union 看出這台電腦的位元組順序（endianness），並用移位安全地從封包裡讀出數字；用 enum 寫狀態機，用「tagged union」讓一個 struct 裝不同種類的資料。演算法學單調堆疊：一次掃完，找出每個數「右邊第一個比我大的」。</p>
+  <div class="sched">
+    <div class="c"><span class="t">0:00–1:20</span>C 課：struct / union / enum</div>
+    <div class="algo"><span class="t">1:20–1:45</span>演算法小課：單調堆疊</div>
+    <div class="algo"><span class="t">1:45–3:20</span>Python 4 題（LeetCode）</div>
+    <div class="c"><span class="t">3:20–4:50</span>C++ 語法 + 另外 4 題</div>
+    <div class="ok"><span class="t">4:50–5:00</span>打勾 + commit</div>
+  </div>
+  <nav class="toc" aria-label="目錄">
+    <a href="#cstruct">一、struct 與對齊</a><a href="#algo">二、單調堆疊</a><a href="#problems">三、Python 4 題</a><a href="#cpp">四、C++ 4 題</a><a href="#wrap">五、收尾</a>
+  </nav>
+</header>
+
+<!-- ============ PART 1 ============ -->
+<section class="part" id="cstruct">
+  <div class="parthead c"><span class="eyebrow c">C 課程 · 約 80 分鐘</span><h2>一、struct、union、enum 與對齊</h2></div>
+
+  <div class="sec">
+    <h3>0. 準備</h3>
+<div class="code"><pre>cd C:\Users\user\Desktop\coding-practice\embedded\day13_struct</pre></div>
+    <p>今天有兩個檔案：<code>basics.c</code>（先猜再跑，6 個小實驗）和 <code>struct.c</code>（主練習，5 個測試）。</p>
+    <div class="callout c">
+      <b class="lab">為什麼韌體工程師一定要懂這個</b>
+      <p>韌體每天都在處理「<b>一串 byte</b>」：UART / SPI / CAN 收到的封包、flash 裡存的設定、感測器暫存器讀回來的值。要把這串 byte 變成有意義的欄位（型別、長度、溫度……），就要知道 struct 在記憶體裡到底長什麼樣、每個欄位從第幾個 byte 開始、多 byte 的數字是哪個 byte 先放。這也是面試必考題：「這個 struct 的 sizeof 是多少？」「怎麼判斷 little endian？」</p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>1. struct 快速複習</h3>
+    <p>前幾天已經用過 struct（例如 Day 11 的 <code>struct place</code>）。今天多三個寫法：</p>
+<div class="code"><pre>struct point {
+    int x;
+    int y;
+};
+
+struct point a = {1, 2};              <span class="c">// in order: x = 1, y = 2</span>
+struct point b = {.y = 5, .x = 3};    <span class="c">// designated initializer: by name, any order</span>
+struct point c = {.x = 7};            <span class="c">// members you leave out become 0 -&gt; y = 0</span>
+struct point d = a;                   <span class="c">// copies every member (a and d are separate)</span>
+d.x = 100;                            <span class="c">// a.x is still 1</span>
+
+struct point *p = &amp;a;
+p-&gt;x = 9;                             <span class="c">// same as (*p).x = 9</span></pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>{.y = 5, .x = 3}</code><p><b>指定初始化</b>（C99 起）：用名字給值，不怕成員順序改了就對錯位置。韌體的設定表幾乎都這樣寫，例如 <code>{.baud = 115200, .parity = PARITY_NONE}</code>。</p></div>
+      <div class="ln"><code>{.x = 7}</code><p>只要寫了大括號，沒寫到的成員一律是 0。所以 <code>struct point z = {0};</code> 是「全部歸零」的常用寫法。</p></div>
+      <div class="ln"><code>struct point d = a;</code><p>struct 可以直接用 = 整個複製（陣列不行）。複製完是兩份獨立的資料。</p></div>
+      <div class="ln"><code>p-&gt;x</code><p>透過指標拿成員。struct 很大時，函式參數傳指標（<code>const struct x *</code>），不要整個複製。</p></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>2. 先猜再跑：basics.c</h3>
+    <p>在每個 <code>My prediction:</code> 後面先寫答案，再執行：</p>
+<div class="code"><pre>gcc -std=c17 -Wall -Wextra basics.c -o basics; if ($?) { ./basics }</pre></div>
+    <p>在這台電腦（Windows、x86-64、gcc）跑出來是：</p>
+<div class="code"><pre>A sizeof(struct a_bad) = 12, sizeof(struct a_good) = 8
+B offsets in a_bad: c=0 i=4 d=8
+C sizeof(struct with_double) = 16, offset of x = 8
+D sizeof(struct a_packed) = 6, offset of i = 1
+E sizeof(union word) = 4, bytes in memory: 78 56 34 12
+F RED=0 GREEN=5 BLUE=6 WHITE=7, sizeof(enum color) = 4</pre></div>
+  </div>
+
+  <div class="sec">
+    <h3>A、B：padding（填充）</h3>
+    <p>char + int + char = 1 + 4 + 1 = 6 bytes，為什麼 sizeof 是 <b>12</b>？</p>
+    <p>因為 CPU 讀一個 4-byte 的 int 時，最喜歡它的位址是 4 的倍數（叫<b>對齊</b>，alignment）。有些 CPU 讀沒對齊的 int 會比較慢，有些（例如 ARM Cortex-M0）直接當機（HardFault）。所以編譯器會自動在成員中間塞空的 byte，讓每個成員都對齊。</p>
+    <p>規則只有兩條：</p>
+    <ol>
+      <li>每個成員的 offset（從 struct 開頭算第幾個 byte）必須是<b>它自己大小的倍數</b>（char 1、short 2、int 4、double 8）。</li>
+      <li>整個 struct 的大小必須是<b>最大成員對齊</b>的倍數。這樣做成陣列時，第二個元素的 int 也會對齊。</li>
+    </ol>
+    <p>用規則排 <code>struct a_bad</code>（每格一個 byte，· 是 padding）：</p>
+    <div class="tbl"><table class="grid">
+      <tbody>
+        <tr><td class="lab">offset</td><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td></tr>
+        <tr><td class="lab">a_bad</td><td>c</td><td>·</td><td>·</td><td>·</td><td>i</td><td>i</td><td>i</td><td>i</td><td>d</td><td>·</td><td>·</td><td>·</td></tr>
+      </tbody>
+    </table></div>
+    <ul>
+      <li>c 在 0。</li>
+      <li>i 要在 4 的倍數，1、2、3 不行，所以塞 3 個 padding，i 在 4（B 印出的 i=4）。</li>
+      <li>d 在 8。現在用了 9 bytes，但總大小要是 4 的倍數，再補 3 個 → <b>12</b>。</li>
+    </ul>
+    <p>把 int 放前面的 <code>a_good</code>：</p>
+    <div class="tbl"><table class="grid">
+      <tbody>
+        <tr><td class="lab">offset</td><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td></tr>
+        <tr><td class="lab">a_good</td><td>i</td><td>i</td><td>i</td><td>i</td><td>c</td><td>d</td><td>·</td><td>·</td></tr>
+      </tbody>
+    </table></div>
+    <p>只剩結尾 2 個 padding，<b>8</b>。同樣的資料，省了 1/3。</p>
+    <div class="callout new"><b class="lab">記住這個習慣</b><p>宣告 struct 時，<b>成員從大排到小</b>（double / 指標 → int → short → char），padding 最少。MCU 的 RAM 很小，一個陣列有 1000 個 struct 的話，就差了 4 KB。</p></div>
+    <p><code>offsetof(struct a_bad, i)</code>：<code>&lt;stddef.h&gt;</code> 的巨集，回傳成員 i 從開頭算第幾個 byte。檢查 struct 佈局（尤其要跟硬體或封包對起來的）時一定會用到。</p>
+  </div>
+
+  <div class="sec">
+    <h3>C：double 要 8 的倍數</h3>
+    <p>char 在 0，double 要在 8 的倍數，塞 7 個 padding，x 在 8，總共 16。7 個 byte 白白浪費掉。</p>
+    <div class="callout warn"><b class="lab">不同平台答案可能不一樣</b><p>對齊規則是由 CPU 和編譯器決定的（叫 ABI）。例如 32 位元 Linux（i386）上 double 只要 4 的倍數，這個 struct 是 12。所以<b>不要把「sizeof 是多少」寫死在程式裡</b>，要用 sizeof / offsetof，或者像主練習第 4 題那樣用測試確認。</p></div>
+  </div>
+
+  <div class="sec">
+    <h3>D：packed，完全不要 padding</h3>
+<div class="code"><pre>struct __attribute__((packed)) a_packed {
+    char c;
+    int i;
+    char d;
+};                                   <span class="c">// sizeof = 6, i is at offset 1</span></pre></div>
+    <p><code>__attribute__((packed))</code> 是 gcc 的擴充語法：叫編譯器不要塞任何 padding，成員一個緊接一個。什麼時候需要？<b>格式是別人規定好的</b>的時候，例如通訊協定說「第 0 byte 是型別、第 1–2 byte 是長度」，中間不能多一個 byte。</p>
+    <div class="callout warn"><b class="lab">packed 的代價</b>
+      <ul>
+        <li>i 在 offset 1，沒有對齊。編譯器知道它是 packed，會用比較慢的方式一個 byte 一個 byte 讀，程式變大變慢。</li>
+        <li>如果拿 <code>&amp;p.i</code> 這個指標傳給一般的函式，函式不知道它沒對齊，在 Cortex-M0 這類 CPU 上就會 HardFault。gcc 會給 <code>-Waddress-of-packed-member</code> 警告，看到一定要處理。</li>
+        <li>所以：只有「要和外面的格式一模一樣」的 struct 才 packed，程式內部自己用的 struct 不要 packed。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>E：union 和 endianness</h3>
+<div class="code"><pre>union word {
+    uint32_t u;
+    uint8_t b[4];
+};
+
+union word w;
+w.u = 0x12345678;
+<span class="c">// w.b[0] w.b[1] w.b[2] w.b[3]  -&gt;  78 56 34 12</span></pre></div>
+    <p>struct 的成員一個接一個放；<b>union 的成員全部疊在同一個位置</b>，共用同一塊記憶體，大小是最大的那個成員（這裡 4）。寫進 u，再從 b 讀，就看到這 4 個 byte 在記憶體裡的樣子。</p>
+    <p>0x12345678 裡 0x12 是「最大的那一位」（most significant byte），0x78 是最小的。記憶體位址從小到大是 78 56 34 12：<b>小的那端放在前面</b>，叫 <b>little endian</b>。反過來 12 34 56 78 叫 <b>big endian</b>。</p>
+    <div class="tbl"><table>
+      <thead><tr><th>位址</th><th class="mono">+0</th><th class="mono">+1</th><th class="mono">+2</th><th class="mono">+3</th><th>誰用</th></tr></thead>
+      <tbody>
+        <tr><td>little endian</td><td class="mono y">78</td><td class="mono">56</td><td class="mono">34</td><td class="mono">12</td><td>x86、幾乎所有 ARM MCU、RISC-V</td></tr>
+        <tr><td>big endian</td><td class="mono y">12</td><td class="mono">34</td><td class="mono">56</td><td class="mono">78</td><td>網路封包（TCP/IP 的「network byte order」）、一些老的 CPU、很多感測器的暫存器</td></tr>
+      </tbody>
+    </table></div>
+    <p>所以兩台不同 endianness 的機器傳資料，或 MCU 讀一顆 big endian 的感測器，就要自己轉。主練習第 2 題就是寫這個轉換。</p>
+    <div class="callout warn"><b class="lab">C 可以，C++ 不行</b><p>寫一個成員、讀另一個成員（叫 type punning），在 C 裡是允許的，韌體很常用。在 C++ 裡這是未定義行為，C++ 要用 <code>memcpy</code> 或 C++20 的 <code>std::bit_cast</code>。</p></div>
+  </div>
+
+  <div class="sec">
+    <h3>F：enum</h3>
+<div class="code"><pre>enum color { RED, GREEN = 5, BLUE, WHITE };   <span class="c">// 0, 5, 6, 7</span></pre></div>
+    <p>enum 就是一組有名字的整數常數。沒給值的從 0 開始，每個比前一個多 1；給了值（GREEN = 5）之後，後面接著從 6 數。</p>
+    <ul>
+      <li>比 <code>#define RED 0</code> 好的地方：除錯器會顯示名字，<code>switch</code> 少寫一個 case 時 gcc 會警告（<code>-Wswitch</code>，包含在 -Wall 裡）。</li>
+      <li>sizeof 在這裡是 4（和 int 一樣），但 C 標準只說「夠放所有值的整數型別」。ARM 的嵌入式編譯器常常用 <code>-fshort-enums</code>，讓這個 enum 只佔 1 byte。所以要放進封包的欄位，<b>用 uint8_t 存，不要直接用 enum 型別</b>。</li>
+    </ul>
+    <p>韌體最常見的用法是<b>狀態機</b>：</p>
+<div class="code"><pre>enum state { STATE_IDLE, STATE_RUNNING, STATE_ERROR };
+
+enum state s = STATE_IDLE;
+switch (s) {
+case STATE_IDLE:    <span class="c">/* wait for start */</span>  break;
+case STATE_RUNNING: <span class="c">/* do work */</span>         break;
+case STATE_ERROR:   <span class="c">/* blink the LED */</span>   break;
+}</pre></div>
+    <p>名字前面加上 <code>STATE_</code> 這種前綴是 C 的習慣：enum 的名字是全域的，兩個 enum 都有 <code>IDLE</code> 的話會衝突。</p>
+  </div>
+
+  <div class="sec">
+    <h3>3. 韌體裡真正的用法</h3>
+    <h4>用 struct 對應硬體暫存器</h4>
+    <p>MCU 的週邊（GPIO、UART）是一排連續的 32 位元暫存器，位址寫在 datasheet 裡。廠商的標頭檔會這樣寫：</p>
+<div class="code"><pre>struct gpio_regs {
+    volatile uint32_t MODER;     <span class="c">// offset 0x00</span>
+    volatile uint32_t OTYPER;    <span class="c">// offset 0x04</span>
+    volatile uint32_t OSPEEDR;   <span class="c">// offset 0x08</span>
+    volatile uint32_t PUPDR;     <span class="c">// offset 0x0C</span>
+    volatile uint32_t IDR;       <span class="c">// offset 0x10  input data</span>
+    volatile uint32_t ODR;       <span class="c">// offset 0x14  output data</span>
+};
+#define GPIOA ((struct gpio_regs *)0x40020000u)
+
+GPIOA-&gt;ODR |= (1u &lt;&lt; 5);         <span class="c">// turn on pin 5 (the LED)</span></pre></div>
+    <div class="lines">
+      <div class="lh">逐行解釋</div>
+      <div class="ln"><code>volatile uint32_t MODER;</code><p>全部都是 4 bytes，剛好對齊，不會有 padding，所以 struct 的 offset 剛好就是 datasheet 的 offset。<code>volatile</code> 叫編譯器每次都真的去讀寫這個位址，不要自作聰明地存在暫存器裡（硬體隨時會改它）。</p></div>
+      <div class="ln"><code>(struct gpio_regs *)0x40020000u</code><p>把一個數字（位址）轉成「指向這個 struct 的指標」。這個位址不是 RAM，是硬體。這是 STM32 的真實位址，以後寫 HAL 時會看到一模一樣的寫法。</p></div>
+      <div class="ln"><code>GPIOA-&gt;ODR |= (1u &lt;&lt; 5);</code><p><code>1u &lt;&lt; 5</code> 是只有第 5 個 bit 是 1 的數（0b100000），<code>|=</code> 把它 OR 進 ODR：第 5 個 bit 變 1、其他 bit 不動，接在 pin 5 的 LED 就亮了。位元運算（SET / CLEAR / TOGGLE）之後的 C 課會專門練，今天先看懂意思就好。</p></div>
+    </div>
+    <h4>解析封包：用移位，不要直接轉型</h4>
+    <p>收到一串 byte <code>buf</code>，最偷懶的寫法是 <code>struct header *h = (struct header *)buf;</code>。它有三個問題：</p>
+    <ol>
+      <li><b>padding</b>：struct 有 padding 的話，欄位對不上封包的位置。</li>
+      <li><b>對齊</b>：buf 的位址不一定是 4 的倍數，讀 uint32_t 可能當機。</li>
+      <li><b>endianness</b>：封包是 big endian、CPU 是 little endian 的話，數字是反的。</li>
+    </ol>
+    <p>最安全的寫法是<b>一個 byte 一個 byte 讀、自己用移位組起來</b>，這樣不管 CPU 是什麼 endianness、buf 有沒有對齊，答案都一樣：</p>
+<div class="code"><pre>uint16_t read_le16(const uint8_t *p) {
+    return (uint16_t)(p[0] | (p[1] &lt;&lt; 8));        <span class="c">// {0x34, 0x12} -&gt; 0x1234</span>
+}</pre></div>
+    <p>p[0] = 0x34 是低位、p[1] = 0x12 往左移 8 位變成 0x1200，OR 起來是 0x1234。這是主練習第 2 題的一半，另一半 read_be32 自己寫。</p>
+  </div>
+
+  <div class="sec">
+    <h3>4. 主練習：struct.c</h3>
+<div class="code"><pre>gcc -std=c17 -Wall -Wextra struct.c -o struct; if ($?) { ./struct }</pre></div>
+    <p>一開始 5 個都是 FAIL，做完要 5 個 PASS、沒有警告。</p>
+    <div class="tbl"><table>
+      <thead><tr><th>#</th><th>要寫的</th><th>重點</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">1</td><td class="mono">next_light、light_name</td><td>enum + switch 寫狀態機；名字用陣列，enum 的值當索引</td></tr>
+        <tr><td class="mono">2</td><td class="mono">read_le16、read_be32</td><td>移位組數字。big endian 是 p[0] 最大</td></tr>
+        <tr><td class="mono">3</td><td class="mono">is_little_endian、float_bits</td><td>union 看 byte；看 float 在記憶體裡的 32 個 bit</td></tr>
+        <tr><td class="mono">4</td><td class="mono">wire_header、parse_header</td><td>packed 讓 sizeof 變 7；先檢查長度再讀</td></tr>
+        <tr><td class="mono">5</td><td class="mono">shape_area</td><td>tagged union：先看 kind，再讀對的那個成員</td></tr>
+      </tbody>
+    </table></div>
+    <h4>第 2 題的陷阱：先轉型再移位</h4>
+    <p><code>p[0] &lt;&lt; 24</code>：p[0] 是 uint8_t，運算前會先被升級成 <b>int</b>（有號）。p[0] = 0xFF 時，0xFF &lt;&lt; 24 超過 int 的最大值，是未定義行為。所以要寫 <code>(uint32_t)p[0] &lt;&lt; 24</code>。測試裡的 {0xFF, 0x00, 0x00, 0x01} 就是在抓這個。</p>
+    <h4>第 3 題：float 的 32 個 bit</h4>
+    <p>float 用 IEEE 754 格式存：1 個符號 bit、8 個指數 bit、23 個小數 bit。1.0 存成 0x3F800000，−2.0 是 0xC0000000（最高 bit 是 1 = 負數）。用 union 寫進 f、讀出 u 就看得到。韌體透過 UART 傳 float、或把 float 存進 flash 時，就是傳這 4 個 byte。</p>
+    <h4>第 5 題：tagged union</h4>
+<div class="code"><pre>struct shape {
+    enum shape_kind kind;          <span class="c">// the tag: which member is valid</span>
+    union {
+        struct { float r; } circle;
+        struct { float w, h; } rect;
+    };                             <span class="c">// anonymous union (C11): use s.circle.r directly</span>
+};
+
+struct shape c = {.kind = SHAPE_CIRCLE, .circle = {.r = 2.0f}};</pre></div>
+    <p>圓只需要 r，長方形需要 w、h，不會同時用到，所以放在 union 裡共用記憶體。kind 記住「現在裝的是哪一種」，讀的時候先 switch kind。這個寫法在韌體的訊息處理（不同訊息 ID 有不同內容）和 Python 的物件內部（CPython 也是 C 寫的）都看得到。</p>
+    <div class="callout do"><b class="lab">動手練習 · struct.c</b><p>5 個 TODO 寫完，5 個 PASS。第 4 題要改的是 struct 宣告那一行（不是函式）。卡住了先看下面的提示，再看解答。</p></div>
+    <details><summary>提示</summary><div class="in">
+      <p><b>1.</b> <code>static const char *names[] = {"RED", "GREEN", "YELLOW"};</code> 然後 <code>return names[s];</code>。</p>
+      <p><b>2.</b> read_be32：p[0] 移 24、p[1] 移 16、p[2] 移 8、p[3] 不移，全部 OR。</p>
+      <p><b>3.</b> 宣告一個 <code>union u32_bytes x;</code>，<code>x.u = 1;</code>，little endian 的話 1 會在 <code>x.b[0]</code>。</p>
+      <p><b>4.</b> (a) <code>struct __attribute__((packed)) wire_header</code>。(b) value 是 little endian 的 4 個 byte：buf[3] 最低、buf[6] 最高。</p>
+    </div></details>
+    <details class="sol"><summary>卡住再看：struct.c 完整解答</summary><div class="in">
+<div class="code"><pre>enum light next_light(enum light s) {
+    switch (s) {
+    case LIGHT_RED:    return LIGHT_GREEN;
+    case LIGHT_GREEN:  return LIGHT_YELLOW;
+    case LIGHT_YELLOW: return LIGHT_RED;
+    }
+    return LIGHT_RED;
+}
+
+const char *light_name(enum light s) {
+    static const char *names[] = {"RED", "GREEN", "YELLOW"};
+    return names[s];
+}
+
+uint16_t read_le16(const uint8_t *p) {
+    return (uint16_t)(p[0] | (p[1] &lt;&lt; 8));
+}
+
+uint32_t read_be32(const uint8_t *p) {
+    return ((uint32_t)p[0] &lt;&lt; 24) | ((uint32_t)p[1] &lt;&lt; 16) | ((uint32_t)p[2] &lt;&lt; 8) | p[3];
+}
+
+int is_little_endian(void) {
+    union u32_bytes x;
+    x.u = 1;
+    return x.b[0] == 1;
+}
+
+uint32_t float_bits(float f) {
+    union f32_bits x;
+    x.f = f;
+    return x.u;
+}
+
+struct __attribute__((packed)) wire_header {
+    uint8_t type;
+    uint16_t length;
+    uint32_t value;
+};
+
+int parse_header(const uint8_t *buf, size_t n, struct wire_header *out) {
+    if (n &lt; sizeof(struct wire_header)) {
+        return -1;
+    }
+    out-&gt;type = buf[0];
+    out-&gt;length = read_le16(&amp;buf[1]);
+    out-&gt;value = (uint32_t)buf[3] | ((uint32_t)buf[4] &lt;&lt; 8) | ((uint32_t)buf[5] &lt;&lt; 16) |
+                 ((uint32_t)buf[6] &lt;&lt; 24);
+    return 0;
+}
+
+float shape_area(const struct shape *s) {
+    switch (s-&gt;kind) {
+    case SHAPE_CIRCLE: return 3.14159f * s-&gt;circle.r * s-&gt;circle.r;
+    case SHAPE_RECT:   return s-&gt;rect.w * s-&gt;rect.h;
+    }
+    return 0.0f;
+}</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>return LIGHT_RED;</code>（switch 後面）<p>三個 case 都 return 了，照理不會走到這裡。但萬一有人傳進一個不是這三個的數字（enum 其實就是 int），還是要回傳東西，不然 gcc 會警告「沒有回傳值」。</p></div>
+        <div class="ln"><code>static const char *names[]</code><p>static：陣列只建一次，放在 .rodata / .data（Day 11），不是每次呼叫都在 stack 上重建。</p></div>
+        <div class="ln"><code>(uint16_t)(p[0] | (p[1] &lt;&lt; 8))</code><p>運算結果是 int，轉回 uint16_t 避免 -Wconversion 類的警告。這裡 p[1] 最多 0xFF，移 8 位不會溢位，所以不用先轉型。</p></div>
+        <div class="ln"><code>n &lt; sizeof(struct wire_header)</code><p>packed 之後 sizeof 是 7，剛好是封包長度。<b>永遠先檢查長度再讀</b>：收到不完整的封包還繼續讀，就是讀出界（很多資安漏洞就是這樣來的）。</p></div>
+        <div class="ln"><code>out-&gt;length = read_le16(&amp;buf[1]);</code><p>重用第 2 題的函式。<code>&amp;buf[1]</code> 是「從第 1 個 byte 開始」的指標。</p></div>
+        <div class="ln"><code>out-&gt;value = ...</code><p>寫進 packed struct 的成員是安全的（編譯器知道它沒對齊）；危險的是拿它的位址出去用。</p></div>
+      </div>
+    </div></details>
+  </div>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section class="part" id="algo">
+  <div class="parthead algo"><span class="eyebrow algo">演算法小課 · 約 25 分鐘</span><h2>二、單調堆疊和「存狀態」的堆疊</h2></div>
+
+  <div class="sec">
+    <h3>1. 問題：右邊第一個比我大的</h3>
+    <p>739 Daily Temperatures：每一天要等幾天才會更熱？暴力解是每一天往右掃，O(n²)。n = 10⁵ 會超時。</p>
+    <p>換個角度：從左往右掃，<b>還沒找到答案的那些天</b>放在堆疊裡。新的一天來了，它就是「堆疊裡所有比它冷的天」的答案。</p>
+<div class="code"><pre>ans = [0] * len(temps)
+stack = []                          <span class="c"># indices still waiting for a warmer day</span>
+for i, t in enumerate(temps):
+    while stack and temps[stack[-1]] &lt; t:
+        j = stack.pop()
+        ans[j] = i - j              <span class="c"># day j waited i - j days</span>
+    stack.append(i)</pre></div>
+    <p>temps = [73, 74, 75, 71, 69, 72, 76, 73]：</p>
+    <div class="tbl"><table>
+      <thead><tr><th class="mono">i</th><th class="mono">t</th><th>pop 掉誰（找到答案）</th><th class="mono">堆疊裡的溫度（底 → 頂）</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">0</td><td class="mono">73</td><td>—</td><td class="mono">73</td></tr>
+        <tr><td class="mono">1</td><td class="mono">74</td><td>73（等 1 天）</td><td class="mono">74</td></tr>
+        <tr><td class="mono">2</td><td class="mono">75</td><td>74（1 天）</td><td class="mono">75</td></tr>
+        <tr><td class="mono">3</td><td class="mono">71</td><td>—</td><td class="mono">75 71</td></tr>
+        <tr><td class="mono">4</td><td class="mono">69</td><td>—</td><td class="mono">75 71 69</td></tr>
+        <tr><td class="mono">5</td><td class="mono">72</td><td>69（1 天）、71（2 天）</td><td class="mono">75 72</td></tr>
+        <tr><td class="mono">6</td><td class="mono">76</td><td>72（1 天）、75（4 天）</td><td class="mono">76</td></tr>
+        <tr><td class="mono">7</td><td class="mono">73</td><td>—</td><td class="mono">76 73</td></tr>
+      </tbody>
+    </table></div>
+    <p>答案 [1, 1, 4, 2, 1, 1, 0, 0]。最後還在堆疊裡的（76、73）沒等到，維持 0。</p>
+    <p>注意右邊那欄：堆疊裡的溫度<b>永遠從底到頂遞減</b>。因為比較小的一進來就會被比它大的 pop 掉。這就叫<b>單調堆疊</b>（monotonic stack）。</p>
+    <div class="callout new"><b class="lab">為什麼是 O(n)</b><p>while 迴圈看起來在 for 裡面，像 O(n²)。但每個 index <b>只會被 push 一次、pop 一次</b>，全部的 pop 加起來最多 n 次。這種算法叫「攤銷分析」，Day 9 的單調佇列也是同一個道理。</p></div>
+    <div class="tbl"><table>
+      <thead><tr><th>要找</th><th>堆疊保持</th><th>pop 的條件</th></tr></thead>
+      <tbody>
+        <tr><td>右邊第一個<b>更大</b>的</td><td>遞減</td><td class="mono">stack top &lt; 新的</td></tr>
+        <tr><td>右邊第一個<b>更小</b>的</td><td>遞增</td><td class="mono">stack top &gt; 新的</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="sec">
+    <h3>2. 堆疊存「進去之前的狀態」</h3>
+    <p>394 Decode String：<code>3[a2[c]]</code> → <code>accaccacc</code>。括號可以一層包一層。遇到 <code>[</code> 時，目前做到一半的字串和次數要先<b>存起來</b>，進去算裡面；遇到 <code>]</code> 時拿出來接回去：</p>
+    <div class="tbl"><table>
+      <thead><tr><th class="mono">字元</th><th>做什麼</th><th class="mono">cur</th><th class="mono">堆疊</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">3</td><td>k = 3</td><td class="mono">""</td><td class="mono"></td></tr>
+        <tr><td class="mono">[</td><td>存 ("", 3)，重新開始</td><td class="mono">""</td><td class="mono">("",3)</td></tr>
+        <tr><td class="mono">a</td><td>接上</td><td class="mono">"a"</td><td class="mono">("",3)</td></tr>
+        <tr><td class="mono">2 [</td><td>存 ("a", 2)</td><td class="mono">""</td><td class="mono">("",3) ("a",2)</td></tr>
+        <tr><td class="mono">c</td><td>接上</td><td class="mono">"c"</td><td class="mono">("",3) ("a",2)</td></tr>
+        <tr><td class="mono">]</td><td>拿出 ("a",2)：cur = "a" + "c"×2</td><td class="mono">"acc"</td><td class="mono">("",3)</td></tr>
+        <tr><td class="mono">]</td><td>拿出 ("",3)：cur = "" + "acc"×3</td><td class="mono y">"accaccacc"</td><td class="mono"></td></tr>
+      </tbody>
+    </table></div>
+    <p>這其實就是電腦呼叫函式的方式：呼叫前把自己的區域變數 push 到 stack（Day 11 的 stack 區），回來時 pop。636 Exclusive Time of Functions 就是在模擬這件事。</p>
+  </div>
+
+  <div class="sec">
+    <h3>3. 22 Generate Parentheses：一邊做一邊數</h3>
+    <p>產生所有 n 對括號的合法組合。昨天學過：合法 = 任何時候右括號都不比左括號多，最後一樣多。所以一個字一個字往下長，只放「合法的下一步」：</p>
+    <ul>
+      <li>左括號還沒用完（opened &lt; n）→ 可以放 <code>(</code>。</li>
+      <li>右括號比左括號少（closed &lt; opened）→ 可以放 <code>)</code>。</li>
+    </ul>
+    <p>用遞迴把兩種選擇都試一次，長度到 2n 就收下來。這叫<b>回溯</b>（backtracking），之後的回溯單元會專門學，今天先看懂這一題。遞迴本身也是用 stack 在記「做到哪」。</p>
+  </div>
+
+  <div class="sec">
+    <h3>4. 兩個新模式</h3>
+    <div class="callout new">
+      <b class="lab">抄到 notes/patterns.md</b>
+<div class="code"><pre>Pattern 25  monotonic stack           : next greater / smaller element in O(n)
+            stack of indices still waiting; a new item pops every smaller top (that is their answer)
+Pattern 26  stack of saved states     : nested brackets / function calls
+            on open: push (what I had so far, extra info), start fresh; on close: pop and combine</pre></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>5. 小測驗</h3>
+    <div class="quiz">
+      <div class="q"><span class="k">1</span><span>struct { char a; short b; char c; int d; } 的 sizeof 是多少？重排之後最小可以多少？</span></div>
+      <div class="q"><span class="k">2</span><span>uint32_t 0xAABBCCDD 在 big endian 的機器上，記憶體第 0 個 byte 是什麼？little endian 呢？</span></div>
+      <div class="q"><span class="k">3</span><span>nums = [2, 1, 2, 4, 3] 用單調堆疊找「右邊第一個更大的」，答案是什麼？哪一步 pop 掉兩個？</span></div>
+    </div>
+    <details><summary>答案</summary><div class="in">
+      <p><b>1.</b> a 在 0；b 要 2 的倍數，在 2；c 在 4；d 要 4 的倍數，在 8；總共 12。重排成 int、short、char、char：0、4、6、7，共 8，剛好是 4 的倍數，<b>8</b>。</p>
+      <p><b>2.</b> big endian 第 0 個是 <code>AA</code>（大的在前），little endian 是 <code>DD</code>。</p>
+      <p><b>3.</b> [4, 2, 4, −1, −1]。看到 4 的時候，堆疊裡是 2（index 0）和 2（index 2），兩個都比 4 小，一起 pop，答案都是 4。index 1 的 1 早在看到第二個 2 時就 pop 了。</p>
+    </div></details>
+  </div>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section class="part" id="problems">
+  <div class="parthead algo"><span class="eyebrow algo">LeetCode · Python · 約 1.5 小時</span><h2>三、Python 4 題</h2></div>
+  <div class="sec"><p>建議順序：739 → 853 → 394 → 22。739 是單調堆疊的標準題；853 是排序加上同樣的想法；394 是存狀態的堆疊；22 是遞迴。每題想 20 分鐘，卡住看提示，再卡住看解答，看完<b>關掉自己重寫</b>。</p></div>
+
+  <article class="prob">
+    <div class="ph"><span class="num">739</span><h3><a href="https://leetcode.com/problems/daily-temperatures/" target="_blank" rel="noopener">Daily Temperatures</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">模式 25 · 面試常考</span></div>
+    <p>answer[i] = 第 i 天之後要等幾天才會出現更高的溫度，沒有就是 0。例如 [73,74,75,71,69,72,76,73] → [1,1,4,2,1,1,0,0]；[30,60,90] → [1,1,0]。</p>
+    <details><summary>提示 1</summary><div class="in"><p>暴力解 O(n²)。想想：哪些天「還在等」？新的一天會是它們之中哪些的答案？</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>演算法小課第 1 點：堆疊放 index，新的溫度比頂端高就 pop 並填答案，最後 push 自己。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋 + C++）</summary><div class="in">
+<div class="code"><pre>class Solution:
+    def dailyTemperatures(self, temperatures: list[int]) -&gt; list[int]:
+        ans = [0] * len(temperatures)
+        stack = []
+        for i, t in enumerate(temperatures):
+            while stack and temperatures[stack[-1]] &lt; t:
+                j = stack.pop()
+                ans[j] = i - j
+            stack.append(i)
+        return ans</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>ans = [0] * len(temperatures)</code><p>預設 0：一直沒被 pop 的（等不到）就維持 0，不用最後再處理。</p></div>
+        <div class="ln"><code>for i, t in enumerate(...)</code><p>enumerate 同時給 index 和值（Day 1 學過）。</p></div>
+        <div class="ln"><code>stack</code> 存 index 不存溫度<p>答案是「差幾天」，要用 index 相減。要溫度時用 <code>temperatures[stack[-1]]</code> 查。</p></div>
+        <div class="ln"><code>while ... &lt; t</code><p>是 &lt; 不是 &lt;=：一樣的溫度不算「更熱」，不能 pop。</p></div>
+      </div>
+<div class="code"><pre>class Solution {
+public:
+    vector&lt;int&gt; dailyTemperatures(vector&lt;int&gt;&amp; temperatures) {
+        int n = temperatures.size();
+        vector&lt;int&gt; ans(n, 0), st;
+        for (int i = 0; i &lt; n; i++) {
+            while (!st.empty() &amp;&amp; temperatures[st.back()] &lt; temperatures[i]) {
+                ans[st.back()] = i - st.back();
+                st.pop_back();
+            }
+            st.push_back(i);
+        }
+        return ans;
+    }
+};</pre></div>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">853</span><h3><a href="https://leetcode.com/problems/car-fleet/" target="_blank" rel="noopener">Car Fleet</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">排序 + 堆疊的想法</span></div>
+    <p>n 台車在同一條單線道往終點 target 開，position[i]、speed[i]。不能超車：追上前面的車就只能跟著它的速度，變成一個車隊。到終點時有幾個車隊？例如 target = 12、position = [10,8,0,5,3]、speed = [2,4,1,1,3] → 3。剛好在終點追上也算同一個車隊。</p>
+    <details><summary>提示 1</summary><div class="in"><p>先算每台車「如果沒人擋，到終點要幾小時」：(target − position) / speed。從<b>最靠近終點</b>的車開始看。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>後面的車如果時間 ≤ 前面車隊的時間，它一定會在終點前（或剛好在終點）追上，併進那個車隊。時間更長的話追不上，自己是新車隊，而且它變成後面的車要比的對象。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋 + C++）</summary><div class="in">
+<div class="code"><pre>class Solution:
+    def carFleet(self, target: int, position: list[int], speed: list[int]) -&gt; int:
+        cars = sorted(zip(position, speed), reverse=True)
+        fleets = 0
+        slowest = 0.0
+        for p, s in cars:
+            time = (target - p) / s
+            if time &gt; slowest:
+                fleets += 1
+                slowest = time
+        return fleets</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>sorted(zip(position, speed), reverse=True)</code><p>zip 把兩個 list 配成 (位置, 速度) 的 tuple，排序時先比位置。reverse=True：位置大的（離終點近）排前面。</p></div>
+        <div class="ln"><code>time = (target - p) / s</code><p>用 <code>/</code>（小數），不能用 <code>//</code>，不然 1.5 小時和 1 小時會被當成一樣。</p></div>
+        <div class="ln"><code>if time &gt; slowest</code><p>slowest 是「前面最後一個車隊」到終點的時間。比它慢 → 追不上 → 新車隊。比它快或一樣 → 會被擋住，併進去，什麼都不用做。</p></div>
+      </div>
+      <p>範例：依位置 10、8、5、3、0，時間 1、1、7、3、12。10 → 新車隊（1）；8 的 1 不大於 1 → 併入；5 的 7 → 新車隊；3 的 3 &lt; 7 → 併入；0 的 12 → 新車隊。共 3。</p>
+      <p>為什麼算堆疊題？標準寫法是把時間 push 進堆疊、後面的車時間 ≤ 頂端就 pop 掉，最後堆疊的大小就是答案。這裡只會看頂端，所以用一個變數 slowest 代替整個堆疊（和昨天 1021 用 depth 代替堆疊是同一招）。</p>
+<div class="code"><pre>class Solution {
+public:
+    int carFleet(int target, vector&lt;int&gt;&amp; position, vector&lt;int&gt;&amp; speed) {
+        int n = position.size();
+        vector&lt;pair&lt;int, int&gt;&gt; cars(n);
+        for (int i = 0; i &lt; n; i++) cars[i] = {position[i], speed[i]};
+        sort(cars.rbegin(), cars.rend());
+        int fleets = 0;
+        double slowest = 0.0;
+        for (auto [p, s] : cars) {
+            double time = (double)(target - p) / s;
+            if (time &gt; slowest) {
+                fleets++;
+                slowest = time;
+            }
+        }
+        return fleets;
+    }
+};</pre></div>
+      <p><code>sort(cars.rbegin(), cars.rend())</code>：從尾巴排到頭，等於由大到小排序。<code>(double)</code> 一定要加，不然 int / int 會整數除法。</p>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">394</span><h3><a href="https://leetcode.com/problems/decode-string/" target="_blank" rel="noopener">Decode String</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">模式 26</span></div>
+    <p>k[encoded] 代表 encoded 重複 k 次，可以一層包一層。例如 "3[a]2[bc]" → "aaabcbc"；"3[a2[c]]" → "accaccacc"；"2[abc]3[cd]ef" → "abcabccdcdcdef"。k 可能是兩位數以上。</p>
+    <details><summary>提示 1</summary><div class="in"><p>四種字元：數字、<code>[</code>、<code>]</code>、字母。每一種各做什麼？</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>演算法小課第 2 點的表格。數字要累加：<code>k = k * 10 + int(ch)</code>，"12" 才會是 12。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋 + C++）</summary><div class="in">
+<div class="code"><pre>class Solution:
+    def decodeString(self, s: str) -&gt; str:
+        stack = []
+        cur = ""
+        k = 0
+        for ch in s:
+            if ch.isdigit():
+                k = k * 10 + int(ch)
+            elif ch == "[":
+                stack.append((cur, k))
+                cur, k = "", 0
+            elif ch == "]":
+                prev, times = stack.pop()
+                cur = prev + cur * times
+            else:
+                cur += ch
+        return cur</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>k = k * 10 + int(ch)</code><p>"12[" 先看到 1：k = 1；再看到 2：k = 10 + 2 = 12。</p></div>
+        <div class="ln"><code>stack.append((cur, k))</code><p>進括號前存兩樣東西：括號前面已經做好的字串、這個括號要重複幾次。然後 cur、k 歸零，專心做括號裡面。</p></div>
+        <div class="ln"><code>cur = prev + cur * times</code><p>出括號：裡面的 cur 重複 times 次，接在 prev 後面。Python 的字串乘整數就是重複。</p></div>
+        <div class="ln"><code>else: cur += ch</code><p>字母直接接上。</p></div>
+      </div>
+<div class="code"><pre>class Solution {
+public:
+    string decodeString(string s) {
+        vector&lt;pair&lt;string, int&gt;&gt; st;
+        string cur;
+        int k = 0;
+        for (char c : s) {
+            if (isdigit(c)) {
+                k = k * 10 + (c - '0');
+            } else if (c == '[') {
+                st.push_back({cur, k});
+                cur = "";
+                k = 0;
+            } else if (c == ']') {
+                auto [prev, times] = st.back();
+                st.pop_back();
+                string rep;
+                for (int i = 0; i &lt; times; i++) rep += cur;
+                cur = prev + rep;
+            } else {
+                cur += c;
+            }
+        }
+        return cur;
+    }
+};</pre></div>
+      <p><code>c - '0'</code>：字元 '7' 減 '0' 等於整數 7（ASCII 碼是連續的）。C++ 的 string 不能乘整數，要用迴圈接。</p>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">22</span><h3><a href="https://leetcode.com/problems/generate-parentheses/" target="_blank" rel="noopener">Generate Parentheses</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">遞迴 · 回溯預告</span></div>
+    <p>產生所有 n 對括號的合法組合。n = 3 → ["((()))","(()())","(())()","()(())","()()()"]（順序不拘）。</p>
+    <details><summary>提示 1</summary><div class="in"><p>演算法小課第 3 點：什麼時候可以放 '('？什麼時候可以放 ')'？</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>寫一個內部函式 <code>build(cur, opened, closed)</code>，長度到 2n 就 append 到答案，不然兩種選擇各遞迴一次。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋 + C++）</summary><div class="in">
+<div class="code"><pre>class Solution:
+    def generateParenthesis(self, n: int) -&gt; list[str]:
+        out = []
+
+        def build(cur, opened, closed):
+            if len(cur) == 2 * n:
+                out.append(cur)
+                return
+            if opened &lt; n:
+                build(cur + "(", opened + 1, closed)
+            if closed &lt; opened:
+                build(cur + ")", opened, closed + 1)
+
+        build("", 0, 0)
+        return out</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>def build(...)</code> 寫在函式裡面<p>內部函式看得到外面的 <code>out</code> 和 <code>n</code>，不用一直傳。</p></div>
+        <div class="ln"><code>if len(cur) == 2 * n</code><p>遞迴的終點（base case）。因為每一步都只放合法的，長度到了就一定是合法答案。</p></div>
+        <div class="ln"><code>if opened &lt; n</code><p>左括號還有剩，就試試放一個。</p></div>
+        <div class="ln"><code>if closed &lt; opened</code><p>還有沒配到的左括號，才能放右括號。這保證任何時候右括號都不比左括號多。</p></div>
+        <div class="ln"><code>cur + "("</code><p>產生<b>新的</b>字串傳下去，原本的 cur 沒變。所以兩個 if 之間不用「撤銷」。</p></div>
+      </div>
+      <p>答案有幾個？n = 3 是 5 個、n = 4 是 14 個（叫 Catalan 數），長得很快，所以這題 n ≤ 8。</p>
+<div class="code"><pre>class Solution {
+public:
+    vector&lt;string&gt; out;
+    void build(string&amp; cur, int opened, int closed, int n) {
+        if ((int)cur.size() == 2 * n) {
+            out.push_back(cur);
+            return;
+        }
+        if (opened &lt; n) {
+            cur.push_back('(');
+            build(cur, opened + 1, closed, n);
+            cur.pop_back();
+        }
+        if (closed &lt; opened) {
+            cur.push_back(')');
+            build(cur, opened, closed + 1, n);
+            cur.pop_back();
+        }
+    }
+    vector&lt;string&gt; generateParenthesis(int n) {
+        string cur;
+        build(cur, 0, 0, n);
+        return out;
+    }
+};</pre></div>
+      <p>C++ 版共用同一個 cur（傳參考，不複製），所以遞迴回來要 <code>pop_back()</code> <b>撤銷</b>剛才放的字元。「做選擇 → 遞迴 → 撤銷」就是回溯的模板，而 cur 本身就是一個堆疊。</p>
+    </div></details>
+  </article>
+</section>
+
+<!-- ============ PART 4 ============ -->
+<section class="part" id="cpp">
+  <div class="parthead c"><span class="eyebrow c">LeetCode · C++ · 約 1.5 小時</span><h2>四、C++ 新語法 ＋ 另外 4 題</h2></div>
+  <div class="sec">
+    <h3>1. 今天會用到的語法</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>C++</th><th>意思</th><th>Python 對照</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">pair&lt;char, int&gt; p = {'a', 3};</td><td>兩個值綁在一起，<code>#include &lt;utility&gt;</code></td><td class="mono">p = ('a', 3)</td></tr>
+        <tr><td class="mono">p.first、p.second</td><td>第一個、第二個</td><td class="mono">p[0]、p[1]</td></tr>
+        <tr><td class="mono">auto [c, k] = p;</td><td>structured binding（C++17）：一次拆開</td><td class="mono">c, k = p</td></tr>
+        <tr><td class="mono">st.back().second++;</td><td>back() 回傳<b>參考</b>，可以直接改頂端</td><td class="mono">st[-1][1] += 1（要用 list）</td></tr>
+        <tr><td class="mono">string(3, 'a')</td><td>"aaa"</td><td class="mono">"a" * 3</td></tr>
+        <tr><td class="mono">struct LogLine { int id; string type; };<br>LogLine x{3, "start"};</td><td>C++ 的 struct 可以放 string，用大括號初始化</td><td class="mono">dataclass</td></tr>
+      </tbody>
+    </table></div>
+    <h3>2. C 的 struct 和 C++ 的 struct</h3>
+    <ul>
+      <li>C++ 宣告變數不用寫 <code>struct</code> 關鍵字：<code>LogLine x;</code> 就好（C 要寫 <code>struct LogLine x;</code>，或用 typedef）。</li>
+      <li>C++ 的 struct 可以有成員函式、建構子，其實就和 class 一樣，唯一差別是成員預設是 public。</li>
+      <li>padding / 對齊的規則完全一樣，今天 C 課學的 sizeof 在 C++ 也成立。</li>
+    </ul>
+    <div class="callout warn"><b class="lab">auto [c, k] 是複製</b><p><code>for (auto [c, k] : runs)</code> 拿到的是複製品，改 k 不會改到 vector 裡的值。要改的話寫 <code>for (auto&amp; [c, k] : runs)</code>。只讀的話可以寫 <code>const auto&amp;</code> 省掉複製。</p></div>
+    <div class="callout do">
+      <b class="lab">動手練習 · cpp/day13_basics.cpp</b>
+      <ol>
+        <li><code>nextGreater</code>：右邊第一個更大的數（模式 25）。</li>
+        <li><code>runs</code>：把連續相同的字元變成 (字元, 次數)，用 <code>back().second++</code>。1209 的基礎。</li>
+        <li><code>parseLog</code>：把 "3:start:15" 切成 struct，昨天的 getline 改用 ':' 切。636 的基礎。</li>
+      </ol>
+<div class="code"><pre>cd C:\Users\user\Desktop\coding-practice\cpp
+g++ -std=c++17 -Wall -Wextra -g day13_basics.cpp -o day13; if ($?) { ./day13 }</pre></div>
+    </div>
+    <h3>今天的 C++ 4 題</h3>
+    <p>735 是堆疊 + 撞擊規則；1209 是昨天 1047 的進階（堆疊存 pair）；856 用深度就能算；636 模擬函式呼叫。每題限時 20 分鐘。</p>
+  </div>
+
+  <article class="prob">
+    <div class="ph"><span class="num">735</span><h3><a href="https://leetcode.com/problems/asteroid-collision/" target="_blank" rel="noopener">Asteroid Collision</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">C++ · 堆疊 + 抵消</span></div>
+    <p>正數往右飛、負數往左飛，絕對值是大小。兩顆相撞時小的爆炸，一樣大就兩顆都爆。同方向的永遠不會撞。回傳最後剩下的。例如 [5,10,−5] → [5,10]；[8,−8] → []；[10,2,−5] → [10]；[−2,−1,1,2] → [−2,−1,1,2]。</p>
+    <details><summary>提示 1</summary><div class="in"><p>只有「堆疊頂端往右（&gt; 0）、新的往左（&lt; 0）」會撞。新的往左那顆可能連續撞爆好幾顆。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>用一個 bool alive 記新的那顆還在不在。while 迴圈：頂端比較小就 pop 繼續撞；一樣大就 pop 而且 alive = false；頂端比較大就 alive = false。最後 alive 才 push。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    vector&lt;int&gt; asteroidCollision(vector&lt;int&gt;&amp; asteroids) {
+        vector&lt;int&gt; st;
+        for (int a : asteroids) {
+            bool alive = true;
+            while (alive &amp;&amp; a &lt; 0 &amp;&amp; !st.empty() &amp;&amp; st.back() &gt; 0) {
+                if (st.back() &lt; -a) {
+                    st.pop_back();
+                } else if (st.back() == -a) {
+                    st.pop_back();
+                    alive = false;
+                } else {
+                    alive = false;
+                }
+            }
+            if (alive) st.push_back(a);
+        }
+        return st;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>a &lt; 0 &amp;&amp; st.back() &gt; 0</code><p>唯一會撞的情況。頂端往左、新的往右（[−2, 1]）是越飛越遠，不會撞。</p></div>
+        <div class="ln"><code>st.back() &lt; -a</code><p>-a 是新的那顆的大小。頂端小，頂端爆，繼續和下一顆比。</p></div>
+        <div class="ln"><code>st.back() == -a</code><p>一樣大，兩顆都爆。</p></div>
+        <div class="ln"><code>else alive = false</code><p>頂端比較大，新的爆，頂端不動。</p></div>
+      </div>
+      <p>[10, 2, −5]：−5 撞 2，2 爆；−5 撞 10，−5 爆。剩 [10]。</p>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">1209</span><h3><a href="https://leetcode.com/problems/remove-all-adjacent-duplicates-in-string-ii/" target="_blank" rel="noopener">Remove All Adjacent Duplicates in String II</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">C++ · 堆疊存 pair</span></div>
+    <p>昨天 1047 的進階：連續 k 個相同的字母才刪，一直刪到不能刪。例如 "deeedbbcccbdaa"、k = 3 → "aa"；"abcd"、k = 2 → "abcd"。</p>
+    <details><summary>提示 1</summary><div class="in"><p>只看頂端一個字元不夠，要知道頂端這個字母<b>已經連續幾個了</b>。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>堆疊存 pair(字元, 連續次數)，就是練習 2 的 runs。次數到 k 就 pop 整組。最後用 <code>string(cnt, c)</code> 還原。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    string removeDuplicates(string s, int k) {
+        vector&lt;pair&lt;char, int&gt;&gt; st;
+        for (char c : s) {
+            if (!st.empty() &amp;&amp; st.back().first == c) {
+                st.back().second++;
+                if (st.back().second == k) st.pop_back();
+            } else {
+                st.push_back({c, 1});
+            }
+        }
+        string out;
+        for (auto [c, cnt] : st) out += string(cnt, c);
+        return out;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>st.back().second++;</code><p>和頂端同字母：次數 + 1。back() 是參考，直接改到堆疊裡的值。</p></div>
+        <div class="ln"><code>if (... == k) st.pop_back();</code><p>湊滿 k 個，整組消失。下面那組就變成頂端，如果和下一個字母一樣，會接著累加，這就處理了「刪完又變相鄰」。</p></div>
+        <div class="ln"><code>string(cnt, c)</code><p>cnt 個 c 組成的字串。</p></div>
+      </div>
+      <p>"deeedbbcccbdaa"：eee 消失 → d 和 d 相鄰，計數變 (d,2)；ccc 消失 → bb 和 b 湊成 3 個消失 → (d,2) 遇到 d 變 3 消失 → 剩 aa。</p>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">856</span><h3><a href="https://leetcode.com/problems/score-of-parentheses/" target="_blank" rel="noopener">Score of Parentheses</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">C++ · 深度 + 位移</span></div>
+    <p>合法括號字串的分數："()" 是 1；AB（兩段並排）是 A + B；(A) 是 2 × A。例如 "()" → 1；"(())" → 2；"()()" → 2；"(()(()))" → 6。</p>
+    <details><summary>提示 1</summary><div class="in"><p>只有最內層的 "()" 真的產生分數，外面每包一層就 ×2。一個在深度 d 的 "()" 貢獻 2<sup>d</sup>。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>記 depth。遇到 ')' 時，如果前一個字元是 '('，這是一個 "()"：加 <code>1 &lt;&lt; depth</code>（depth 已經減過）。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    int scoreOfParentheses(string s) {
+        int score = 0, depth = 0;
+        for (int i = 0; i &lt; (int)s.size(); i++) {
+            if (s[i] == '(') {
+                depth++;
+            } else {
+                depth--;
+                if (s[i - 1] == '(') score += 1 &lt;&lt; depth;
+            }
+        }
+        return score;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>depth--;</code> 先減<p>減完的 depth = 這個 "()" 外面包了幾層。</p></div>
+        <div class="ln"><code>s[i - 1] == '('</code><p>前一個是 '(' 才是最內層的 "()"。i 不會是 0，因為第 0 個一定是 '('。</p></div>
+        <div class="ln"><code>1 &lt;&lt; depth</code><p>1 往左移 depth 位 = 2<sup>depth</sup>。今天 C 課也用過 <code>1u &lt;&lt; 5</code>。</p></div>
+      </div>
+      <p>"(()(()))"：第一個 "()" 在深度 1 → 2；第二個 "()" 在深度 2 → 4；總共 6。對照定義：( () + (()) ) = 2 × (1 + 2) = 6。</p>
+      <p>也可以用模式 26 的堆疊寫：'(' push 0，')' pop 出 v，頂端加上 max(2v, 1)。兩種都試試。</p>
+    </div></details>
+  </article>
+
+  <article class="prob">
+    <div class="ph"><span class="num">636</span><h3><a href="https://leetcode.com/problems/exclusive-time-of-functions/" target="_blank" rel="noopener">Exclusive Time of Functions</a></h3><span class="lvl" style="border-color:var(--warn);color:var(--warn)">Medium</span><span class="meta">C++ · 模擬呼叫堆疊</span></div>
+    <p>單核 CPU 跑 n 個函式，log 格式 "id:start:t"（在時間 t <b>開始時</b>開始）或 "id:end:t"（在時間 t <b>結束時</b>結束）。函式可以呼叫別的函式（包括自己）。回傳每個函式「自己」花的時間（不含它呼叫的函式）。例如 n = 2、["0:start:0","1:start:2","1:end:5","0:end:6"] → [3,4]。</p>
+    <details><summary>提示 1</summary><div class="in"><p>堆疊放「正在跑的函式 id」，頂端就是現在佔用 CPU 的那個。prev 記上一個事件之後的時間點。</p></div></details>
+    <details><summary>提示 2</summary><div class="in"><p>start t：頂端（如果有）從 prev 跑到 t 之前，加 t − prev；push；prev = t。end t：頂端從 prev 跑到 t 結束，加 t − prev + 1；pop；prev = t + 1。</p></div></details>
+    <details class="sol"><summary>解答（逐行解釋）</summary><div class="in">
+<div class="code"><pre>class Solution {
+public:
+    vector&lt;int&gt; exclusiveTime(int n, vector&lt;string&gt;&amp; logs) {
+        vector&lt;int&gt; ans(n, 0);
+        vector&lt;int&gt; st;
+        int prev = 0;
+        for (const string&amp; log : logs) {
+            stringstream ss(log);
+            string idStr, type, timeStr;
+            getline(ss, idStr, ':');
+            getline(ss, type, ':');
+            getline(ss, timeStr, ':');
+            int id = stoi(idStr), t = stoi(timeStr);
+            if (type == "start") {
+                if (!st.empty()) ans[st.back()] += t - prev;
+                st.push_back(id);
+                prev = t;
+            } else {
+                ans[st.back()] += t - prev + 1;
+                st.pop_back();
+                prev = t + 1;
+            }
+        }
+        return ans;
+    }
+};</pre></div>
+      <div class="lines">
+        <div class="lh">逐行解釋</div>
+        <div class="ln"><code>getline(ss, ..., ':')</code> 三次<p>練習 3 的 parseLog。</p></div>
+        <div class="ln"><code>ans[st.back()] += t - prev;</code><p>新函式在時間 t 的<b>開頭</b>開始，所以舊的頂端只跑到 t − 1，共 t − prev 個時間單位。</p></div>
+        <div class="ln"><code>t - prev + 1</code><p>end 是在時間 t 的<b>結尾</b>，包含 t 這一格，所以 +1。</p></div>
+        <div class="ln"><code>prev = t + 1;</code><p>下一個人從 t + 1 開始算（t 這一格已經算給剛結束的函式了）。</p></div>
+      </div>
+      <p>範例：0 start 0 → push 0、prev 0；1 start 2 → 0 加 2，push 1、prev 2；1 end 5 → 1 加 4，prev 6；0 end 6 → 0 加 1。答案 [3, 4]。</p>
+      <p>這就是 CPU profiler（效能分析工具）在做的事：從呼叫紀錄算出每個函式「自己」花了多少時間。韌體上用 GPIO 打點或 trace 工具測中斷耗時，也是同樣的算法。</p>
+    </div></details>
+  </article>
+</section>
+
+<!-- ============ PART 5 ============ -->
+<section class="part" id="wrap">
+  <div class="parthead ok"><span class="eyebrow ok">收尾 · 10 分鐘</span><h2>五、今天的檢核</h2></div>
+  <div class="sec">
+    <ul class="check" id="checklist">
+      <li><label><input type="checkbox" id="ck1">會用兩條對齊規則算出 a_bad = 12、a_good = 8，知道成員從大排到小</label></li>
+      <li><label><input type="checkbox" id="ck2">知道 packed 什麼時候用、代價是什麼（沒對齊、不要拿成員的位址）</label></li>
+      <li><label><input type="checkbox" id="ck3">能說出 0x12345678 在 little endian 記憶體裡是 78 56 34 12，會用 union 判斷</label></li>
+      <li><label><input type="checkbox" id="ck4">會用移位寫 read_le16 / read_be32，知道為什麼要先轉成 uint32_t 再移 24</label></li>
+      <li><label><input type="checkbox" id="ck5">struct.c 5 個 PASS，沒有警告</label></li>
+      <li><label><input type="checkbox" id="ck6">能說出單調堆疊為什麼是 O(n)，和 394 為什麼要存 (cur, k)</label></li>
+      <li><label><input type="checkbox" id="ck7">day13_basics.cpp 三個練習都正確，沒有警告</label></li>
+      <li><label><input type="checkbox" id="ck8">Python 4 題（739、853、394、22）全部 Accepted</label></li>
+      <li><label><input type="checkbox" id="ck9">C++ 4 題（735、1209、856、636）全部 Accepted</label></li>
+      <li><label><input type="checkbox" id="ck10">模式 25、26 寫進 notes/patterns.md</label></li>
+    </ul>
+    <p class="muted" style="font-size:13px">勾選只存在這個瀏覽器。每個檔案記得按 Ctrl+S 存檔，再跟我說「Day 13 寫完了」。</p>
+  </div>
+  <div class="callout c">
+    <b class="lab">明天 Day 14 預告：第 2 週複習</b>
+    <p>沒有新題目。先複習這週的 AI（線性代數、微積分、機率統計與 softmax）和 C 韌體（函式指標、記憶體佈局、struct / union / endianness），再做週專案：Python 寫一個通用的 <code>grad_check</code>（用數值微分檢查你推的導數），C 寫一個 hexdump 小工具（把檔案的每個 byte 用十六進位印出來，正好用上今天的 endianness）。</p>
+  </div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+document.querySelectorAll(".math").forEach(el=>{
+  const tex=el.dataset.tex;
+  try{ if(window.katex){katex.render(tex,el,{output:"mathml",displayMode:true,throwOnError:false})} else el.textContent=tex }
+  catch(e){ el.textContent=tex }
+});
+document.querySelectorAll(".code").forEach(box=>{
+  const pre=box.querySelector("pre"); if(!pre)return;
+  const b=document.createElement("button"); b.type="button"; b.className="copy"; b.textContent="複製";
+  b.addEventListener("click",()=>{
+    const txt=pre.innerText;
+    const done=()=>{b.textContent="已複製";setTimeout(()=>b.textContent="複製",1500)};
+    try{ navigator.clipboard.writeText(txt).then(done,()=>sel(pre)) }catch(e){ sel(pre) }
+  });
+  box.appendChild(b);
+});
+function sel(el){const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r)}
+const KEY="day13.checks";
+let st={}; try{st=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+document.querySelectorAll("#checklist input").forEach(i=>{
+  i.checked=!!st[i.id];
+  i.addEventListener("change",()=>{st[i.id]=i.checked;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}});
+});
+</script>
+
+</body>
+</html>
